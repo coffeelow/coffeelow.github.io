@@ -56,7 +56,7 @@ i € O(&lt; 0)
 	</pre>
 	<script>
 	
-	
+/*	
 // Ur-Zufall sichern, bevor wir Math.random überschreiben
 const nativeRandom = Math.random;
 
@@ -83,7 +83,7 @@ Math.random = function() {
 function resetRandomSeed() {
     cachedRandomSeed = null;
 }
-
+*/
 
 
 
@@ -213,8 +213,21 @@ constructor(tone,cvName,waveFunction ,waveGPU) {
 	let leftVol = Math.random();
 	this.chVols = [leftVol,1.0 - leftVol];
 
-	this.rands = new Float32Array(2560);
-	for(let i = 0;i < this.rands.length;++i) this.rands[i] = Math.random();
+
+ this.rands = new Float32Array(19);
+for (let i = 0; i < 19; ++i) {
+  this.rands[i] = Math.random();
+}
+// Nur Lautstärke-Ausreißer abfangen, damit Grundton & Hüllkurve hörbar bleiben:
+this.rands[0] = 0.1 + Math.random() * 0.9; // Cutoff von dumpf bis hell
+this.rands[1] = Math.random();             // 1 bis 6 Harmonische
+this.rands[2] = Math.random();             // Sinus vs. Rechteck
+this.rands[4] = 0.15 + Math.random() * 0.85; // Release
+this.rands[5] = 0.1 + Math.random() * 0.9;   // Attack
+	
+	
+	
+	
 	this.wave = waveFunction
 	this.waveGPU = waveGPU
 
@@ -238,14 +251,18 @@ constructor(tone,cvName,waveFunction ,waveGPU) {
 }
 
 //per tone
-render(buffer,offset,tone,duration,vol) {
-	const n = rand(128);
-	const channels = 2;
-	for(var channel = 0; channel < channels; channel++) {
-	var nowBuffering = buffer.getChannelData(channel);
-	var xs = this.wave(audioCtx.sampleRate / 2,this.tone + tone,this.rands,duration,this.waveGPU)
-	for(let i = 0;i < xs.length;++i) if(i + offset + n < nowBuffering.length) nowBuffering[i + offset + n] += xs[i] * 0.1 * vol * this.chVols[channel];
-}
+render(buffer, offset, tone, duration, vol) {
+  const n = rand(128);
+  const channels = 2;
+  for (var channel = 0; channel < channels; channel++) {
+    var nowBuffering = buffer.getChannelData(channel);
+    var xs = this.wave(audioCtx.sampleRate, this.tone + tone, this.rands, duration, this.waveGPU);
+    for (let i = 0; i < xs.length; ++i) {
+      if (i + offset + n < nowBuffering.length) {
+        nowBuffering[i + offset + n] += xs[i] * 0.1 * vol * this.chVols[channel];
+      }
+    }
+  }
 }
 }
 
@@ -387,7 +404,7 @@ async function play() {
         source.start()
         playing = true
         taken = true
-		resetRandomSeed()
+		//resetRandomSeed()
     }
 
     window.setTimeout(play,100)
@@ -400,9 +417,52 @@ async function play() {
 	}
 
 
+
+
+
+function addStereoReverb(buffer, options = {}) {
+  const wet = options.wet ?? 0.22;         // Anteil des Echos/Raumhalls (0.0 .. 1.0)
+  const decay = options.decay ?? 0.45;     // Abfall pro Echo-Wiederholung
+  const taps = options.taps ?? 5;          // Anzahl der Echo-Stufen
+
+  const sr = buffer.sampleRate;
+  const numChannels = buffer.numberOfChannels;
+
+  // Leicht unterschiedliche Basis-Verzögerungen für Links und Rechts -> Stereo-Breite
+  const baseDelaysSec = [0.068, 0.089];
+
+  for (let ch = 0; ch < numChannels; ch++) {
+    const data = buffer.getChannelData(ch);
+    const original = new Float32Array(data);
+    const baseDelay = baseDelaysSec[ch % baseDelaysSec.length];
+
+    for (let t = 1; t <= taps; t++) {
+      // Leicht unregelmäßige Abstände verhindern metallische Kammfilter-Kämme
+      const delaySec = baseDelay * t * (0.92 + 0.16 * ((t * 37) % 11) / 10);
+      const delaySamples = Math.floor(delaySec * sr);
+      const gain = wet * Math.pow(decay, t - 1);
+
+      for (let i = delaySamples; i < data.length; i++) {
+        data[i] += original[i - delaySamples] * gain;
+      }
+    }
+
+    // Sanftes Begrenzen, damit überlagerte Echos nicht clippen
+    for (let i = 0; i < data.length; i++) {
+      if (data[i] > 1.0) data[i] = 1.0;
+      else if (data[i] < -1.0) data[i] = -1.0;
+    }
+  }
+}
+
+
+let reverbApplied = false;
+
+
 function make() {
     if(taken) {		 
-    	cachedRandomSeed = Math.floor(nativeRandom() * 233280);
+    reverbApplied = false;
+    	//cachedRandomSeed = Math.floor(nativeRandom() * 233280);
     
         frameCount = audioCtx.sampleRate * seconds
         myArrayBuffer = audioCtx.createBuffer(channels, frameCount, audioCtx.sampleRate);
@@ -463,6 +523,14 @@ let waves = [instrument]
 			});
 		}
     } else {
+    if (!reverbApplied && myArrayBuffer) {
+            addStereoReverb(myArrayBuffer, {
+                wet: 0.22,
+                decay: 0.45,
+                taps: 5
+            });
+            reverbApplied = true;
+        }
         computing = false
     }
 
@@ -473,6 +541,11 @@ var speed;
 	let instrumentGPU
 	let percussionGPU
 
+
+/*
+*/
+
+
 async function sound() {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)()
     await audioCtx.resume()
@@ -480,27 +553,77 @@ async function sound() {
 
 
 
-    instrumentGPU = gpu.createKernel(function(sampleRate, tone, rands, duration) {
-  let t = this.thread.x / sampleRate;
-  let pi2 = 6.283185307179586;
-  let n = Math.floor(4 * rands[1]) + 1
-  let y = 0
-  let a = 1
-  for(let i = 0;i < n;++i) {
-    let tn = tone + 12 * i
-      let freq = 440.0 * Math.pow(2.0, tn / 12.0);
-      let y0 = 0
-      if(rands[3 + i * 4] < rands[2])
-         y0 = a * Math.sin(freq * t * pi2)
-      else
-         y0 = a * Math.sign(Math.sin(freq * t * pi2))
-      y += y0  * (-Math.atan((t - duration) * 40 * (0.9 * rands[3 + i * 4 + 1] + 0.1)) + Math.PI / 2) * (Math.atan((t - 0.01) * 40 * (0.9 * rands[3 + i * 4 + 2] + 0.1)) + Math.PI / 2)
-      a *= rands[3 + i * 4 + 3]
-     }
-     
-    return  y
- 
-    }).setOutput([audioCtx.sampleRate / 2]);
+
+instrumentGPU = gpu.createKernel(function(sampleRate, tone, rands, duration) {
+  const t = this.thread.x / sampleRate;
+  const idx = this.thread.x;
+  const pi2 = 6.283185307179586;
+  const n = Math.floor(6 * rands[1]) + 1;
+
+  const baseCutoff = 400.0 + rands[0] * 4500.0;
+  const releaseRate = 40.0 * (0.9 * rands[4] + 0.1);
+  const attackRate = 40.0 * (0.9 * rands[5] + 0.1);
+
+  // Saubere Hüllkurve ohne endlosen 1/t-Geisterschweif nach duration
+  const overTime = Math.max(0.0, t - duration);
+  const releaseTail = Math.exp(-overTime * (4.0 + rands[4] * 12.0));
+  const releaseEnv = ((-Math.atan((t - duration) * releaseRate) + Math.PI / 2.0) / Math.PI) * releaseTail;
+  const attackEnv = (Math.atan((t - 0.01) * attackRate) + Math.PI / 2.0) / Math.PI;
+  const env = releaseEnv * attackEnv;
+
+  // Vibrato als echte Phasenmodulation (kein Aufschaukeln über t)
+  const vibratoDepth = rands[15] * 0.25;
+  const vibratoDelay = 0.12 + (1.0 - rands[16]) * 0.45;
+  const vibratoRate = 4.5 + rands[16] * 1.4;
+  const vibratoFade = Math.max(0.0, Math.min(1.0, (t - vibratoDelay) / 0.25));
+  const vibratoPhase = vibratoDepth * vibratoFade * Math.sin(t * vibratoRate * pi2);
+
+  const baseFreq = 440.0 * Math.pow(2.0, tone / 12.0);
+  const dynamicCutoff = baseCutoff * (0.35 + 0.65 * env);
+
+  let y = 0.0;
+  let a = 1.0;
+
+  for (let i = 0; i < 6; i++) {
+    if (i < n) {
+      const harmonic = i + 1;
+      const freq = baseFreq * harmonic;
+      const phase = freq * t * pi2 + vibratoPhase * harmonic;
+
+      const sineWave = Math.sin(phase);
+      const softSquare = Math.tanh(2.5 * sineWave);
+      const mix = rands[2];
+      const wave = mix * sineWave + (1.0 - mix) * softSquare;
+
+      const ratio = freq / dynamicCutoff;
+      const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+      const harmonicDecay = Math.exp(-t * (0.5 + i * 1.2) * (1.0 - rands[3 + i * 2]));
+
+      y += a * wave * lowpassGain * harmonicDecay;
+      a *= 0.45 + 0.45 * rands[3 + i * 2 + 1];
+    }
+  }
+
+  // Float32-stabiles Einschwing-Rauschen ohne metallisches Sin-Pfeifen
+  const noiseAmount = rands[17] * 0.06;
+  const burstDuration = 0.04 + rands[18] * 0.22;
+
+  const s1 = idx * 0.7548776662 + tone * 0.137;
+  const s2 = idx * 0.5698402910 + tone * 0.293;
+  const h1 = s1 - Math.floor(s1);
+  const h2 = s2 - Math.floor(s2);
+  const rawNoise = (h1 + h2) - 1.0;
+
+  const noiseRise = Math.max(0.0, Math.min(1.0, (t - 0.005) / 0.02));
+  const noiseFall = Math.exp(-Math.max(0.0, t - 0.01) / (burstDuration * 0.45));
+  const noiseCutoffRatio = (2200.0 + rands[0] * 3000.0) / dynamicCutoff;
+  const noiseFilterGain = 1.0 / (1.0 + noiseCutoffRatio * noiseCutoffRatio * 0.25);
+  const onsetNoise = rawNoise * noiseRise * noiseFall * noiseAmount * noiseFilterGain;
+
+  return (y * env + onsetNoise) * 0.4;
+}).setOutput([audioCtx.sampleRate]);
+
+
 
 
 
