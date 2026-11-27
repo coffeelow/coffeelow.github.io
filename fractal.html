@@ -386,7 +386,7 @@ function assignNewRands() {
 }
 
 function generateNewFormulaAndRands() {
-	const { code, scalarCount: count } = gen.generate(0.35, 3);
+	const { code, scalarCount: count } = gen.generate(0.75, 3);
 	scalarCount = count;
 	compiledFn = new Function("return " + code)();
 
