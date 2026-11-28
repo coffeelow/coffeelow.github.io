@@ -86,17 +86,24 @@
 		button.stop:hover {
 			background: #dc2626;
 		}
+		button.secondary {
+			background: rgba(255, 255, 255, 0.12);
+		}
+		button.secondary:hover {
+			background: rgba(255, 255, 255, 0.2);
+		}
 	</style>
 </head>
 <body>
 	<div class="hud">
 		<button id="toggle-btn" class="stop">Stop</button>
+		<button id="new-formula-btn" class="secondary">Neue Formel</button>
 		<label>
 			Morph t:
 			<input id="morph-slider" type="range" min="0" max="1" step="0.001" value="0">
 			<span id="morph-value">0.000</span>
 		</label>
-		<span id="cycle-status" class="status">A → B · Segment 1/5</span>
+		<span id="cycle-status" class="status">A → B · Segment 1/15</span>
 		<span id="fps-status" class="status">-- FPS</span>
 	</div>
 	<div id="x"></div>
@@ -104,24 +111,30 @@
 	<script>
 function initGPU() {
 	try {
-		return new window.GPU.GPU();
+		return new window.GPU.GPU({ mode: "gpu" });
 	} catch (e) {
-		return new GPU();
+		try {
+			return new window.GPU.GPU();
+		} catch (e2) {
+			return new GPU();
+		}
 	}
 }
 
-const gpu = initGPU();
-const MAX_ITERATIONS = 56;
-const MORPH_SPEED = 0.04; // Ein kompletter Übergang (z. B. A -> B) dauert exakt 1 / 0.04 = 25 Sekunden unabhängig von den FPS
-const MAX_FRAME_DT = 1.0; // Schutz gegen Riesensprünge beim Tab-Wechsel (max. 1 Sekunde pro Frame)
-const MIN_FPS_THRESHOLD = 15.0; // Unter 15 FPS wird automatisch eine neue Formel generiert
-const FORMULA_WARMUP_SECONDS = 1.2; // Kurze Aufwärmzeit nach dem Kompilieren, bevor FPS geprüft werden
-const BAILOUT_PROBABILITY = 0.7;
-const MAX_TREE_DEPTH = 3;
+let gpu = initGPU();
+const MAX_ITERATIONS = 48;
+const MORPH_SPEED = 0.04;
+const MAX_FRAME_DT = 1.0;
+const MIN_FPS_THRESHOLD = 10.0;
+const FORMULA_WARMUP_SECONDS = 0.8;
+const BAILOUT_PROBABILITY = 0.72;
+const MAX_TREE_DEPTH = 2; // Tiefe 2 verhindert exponentielle Explosion (5^3 -> 5^2)
+const MAX_OPS_BUDGET = 16;  // Hartes Limit für komplexe Operationen pro Formel
+const RENDER_SCALE = 0.85;  // Leichte Skalierung für deutlich höhere FPS ohne sichtbaren Verlust
 const COLOR_WALK_SPEED = 0.42;
 const COLOR_DRIFT_GAIN = 0.055;
 const COLOR_DAMPING = 0.992;
-const SEGMENTS_PER_FORMULA = 15; // A->B, B->C, C->D, D->E, E->F, danach neue Formel
+const SEGMENTS_PER_FORMULA = 15;
 
 class FunctionGenerator {
 	constructor() {
@@ -130,7 +143,9 @@ class FunctionGenerator {
 		this.nextConstant = 0;
 		this.constantsIndices = [];
 		this.exitProbability = 0.35;
-		this.maxDepth = 3;
+		this.maxDepth = 2;
+		this.opsCount = 0;
+		this.maxOps = MAX_OPS_BUDGET;
 		this.zIndex = 0;
 	}
 
@@ -149,6 +164,7 @@ class FunctionGenerator {
 	}
 
 	complexAdd(aIndex, bIndex) {
+		this.opsCount++;
 		const cIndex = this.allocate();
 		this.functionString += "v" + cIndex + "[0] = v" + aIndex + "[0] + v" + bIndex + "[0]\n";
 		this.functionString += "v" + cIndex + "[1] = v" + aIndex + "[1] + v" + bIndex + "[1]\n";
@@ -156,6 +172,7 @@ class FunctionGenerator {
 	}
 
 	complexMul(aIndex, bIndex) {
+		this.opsCount++;
 		const cIndex = this.allocate();
 		this.functionString += "v" + cIndex + "[0] = v" + aIndex + "[0] * v" + bIndex + "[0] - v" + aIndex + "[1] * v" + bIndex + "[1]\n";
 		this.functionString += "v" + cIndex + "[1] = v" + aIndex + "[0] * v" + bIndex + "[1] + v" + aIndex + "[1] * v" + bIndex + "[0]\n";
@@ -163,6 +180,7 @@ class FunctionGenerator {
 	}
 
 	complexDiv(aIndex, bIndex) {
+		this.opsCount += 2;
 		const cIndex = this.allocate();
 		this.functionString += "let d" + cIndex + " = Math.max(v" + bIndex + "[0] * v" + bIndex + "[0] + v" + bIndex + "[1] * v" + bIndex + "[1], 0.00001)\n";
 		this.functionString += "v" + cIndex + "[0] = (v" + aIndex + "[0] * v" + bIndex + "[0] + v" + aIndex + "[1] * v" + bIndex + "[1]) / d" + cIndex + "\n";
@@ -171,6 +189,8 @@ class FunctionGenerator {
 	}
 
 	complexPow(aIndex, bIndex) {
+		// complexPow ist auf der GPU besonders teuer (atan2, log, exp, sin, cos) -> zählt 4x
+		this.opsCount += 4;
 		const cIndex = this.allocate();
 		this.functionString += "let r" + cIndex + " = Math.max(Math.sqrt(v" + aIndex + "[0] * v" + aIndex + "[0] + v" + aIndex + "[1] * v" + aIndex + "[1]), 0.00001)\n";
 		this.functionString += "let th" + cIndex + " = Math.atan2(v" + aIndex + "[1], v" + aIndex + "[0])\n";
@@ -183,26 +203,36 @@ class FunctionGenerator {
 	}
 
 	_generate(depth) {
-		if ((depth > 0 && Math.random() < this.exitProbability) || depth >= this.maxDepth) {
-			return this.zIndex;
+		if ((depth > 0 && Math.random() < this.exitProbability) ||
+			depth >= this.maxDepth ||
+			this.opsCount >= this.maxOps) {
+			return Math.random() < 0.75 ? this.zIndex : this.allocateConstant();
 		}
 
-		return this.complexAdd(
-			this.complexMul(
+		// Zufällige Struktur statt immer alle 5 Teilbäume auf einmal
+		const choice = Math.random();
+		if (choice < 0.35) {
+			return this.complexAdd(
+				this.complexMul(this._generate(depth + 1), this._generate(depth + 1)),
+				this.allocateConstant()
+			);
+		} else if (choice < 0.7) {
+			return this.complexAdd(
 				this.complexDiv(
 					this._generate(depth + 1),
 					this.complexAdd(this.allocateConstant(), this._generate(depth + 1))
 				),
+				this.allocateConstant()
+			);
+		} else {
+			return this.complexAdd(
 				this.complexPow(
 					this.zIndex,
-					this.complexDiv(
-						this._generate(depth + 1),
-						this.complexAdd(this.allocateConstant(), this._generate(depth + 1))
-					)
-				)
-			),
-			this.complexDiv(this.allocateConstant(), this._generate(depth + 1))
-		);
+					this.complexAdd(this.allocateConstant(), this._generate(depth + 1))
+				),
+				this.complexDiv(this.allocateConstant(), this._generate(depth + 1))
+			);
+		}
 	}
 
 	generate(exitProbability, maxDepth) {
@@ -212,6 +242,7 @@ class FunctionGenerator {
 		this.constantsIndices = [];
 		this.exitProbability = exitProbability;
 		this.maxDepth = maxDepth;
+		this.opsCount = 0;
 		this.zIndex = this.allocate();
 		this.functionString += "v" + this.zIndex + " = [z[0], z[1]]\n";
 		const j = this._generate(0);
@@ -229,7 +260,8 @@ class FunctionGenerator {
 
 		return {
 			code: this.functionString,
-			scalarCount: scalarCount
+			scalarCount: scalarCount,
+			opsCount: this.opsCount
 		};
 	}
 }
@@ -309,17 +341,19 @@ const valueLabel = document.getElementById("morph-value");
 const statusLabel = document.getElementById("cycle-status");
 const fpsStatusLabel = document.getElementById("fps-status");
 const toggleBtn = document.getElementById("toggle-btn");
+const newFormulaBtn = document.getElementById("new-formula-btn");
 const container = document.getElementById("x");
 
 let activeKernel = null;
 let compiledFn = null;
 let scalarCount = 2;
+let currentOpsCount = 0;
 let randsA = new Float32Array(2);
 let randsB = new Float32Array(2);
 let colorWalkers = makeColorWalkers();
 
 let t = 0;
-let segmentIndex = 1; // 1 = A->B, 2 = B->C, ...
+let segmentIndex = 1;
 let colorTime = 0;
 let smoothedFrameMs = 33.33;
 let formulaElapsed = 0;
@@ -335,19 +369,23 @@ function updateCycleStatus() {
 	const toChar = getStateLabel(segmentIndex);
 	statusLabel.textContent =
 		fromChar + " → " + toChar +
-		" · Segment " + segmentIndex + "/" + SEGMENTS_PER_FORMULA;
+		" · Segment " + segmentIndex + "/" + SEGMENTS_PER_FORMULA +
+		" (" + currentOpsCount + " Ops)";
 }
 
 function getViewportSize() {
+	const scale = gpu.mode === "cpu" ? 0.35 : RENDER_SCALE;
 	return [
-		Math.max(1, window.innerWidth),
-		Math.max(1, window.innerHeight)
+		Math.max(160, Math.floor(window.innerWidth * scale)),
+		Math.max(120, Math.floor(window.innerHeight * scale))
 	];
 }
 
 function createKernelForSize(width, height) {
 	if (activeKernel) {
-		activeKernel.destroy();
+		try {
+			activeKernel.destroy();
+		} catch (e) {}
 		activeKernel = null;
 	}
 
@@ -427,8 +465,9 @@ function advanceToNextSegment() {
 }
 
 function generateNewFormulaAndRands() {
-	const { code, scalarCount: count } = gen.generate(BAILOUT_PROBABILITY, MAX_TREE_DEPTH);
+	const { code, scalarCount: count, opsCount } = gen.generate(BAILOUT_PROBABILITY, MAX_TREE_DEPTH);
 	scalarCount = count;
+	currentOpsCount = opsCount;
 	compiledFn = new Function("return " + code)();
 
 	segmentIndex = 1;
@@ -489,10 +528,10 @@ function stepAnimation(timestamp) {
 		const rawFrameMs = Math.max(timestamp - lastTimestamp, 0.001);
 		const dt = Math.min(rawFrameMs / 1000, MAX_FRAME_DT);
 
-		// Nur normale Frames (ohne Tab-Pause > 0.5s) in FPS-Messung einbeziehen
-		if (rawFrameMs < 500) {
-			smoothedFrameMs = smoothedFrameMs * 0.8 + rawFrameMs * 0.2;
-			formulaElapsed += dt;
+		// Nur echte Tab-Wechsel (> 3s) ausfiltern, langsame 7-FPS-Frames (~140ms) aber normal messen!
+		if (rawFrameMs < 3000) {
+			smoothedFrameMs = smoothedFrameMs * 0.75 + rawFrameMs * 0.25;
+			formulaElapsed += rawFrameMs / 1000;
 			formulaFrames++;
 		}
 
@@ -501,11 +540,11 @@ function stepAnimation(timestamp) {
 		const stepDelta = dt * MORPH_SPEED;
 
 		fpsStatusLabel.textContent =
-			fps.toFixed(1) + " FPS · Δt " + stepDelta.toFixed(4);
+			fps.toFixed(1) + " FPS (" + gpu.mode + ") · Δt " + stepDelta.toFixed(4);
 
-		// Zu schwere Formel (< 15 FPS nach kurzer Aufwärmphase) direkt ersetzen
-		if (formulaElapsed >= FORMULA_WARMUP_SECONDS && formulaFrames >= 6 &&
-			fps < MIN_FPS_THRESHOLD && avgFps < MIN_FPS_THRESHOLD) {
+		// Zu schwere Formel (< 15 FPS) zuverlässig ersetzen
+		if (formulaElapsed >= FORMULA_WARMUP_SECONDS && formulaFrames >= 4 &&
+			(fps < MIN_FPS_THRESHOLD || avgFps < MIN_FPS_THRESHOLD)) {
 			fpsStatusLabel.classList.add("warn");
 			fpsStatusLabel.textContent = fps.toFixed(1) + " FPS (<15) → Neue Formel";
 			generateNewFormulaAndRands();
@@ -555,6 +594,13 @@ toggleBtn.addEventListener("click", () => {
 		stopAnimation();
 	} else {
 		startAnimation();
+	}
+});
+
+newFormulaBtn.addEventListener("click", () => {
+	generateNewFormulaAndRands();
+	if (!isRunning) {
+		renderMorphed(t, 0);
 	}
 });
 
