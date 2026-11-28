@@ -122,15 +122,23 @@ function initGPU() {
 }
 
 let gpu = initGPU();
-const MAX_ITERATIONS = 48;
+
+const MAX_ITERATIONS = 64;
 const MORPH_SPEED = 0.04;
 const MAX_FRAME_DT = 1.0;
+
 const MIN_FPS_THRESHOLD = 10.0;
 const FORMULA_WARMUP_SECONDS = 0.8;
-const BAILOUT_PROBABILITY = 0.72;
-const MAX_TREE_DEPTH = 2; // Tiefe 2 verhindert exponentielle Explosion (5^3 -> 5^2)
-const MAX_OPS_BUDGET = 16;  // Hartes Limit für komplexe Operationen pro Formel
-const RENDER_SCALE = 0.85;  // Leichte Skalierung für deutlich höhere FPS ohne sichtbaren Verlust
+const BAILOUT_PROBABILITY = 0.5;
+const MAX_TREE_DEPTH = 3;
+const MAX_OPS_BUDGET = 24;
+
+const RAND_MIN_ABS = 0.55;
+const RAND_MAX_ABS = 1.45;
+const ESCAPE_R2_THRESHOLD = 64.0;
+
+const RENDER_SCALE = 0.85;
+const COLOR_A_MULTIPLIER = 2.8;
 const COLOR_WALK_SPEED = 0.42;
 const COLOR_DRIFT_GAIN = 0.055;
 const COLOR_DAMPING = 0.992;
@@ -143,7 +151,7 @@ class FunctionGenerator {
 		this.nextConstant = 0;
 		this.constantsIndices = [];
 		this.exitProbability = 0.35;
-		this.maxDepth = 2;
+		this.maxDepth = 3;
 		this.opsCount = 0;
 		this.maxOps = MAX_OPS_BUDGET;
 		this.zIndex = 0;
@@ -189,7 +197,6 @@ class FunctionGenerator {
 	}
 
 	complexPow(aIndex, bIndex) {
-		// complexPow ist auf der GPU besonders teuer (atan2, log, exp, sin, cos) -> zählt 4x
 		this.opsCount += 4;
 		const cIndex = this.allocate();
 		this.functionString += "let r" + cIndex + " = Math.max(Math.sqrt(v" + aIndex + "[0] * v" + aIndex + "[0] + v" + aIndex + "[1] * v" + aIndex + "[1]), 0.00001)\n";
@@ -209,7 +216,6 @@ class FunctionGenerator {
 			return Math.random() < 0.75 ? this.zIndex : this.allocateConstant();
 		}
 
-		// Zufällige Struktur statt immer alle 5 Teilbäume auf einmal
 		const choice = Math.random();
 		if (choice < 0.35) {
 			return this.complexAdd(
@@ -269,7 +275,9 @@ class FunctionGenerator {
 function makeRandSet(scalarCount) {
 	const arr = new Float32Array(scalarCount);
 	for (let i = 0; i < scalarCount; i++) {
-		arr[i] = (Math.random() - 0.5) * 3;
+		const sign = Math.random() < 0.5 ? -1 : 1;
+		const mag = RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS);
+		arr[i] = sign * mag;
 	}
 	return arr;
 }
@@ -397,6 +405,9 @@ function createKernelForSize(width, height) {
 	}
 	argNames.push("freqR", "freqG", "freqB", "phaseR", "phaseG", "phaseB", "blinkAmt");
 
+	const escapeR2Literal = ESCAPE_R2_THRESHOLD.toFixed(1);
+	const escapeRadiusLiteral = Math.sqrt(ESCAPE_R2_THRESHOLD).toFixed(1);
+
 	const kernelBody =
 		"let aspect = this.output.x / this.output.y\n" +
 		"let scale = 4.0\n" +
@@ -407,13 +418,17 @@ function createKernelForSize(width, height) {
 		"let escaped = 0\n" +
 		"let escapeIter = 0\n" +
 		"let smoothIter = 0\n" +
+		"let maxR2 = 0.0\n" +
 		"for (let i = 0; i < this.constants.maxIterations; i++) {\n" +
 		"  if (escaped === 0) {\n" +
 		"    let r2 = z[0] * z[0] + z[1] * z[1]\n" +
-		"    if (r2 > 256.0) {\n" +
+		"    if (r2 > maxR2) {\n" +
+		"      maxR2 = r2\n" +
+		"    }\n" +
+		"    if (r2 > " + escapeR2Literal + ") {\n" +
 		"      escaped = 1\n" +
 		"      escapeIter = i\n" +
-		"      let log2r = 0.5 * Math.log(Math.max(r2, 256.0)) / 0.69314718\n" +
+		"      let log2r = 0.5 * Math.log(Math.max(r2, " + escapeR2Literal + ")) / 0.69314718\n" +
 		"      let log2log2r = Math.log(Math.max(log2r, 0.0001)) / 0.69314718\n" +
 		"      smoothIter = escapeIter + 1.0 - log2log2r\n" +
 		"    } else {\n" +
@@ -422,13 +437,20 @@ function createKernelForSize(width, height) {
 		"  }\n" +
 		"}\n" +
 		"if (escaped === 0) {\n" +
-		"  this.color(0.03, 0.03, 0.05, 1)\n" +
+		"  let trap = Math.min(1.0, Math.sqrt(maxR2) / " + escapeRadiusLiteral + ")\n" +
+		"  let rIn = 0.08 + 0.22 * trap\n" +
+		"  let gIn = 0.06 + 0.16 * (1.0 - trap)\n" +
+		"  let bIn = 0.12 + 0.24 * trap\n" +
+		"  this.color(rIn, gIn, bIn, 1)\n" +
 		"} else {\n" +
 		"  let wave = Math.sin(smoothIter * 0.45 + blinkAmt * 6.2831853)\n" +
 		"  let sparkle = Math.pow(Math.max(0, wave), 8.0) * 0.22\n" +
-		"  let r = Math.sin(smoothIter * freqR + phaseR) * 0.42 + 0.48 + sparkle\n" +
-		"  let g = Math.sin(smoothIter * freqG + phaseG) * 0.42 + 0.48 + sparkle\n" +
-		"  let b = Math.sin(smoothIter * freqB + phaseB) * 0.42 + 0.48 + sparkle\n" +
+		"  let aR = freqR * " + COLOR_A_MULTIPLIER.toFixed(2) + "\n" +
+		"  let aG = freqG * " + COLOR_A_MULTIPLIER.toFixed(2) + "\n" +
+		"  let aB = freqB * " + COLOR_A_MULTIPLIER.toFixed(2) + "\n" +
+		"  let r = Math.sin(aR * smoothIter + phaseR) * 0.42 + 0.48 + sparkle\n" +
+		"  let g = Math.sin(aG * smoothIter + phaseG) * 0.42 + 0.48 + sparkle\n" +
+		"  let b = Math.sin(aB * smoothIter + phaseB) * 0.42 + 0.48 + sparkle\n" +
 		"  let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b\n" +
 		"  let softScale = luma > 0.86 ? (0.86 / luma) : 1.0\n" +
 		"  this.color(\n" +
@@ -528,7 +550,6 @@ function stepAnimation(timestamp) {
 		const rawFrameMs = Math.max(timestamp - lastTimestamp, 0.001);
 		const dt = Math.min(rawFrameMs / 1000, MAX_FRAME_DT);
 
-		// Nur echte Tab-Wechsel (> 3s) ausfiltern, langsame 7-FPS-Frames (~140ms) aber normal messen!
 		if (rawFrameMs < 3000) {
 			smoothedFrameMs = smoothedFrameMs * 0.75 + rawFrameMs * 0.25;
 			formulaElapsed += rawFrameMs / 1000;
@@ -542,11 +563,10 @@ function stepAnimation(timestamp) {
 		fpsStatusLabel.textContent =
 			fps.toFixed(1) + " FPS (" + gpu.mode + ") · Δt " + stepDelta.toFixed(4);
 
-		// Zu schwere Formel (< 15 FPS) zuverlässig ersetzen
 		if (formulaElapsed >= FORMULA_WARMUP_SECONDS && formulaFrames >= 4 &&
 			(fps < MIN_FPS_THRESHOLD || avgFps < MIN_FPS_THRESHOLD)) {
 			fpsStatusLabel.classList.add("warn");
-			fpsStatusLabel.textContent = fps.toFixed(1) + " FPS (<15) → Neue Formel";
+			fpsStatusLabel.textContent = fps.toFixed(1) + " FPS (<" + MIN_FPS_THRESHOLD + ") → Neue Formel";
 			generateNewFormulaAndRands();
 			lastTimestamp = performance.now();
 			rafId = requestAnimationFrame(stepAnimation);
