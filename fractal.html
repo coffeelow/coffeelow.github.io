@@ -63,6 +63,10 @@
 			border-radius: 6px;
 			font-variant-numeric: tabular-nums;
 		}
+		.status.warn {
+			color: #fca5a5;
+			background: rgba(239, 68, 68, 0.18);
+		}
 		button {
 			padding: 6px 12px;
 			border: none;
@@ -93,6 +97,7 @@
 			<span id="morph-value">0.000</span>
 		</label>
 		<span id="cycle-status" class="status">A → B · Segment 1/5</span>
+		<span id="fps-status" class="status">-- FPS</span>
 	</div>
 	<div id="x"></div>
 
@@ -107,7 +112,12 @@ function initGPU() {
 
 const gpu = initGPU();
 const MAX_ITERATIONS = 56;
-const MORPH_SPEED = 0.04; // Ein kompletter Übergang (z. B. A -> B) dauert 1 / 0.04 = 25 Sekunden
+const MORPH_SPEED = 0.04; // Ein kompletter Übergang (z. B. A -> B) dauert exakt 1 / 0.04 = 25 Sekunden unabhängig von den FPS
+const MAX_FRAME_DT = 1.0; // Schutz gegen Riesensprünge beim Tab-Wechsel (max. 1 Sekunde pro Frame)
+const MIN_FPS_THRESHOLD = 15.0; // Unter 15 FPS wird automatisch eine neue Formel generiert
+const FORMULA_WARMUP_SECONDS = 1.2; // Kurze Aufwärmzeit nach dem Kompilieren, bevor FPS geprüft werden
+const BAILOUT_PROBABILITY = 0.7;
+const MAX_TREE_DEPTH = 3;
 const COLOR_WALK_SPEED = 0.42;
 const COLOR_DRIFT_GAIN = 0.055;
 const COLOR_DAMPING = 0.992;
@@ -297,6 +307,7 @@ const gen = new FunctionGenerator();
 const slider = document.getElementById("morph-slider");
 const valueLabel = document.getElementById("morph-value");
 const statusLabel = document.getElementById("cycle-status");
+const fpsStatusLabel = document.getElementById("fps-status");
 const toggleBtn = document.getElementById("toggle-btn");
 const container = document.getElementById("x");
 
@@ -310,6 +321,9 @@ let colorWalkers = makeColorWalkers();
 let t = 0;
 let segmentIndex = 1; // 1 = A->B, 2 = B->C, ...
 let colorTime = 0;
+let smoothedFrameMs = 33.33;
+let formulaElapsed = 0;
+let formulaFrames = 0;
 
 let isRunning = true;
 let rafId = null;
@@ -413,7 +427,7 @@ function advanceToNextSegment() {
 }
 
 function generateNewFormulaAndRands() {
-	const { code, scalarCount: count } = gen.generate(0.8, 3);
+	const { code, scalarCount: count } = gen.generate(BAILOUT_PROBABILITY, MAX_TREE_DEPTH);
 	scalarCount = count;
 	compiledFn = new Function("return " + code)();
 
@@ -421,6 +435,10 @@ function generateNewFormulaAndRands() {
 	randsA = makeRandSet(scalarCount);
 	randsB = makeRandSet(scalarCount);
 	t = 0;
+	formulaElapsed = 0;
+	formulaFrames = 0;
+	smoothedFrameMs = 33.33;
+	fpsStatusLabel.classList.remove("warn");
 	updateCycleStatus();
 
 	const [w, h] = getViewportSize();
@@ -468,10 +486,37 @@ function stepAnimation(timestamp) {
 	}
 
 	if (lastTimestamp !== null) {
-		const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
-		t += dt * MORPH_SPEED;
+		const rawFrameMs = Math.max(timestamp - lastTimestamp, 0.001);
+		const dt = Math.min(rawFrameMs / 1000, MAX_FRAME_DT);
 
-		if (t >= 1) {
+		// Nur normale Frames (ohne Tab-Pause > 0.5s) in FPS-Messung einbeziehen
+		if (rawFrameMs < 500) {
+			smoothedFrameMs = smoothedFrameMs * 0.8 + rawFrameMs * 0.2;
+			formulaElapsed += dt;
+			formulaFrames++;
+		}
+
+		const fps = 1000 / smoothedFrameMs;
+		const avgFps = formulaElapsed > 0 ? (formulaFrames / formulaElapsed) : fps;
+		const stepDelta = dt * MORPH_SPEED;
+
+		fpsStatusLabel.textContent =
+			fps.toFixed(1) + " FPS · Δt " + stepDelta.toFixed(4);
+
+		// Zu schwere Formel (< 15 FPS nach kurzer Aufwärmphase) direkt ersetzen
+		if (formulaElapsed >= FORMULA_WARMUP_SECONDS && formulaFrames >= 6 &&
+			fps < MIN_FPS_THRESHOLD && avgFps < MIN_FPS_THRESHOLD) {
+			fpsStatusLabel.classList.add("warn");
+			fpsStatusLabel.textContent = fps.toFixed(1) + " FPS (<15) → Neue Formel";
+			generateNewFormulaAndRands();
+			lastTimestamp = performance.now();
+			rafId = requestAnimationFrame(stepAnimation);
+			return;
+		}
+
+		t += stepDelta;
+
+		while (t >= 1) {
 			t -= 1;
 			advanceToNextSegment();
 		}
@@ -497,6 +542,8 @@ function stopAnimation() {
 	toggleBtn.textContent = "Start";
 	toggleBtn.classList.remove("stop");
 	lastTimestamp = null;
+	fpsStatusLabel.classList.remove("warn");
+	fpsStatusLabel.textContent = "Pausiert";
 	if (rafId !== null) {
 		cancelAnimationFrame(rafId);
 		rafId = null;
