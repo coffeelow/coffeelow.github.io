@@ -5,7 +5,7 @@
 	<title>GPU.js Fraktal – Fortlaufender Morph A → B → C → D</title>
 	<script src="gpu-browser.min.js"></script>
 	<style>
-		* {
+- {
 			box-sizing: border-box;
 		}
 		html, body {
@@ -38,6 +38,7 @@
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 10px;
+			max-width: min(760px, calc(100vw - 32px));
 			background: rgba(18, 18, 24, 0.78);
 			backdrop-filter: blur(8px);
 			padding: 10px 14px;
@@ -92,12 +93,32 @@
 		button.secondary:hover {
 			background: rgba(255, 255, 255, 0.2);
 		}
+		.formula-box {
+			display: none;
+			flex-basis: 100%;
+			margin: 4px 0 0;
+			padding: 8px 10px;
+			max-height: 220px;
+			overflow: auto;
+			border-radius: 7px;
+			background: rgba(8, 8, 12, 0.88);
+			border: 1px solid rgba(255, 255, 255, 0.1);
+			font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+			font-size: 11.5px;
+			line-height: 1.4;
+			color: #e2e8f0;
+			white-space: pre;
+		}
+		.formula-box.open {
+			display: block;
+		}
 	</style>
 </head>
 <body>
 	<div class="hud">
 		<button id="toggle-btn" class="stop">Stop</button>
 		<button id="new-formula-btn" class="secondary">Neue Formel</button>
+		<button id="formula-btn" class="secondary">Formel anzeigen</button>
 		<label>
 			Morph t:
 			<input id="morph-slider" type="range" min="0" max="1" step="0.001" value="0">
@@ -105,6 +126,7 @@
 		</label>
 		<span id="cycle-status" class="status">A → B · Segment 1/15</span>
 		<span id="fps-status" class="status">-- FPS</span>
+		<pre id="formula-box" class="formula-box" hidden></pre>
 	</div>
 	<div id="x"></div>
 
@@ -130,11 +152,12 @@ const MAX_FRAME_DT = 1.0;
 const MIN_FPS_THRESHOLD = 10.0;
 const FORMULA_WARMUP_SECONDS = 0.8;
 const BAILOUT_PROBABILITY = 0.5;
+const MIN_TREE_DEPTH = 2;
 const MAX_TREE_DEPTH = 3;
 const MAX_OPS_BUDGET = 24;
 
-const RAND_MIN_ABS = 0.55;
-const RAND_MAX_ABS = 1.45;
+const RAND_MIN_ABS = 0.75;
+const RAND_MAX_ABS = 1.75;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
 const RENDER_SCALE = 0.85;
@@ -151,7 +174,8 @@ class FunctionGenerator {
 		this.nextConstant = 0;
 		this.constantsIndices = [];
 		this.exitProbability = 0.35;
-		this.maxDepth = 3;
+		this.minDepth = MIN_TREE_DEPTH;
+		this.maxDepth = MAX_TREE_DEPTH;
 		this.opsCount = 0;
 		this.maxOps = MAX_OPS_BUDGET;
 		this.zIndex = 0;
@@ -210,7 +234,8 @@ class FunctionGenerator {
 	}
 
 	_generate(depth) {
-		if ((depth > 0 && Math.random() < this.exitProbability) ||
+		const canExit = depth >= this.minDepth;
+		if ((canExit && Math.random() < this.exitProbability) ||
 			depth >= this.maxDepth ||
 			this.opsCount >= this.maxOps) {
 			return Math.random() < 0.75 ? this.zIndex : this.allocateConstant();
@@ -241,12 +266,13 @@ class FunctionGenerator {
 		}
 	}
 
-	generate(exitProbability, maxDepth) {
+	generate(exitProbability, minDepth, maxDepth) {
 		this.functionString = "";
 		this.nextVar = 0;
 		this.nextConstant = 0;
 		this.constantsIndices = [];
 		this.exitProbability = exitProbability;
+		this.minDepth = minDepth;
 		this.maxDepth = maxDepth;
 		this.opsCount = 0;
 		this.zIndex = this.allocate();
@@ -350,10 +376,14 @@ const statusLabel = document.getElementById("cycle-status");
 const fpsStatusLabel = document.getElementById("fps-status");
 const toggleBtn = document.getElementById("toggle-btn");
 const newFormulaBtn = document.getElementById("new-formula-btn");
+const formulaBtn = document.getElementById("formula-btn");
+const formulaBox = document.getElementById("formula-box");
 const container = document.getElementById("x");
 
 let activeKernel = null;
 let compiledFn = null;
+let currentFormulaCode = "";
+let lastMorphedArgs = [];
 let scalarCount = 2;
 let currentOpsCount = 0;
 let randsA = new Float32Array(2);
@@ -371,6 +401,14 @@ let isRunning = true;
 let rafId = null;
 let lastTimestamp = null;
 let resizeTimer = null;
+
+function updateFormulaBox() {
+	if (!formulaBox.classList.contains("open") || !currentFormulaCode) return;
+	const paramsPreview = lastMorphedArgs
+		.map((val, idx) => "c" + idx + "=" + val.toFixed(3))
+		.join(", ");
+	formulaBox.textContent = "// " + paramsPreview + "\n\n" + currentFormulaCode;
+}
 
 function updateCycleStatus() {
 	const fromChar = getStateLabel(segmentIndex - 1);
@@ -487,7 +525,12 @@ function advanceToNextSegment() {
 }
 
 function generateNewFormulaAndRands() {
-	const { code, scalarCount: count, opsCount } = gen.generate(BAILOUT_PROBABILITY, MAX_TREE_DEPTH);
+	const { code, scalarCount: count, opsCount } = gen.generate(
+		BAILOUT_PROBABILITY,
+		MIN_TREE_DEPTH,
+		MAX_TREE_DEPTH
+	);
+	currentFormulaCode = code;
 	scalarCount = count;
 	currentOpsCount = opsCount;
 	compiledFn = new Function("return " + code)();
@@ -495,12 +538,14 @@ function generateNewFormulaAndRands() {
 	segmentIndex = 1;
 	randsA = makeRandSet(scalarCount);
 	randsB = makeRandSet(scalarCount);
+	lastMorphedArgs = Array.from(randsA);
 	t = 0;
 	formulaElapsed = 0;
 	formulaFrames = 0;
 	smoothedFrameMs = 33.33;
 	fpsStatusLabel.classList.remove("warn");
 	updateCycleStatus();
+	updateFormulaBox();
 
 	const [w, h] = getViewportSize();
 	createKernelForSize(w, h);
@@ -519,6 +564,8 @@ function renderMorphed(morphValue, dt = 0) {
 	for (let k = 0; k < scalarCount; k++) {
 		morphedArgs.push(lerp(randsA[k], randsB[k], morphValue));
 	}
+	lastMorphedArgs = morphedArgs;
+	updateFormulaBox();
 
 	const baseFreq = dt > 0 ? stepColorWalker(colorWalkers.freq, dt) : colorWalkers.freq.morph;
 	const shiftR = dt > 0 ? stepColorWalker(colorWalkers.shiftR, dt) : colorWalkers.shiftR.morph;
@@ -622,6 +669,13 @@ newFormulaBtn.addEventListener("click", () => {
 	if (!isRunning) {
 		renderMorphed(t, 0);
 	}
+});
+
+formulaBtn.addEventListener("click", () => {
+	const isOpen = formulaBox.classList.toggle("open");
+	formulaBox.hidden = !isOpen;
+	formulaBtn.textContent = isOpen ? "Formel ausblenden" : "Formel anzeigen";
+	updateFormulaBox();
 });
 
 slider.addEventListener("input", (e) => {
