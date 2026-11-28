@@ -168,13 +168,11 @@ const RAND_MIN_ABS = 0.35;
 const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
-const TARGET_BOUND_RATIO = 0.24;
-const MIN_EDGE_BOUND_RATIO = 0.14;
-const MAX_BLACK_RATIO = 0.76;
-const CALIBRATION_ATTEMPTS = 10;
-const SEGMENT_CALIBRATION_ATTEMPTS = 5;
-const CALIBRATION_GRID_N = 7;
-const MAX_FORMULA_RETRIES = 10;
+const MAX_GRID_BLACK_RATIO = 0.50;
+const CALIBRATION_ATTEMPTS = 14;
+const SEGMENT_CALIBRATION_ATTEMPTS = 8;
+const CALIBRATION_GRID_N = 8;
+const MAX_FORMULA_RETRIES = 14;
 
 const CALIBRATION_VIEWPORTS = [
 	{ cx: 0.0, cy: 0.0, halfSpan: 1.8 },
@@ -342,92 +340,79 @@ function interpolateParamSet(a, b, alpha) {
 
 function evaluateGridViewport(fn, params, viewport) {
 	const n = CALIBRATION_GRID_N;
-	const testIters = Math.min(28, MAX_ITERATIONS);
-	let boundCount = 0;
+	const testIters = Math.min(36, MAX_ITERATIONS);
+	let escapedCount = 0;
 	let totalCount = 0;
-	let edgeBoundCount = 0;
-	let edgeTotalCount = 0;
 
 	for (let gx = 0; gx < n; gx++) {
 		const x0 = viewport.cx + (((gx + 0.5) / n) * 2 - 1) * viewport.halfSpan;
-		const isEdgeX = gx === 0 || gx === n - 1;
 		for (let gy = 0; gy < n; gy++) {
 			const y0 = viewport.cy + (((gy + 0.5) / n) * 2 - 1) * viewport.halfSpan;
-			const isEdge = isEdgeX || gy === 0 || gy === n - 1;
 			let z = [x0, y0];
 			let escaped = false;
-			let invalid = false;
 
 			for (let i = 0; i < testIters; i++) {
 				z = fn(z, ...params);
 				if (!Array.isArray(z) || !Number.isFinite(z[0]) || !Number.isFinite(z[1])) {
-					invalid = true;
 					break;
 				}
 				const r2 = z[0] * z[0] + z[1] * z[1];
-				if (!Number.isFinite(r2) || r2 > ESCAPE_R2_THRESHOLD) {
+				if (!Number.isFinite(r2)) {
+					break;
+				}
+				if (r2 > ESCAPE_R2_THRESHOLD) {
 					escaped = true;
 					break;
 				}
 			}
 
 			totalCount++;
-			if (isEdge) {
-				edgeTotalCount++;
-			}
-
-			if (!escaped && !invalid) {
-				boundCount++;
-				if (isEdge) {
-					edgeBoundCount++;
-				}
+			if (escaped) {
+				escapedCount++;
 			}
 		}
 	}
 
-	const boundRatio = totalCount > 0 ? boundCount / totalCount : 0;
-	const edgeBoundRatio = edgeTotalCount > 0 ? edgeBoundCount / edgeTotalCount : 0;
-	const blackRatio = 1 - boundRatio;
+	const escapedRatio = totalCount > 0 ? escapedCount / totalCount : 0;
+	const blackRatio = 1 - escapedRatio;
 
 	return {
-		boundRatio,
-		edgeBoundRatio,
+		escapedRatio,
 		blackRatio
 	};
 }
 
-function evaluateGridFrameAcrossViewports(fn, params) {
-	let sumBound = 0;
-	let minEdgeBound = 1;
-	let maxBlack = 0;
+function evaluateFiveGrids(fn, params) {
+	const gridRatios = [];
+	let maxGridBlackRatio = 0;
+	let sumBlackRatio = 0;
 
 	for (let v = 0; v < CALIBRATION_VIEWPORTS.length; v++) {
 		const metrics = evaluateGridViewport(fn, params, CALIBRATION_VIEWPORTS[v]);
-		sumBound += metrics.boundRatio;
-		if (metrics.edgeBoundRatio < minEdgeBound) {
-			minEdgeBound = metrics.edgeBoundRatio;
-		}
-		if (metrics.blackRatio > maxBlack) {
-			maxBlack = metrics.blackRatio;
+		gridRatios.push(metrics.blackRatio);
+		sumBlackRatio += metrics.blackRatio;
+		if (metrics.blackRatio > maxGridBlackRatio) {
+			maxGridBlackRatio = metrics.blackRatio;
 		}
 	}
 
-	const avgBoundRatio = CALIBRATION_VIEWPORTS.length > 0
-		? sumBound / CALIBRATION_VIEWPORTS.length
-		: 0;
+	const avgBlackRatio = CALIBRATION_VIEWPORTS.length > 0
+		? sumBlackRatio / CALIBRATION_VIEWPORTS.length
+		: 1;
 
 	return {
-		boundRatio: avgBoundRatio,
-		edgeBoundRatio: minEdgeBound,
-		blackRatio: maxBlack
+		gridRatios,
+		maxGridBlackRatio,
+		avgBlackRatio,
+		hasAnyGridTooBlack: maxGridBlackRatio >= MAX_GRID_BLACK_RATIO
 	};
 }
 
-function evaluateMorphSequence(fn, a, b) {
+function evaluateMorphFiveGrids(fn, a, b) {
 	const alphas = [0, 0.25, 0.5, 0.75, 1];
-	let bestBoundRatio = 0;
-	let minEdgeBoundRatio = 1;
-	let maxBlackRatio = 0;
+	let worstGridBlackRatio = 0;
+	let avgBlackSum = 0;
+	let anyGridTooBlack = false;
 
 	for (let i = 0; i < alphas.length; i++) {
 		const alpha = alphas[i];
@@ -436,24 +421,29 @@ function evaluateMorphSequence(fn, a, b) {
 			: alpha === 1
 				? Array.from(b)
 				: interpolateParamSet(a, b, alpha);
-		const metrics = evaluateGridFrameAcrossViewports(fn, p);
+		const res = evaluateFiveGrids(fn, p);
 
-		if (metrics.boundRatio > bestBoundRatio) {
-			bestBoundRatio = metrics.boundRatio;
+		avgBlackSum += res.avgBlackRatio;
+		if (res.maxGridBlackRatio > worstGridBlackRatio) {
+			worstGridBlackRatio = res.maxGridBlackRatio;
 		}
-		if (metrics.edgeBoundRatio < minEdgeBoundRatio) {
-			minEdgeBoundRatio = metrics.edgeBoundRatio;
-		}
-		if (metrics.blackRatio > maxBlackRatio) {
-			maxBlackRatio = metrics.blackRatio;
+		if (res.hasAnyGridTooBlack) {
+			anyGridTooBlack = true;
 		}
 	}
 
 	return {
-		bestBoundRatio,
-		minEdgeBoundRatio,
-		maxBlackRatio
+		worstGridBlackRatio,
+		avgBlackRatio: avgBlackSum / alphas.length,
+		hasAnyGridTooBlack: anyGridTooBlack
 	};
+}
+
+function scoreFiveGridCandidate(seq) {
+	const penalty = seq.hasAnyGridTooBlack
+		? (seq.worstGridBlackRatio - MAX_GRID_BLACK_RATIO + 0.05) * 10
+		: 0;
+	return (1 - seq.worstGridBlackRatio) * 3.0 + (1 - seq.avgBlackRatio) * 1.5 - penalty;
 }
 
 function calibrateRandPair(fn, count) {
@@ -463,15 +453,8 @@ function calibrateRandPair(fn, count) {
 	let bestCandidate = { a, b, score: -Infinity };
 
 	for (let attempt = 0; attempt < CALIBRATION_ATTEMPTS; attempt++) {
-		const seq = evaluateMorphSequence(fn, a, b);
-		const edgeOk = seq.minEdgeBoundRatio >= MIN_EDGE_BOUND_RATIO;
-		const notTooBlack = seq.maxBlackRatio <= MAX_BLACK_RATIO;
-		const boundOk = seq.bestBoundRatio >= TARGET_BOUND_RATIO;
-
-		const score =
-			seq.bestBoundRatio * 2.2 +
-			seq.minEdgeBoundRatio * 2.0 -
-			Math.max(0, seq.maxBlackRatio - MAX_BLACK_RATIO) * 5.0;
+		const seq = evaluateMorphFiveGrids(fn, a, b);
+		const score = scoreFiveGridCandidate(seq);
 
 		if (score > bestCandidate.score) {
 			bestCandidate = {
@@ -481,11 +464,11 @@ function calibrateRandPair(fn, count) {
 			};
 		}
 
-		if (boundOk && edgeOk && notTooBlack) {
+		if (!seq.hasAnyGridTooBlack) {
 			return { a, b, valid: true };
 		}
 
-		scale *= 0.78;
+		scale *= 0.84;
 		a = makeRandSet(count, scale);
 		b = makeRandSet(count, scale);
 	}
@@ -504,26 +487,19 @@ function calibrateNextSegmentTarget(fn, currentA, count) {
 	let bestScore = -Infinity;
 
 	for (let attempt = 0; attempt < SEGMENT_CALIBRATION_ATTEMPTS; attempt++) {
-		const seq = evaluateMorphSequence(fn, currentA, candidateB);
-		const edgeOk = seq.minEdgeBoundRatio >= MIN_EDGE_BOUND_RATIO;
-		const notTooBlack = seq.maxBlackRatio <= MAX_BLACK_RATIO;
-		const boundOk = seq.bestBoundRatio >= TARGET_BOUND_RATIO * 0.85;
-
-		const score =
-			seq.bestBoundRatio * 2.2 +
-			seq.minEdgeBoundRatio * 2.0 -
-			Math.max(0, seq.maxBlackRatio - MAX_BLACK_RATIO) * 5.0;
+		const seq = evaluateMorphFiveGrids(fn, currentA, candidateB);
+		const score = scoreFiveGridCandidate(seq);
 
 		if (score > bestScore) {
 			bestScore = score;
 			bestB = new Float32Array(candidateB);
 		}
 
-		if (boundOk && edgeOk && notTooBlack) {
+		if (!seq.hasAnyGridTooBlack) {
 			return { nextB: candidateB, valid: true };
 		}
 
-		scale *= 0.8;
+		scale *= 0.85;
 		candidateB = makeRandSet(count, scale);
 	}
 
@@ -910,7 +886,7 @@ function advanceToNextSegment() {
 	} else {
 		const nextA = randsB;
 		const calibratedNext = calibrateNextSegmentTarget(compiledFn, nextA, scalarCount);
-		if (!calibratedNext.valid && evaluateGridFrameAcrossViewports(compiledFn, Array.from(nextA)).blackRatio > MAX_BLACK_RATIO) {
+		if (!calibratedNext.valid && evaluateFiveGrids(compiledFn, Array.from(nextA)).hasAnyGridTooBlack) {
 			generateNewFormulaAndRands();
 			return;
 		}
