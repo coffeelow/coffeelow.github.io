@@ -169,9 +169,9 @@ const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
 const MAX_GRID_BLACK_RATIO = 0.25;
-const EMERGENCY_GRID_BLACK_RATIO = 0.55;
+const EMERGENCY_GRID_BLACK_RATIO = 0.85;
 const MIN_ITER_VARIATION = 0.50;
-const SEGMENT_MIN_ITER_VARIATION = 0.25;
+const SEGMENT_MIN_ITER_VARIATION = 0.05;
 const CALIBRATION_ATTEMPTS = 14;
 const SEGMENT_CALIBRATION_ATTEMPTS = 16;
 const CALIBRATION_GRID_N = 7;
@@ -574,8 +574,18 @@ function calibrateNextSegmentTarget(fn, currentA, count) {
 	let bestScore = -Infinity;
 
 	for (let attempt = 0; attempt < SEGMENT_CALIBRATION_ATTEMPTS; attempt++) {
-		const seq = evaluateMorphFiveGrids(fn, currentA, candidateB);
-		const score = scoreFiveGridCandidate(seq);
+		const seq = evaluateMorphFiveGrids(
+			fn,
+			currentA,
+			candidateB,
+			EMERGENCY_GRID_BLACK_RATIO,
+			SEGMENT_MIN_ITER_VARIATION
+		);
+		const score = scoreFiveGridCandidate(
+			seq,
+			EMERGENCY_GRID_BLACK_RATIO,
+			SEGMENT_MIN_ITER_VARIATION
+		);
 
 		if (score > bestScore) {
 			bestScore = score;
@@ -982,25 +992,18 @@ function advanceToNextSegment() {
 	}
 
 	const nextA = randsB;
-	const startEval = evaluateFiveGrids(compiledFn, Array.from(nextA), EMERGENCY_GRID_BLACK_RATIO);
-	if (startEval.hasAnyGridTooBlack) {
+	const calibratedNext = calibrateNextSegmentTarget(compiledFn, nextA, scalarCount);
+	const morphCheck = evaluateMorphFiveGrids(
+		compiledFn,
+		nextA,
+		calibratedNext.nextB,
+		EMERGENCY_GRID_BLACK_RATIO,
+		SEGMENT_MIN_ITER_VARIATION
+	);
+
+	if (morphCheck.worstGridBlackRatio >= EMERGENCY_GRID_BLACK_RATIO) {
 		generateNewFormulaAndRands();
 		return;
-	}
-
-	const calibratedNext = calibrateNextSegmentTarget(compiledFn, nextA, scalarCount);
-	if (!calibratedNext.valid) {
-		const morphCheck = evaluateMorphFiveGrids(
-			compiledFn,
-			nextA,
-			calibratedNext.nextB,
-			EMERGENCY_GRID_BLACK_RATIO,
-			SEGMENT_MIN_ITER_VARIATION
-		);
-		if (morphCheck.hasAnyGridTooBlack || !morphCheck.hasMinIterVariation) {
-			generateNewFormulaAndRands();
-			return;
-		}
 	}
 
 	randsA = nextA;
@@ -1209,6 +1212,3 @@ startAnimation();
 	</script>
 </body>
 </html>
-```[cite: 2]
-
-Läuft `B → C → D` damit jetzt sauber durch, oder merkst du beim Übergang auf `B` noch einen bestimmten Kipppunkt?
