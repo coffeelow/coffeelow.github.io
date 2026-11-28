@@ -38,7 +38,7 @@
 			flex-wrap: wrap;
 			align-items: center;
 			gap: 10px;
-			max-width: min(760px, calc(100vw - 32px));
+			max-width: min(780px, calc(100vw - 32px));
 			background: rgba(18, 18, 24, 0.78);
 			backdrop-filter: blur(8px);
 			padding: 10px 14px;
@@ -93,12 +93,18 @@
 		button.secondary:hover {
 			background: rgba(255, 255, 255, 0.2);
 		}
+		button.copied {
+			background: #16a34a;
+		}
+		button.copied:hover {
+			background: #15803d;
+		}
 		.formula-box {
 			display: none;
 			flex-basis: 100%;
 			margin: 4px 0 0;
 			padding: 8px 10px;
-			max-height: 220px;
+			max-height: 240px;
 			overflow: auto;
 			border-radius: 7px;
 			background: rgba(8, 8, 12, 0.88);
@@ -119,6 +125,8 @@
 		<button id="toggle-btn" class="stop">Stop</button>
 		<button id="new-formula-btn" class="secondary">Neue Formel</button>
 		<button id="formula-btn" class="secondary">Formel anzeigen</button>
+		<button id="copy-formula-btn" class="secondary">Kopieren</button>
+		<button id="snapshot-btn" class="secondary">Snapshot</button>
 		<label>
 			Morph t:
 			<input id="morph-slider" type="range" min="0" max="1" step="0.001" value="0">
@@ -156,9 +164,13 @@ const MIN_TREE_DEPTH = 2;
 const MAX_TREE_DEPTH = 3;
 const MAX_OPS_BUDGET = 24;
 
-const RAND_MIN_ABS = 0.75;
-const RAND_MAX_ABS = 1.75;
+const RAND_MIN_ABS = 0.35;
+const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
+
+const TARGET_BOUND_RATIO = 0.14;
+const CALIBRATION_ATTEMPTS = 5;
+const CALIBRATION_GRID_N = 7;
 
 const RENDER_SCALE = 0.85;
 const COLOR_A_MULTIPLIER = 2.8;
@@ -298,14 +310,77 @@ class FunctionGenerator {
 	}
 }
 
-function makeRandSet(scalarCount) {
+function makeRandSet(scalarCount, scale = 1.0) {
 	const arr = new Float32Array(scalarCount);
 	for (let i = 0; i < scalarCount; i++) {
 		const sign = Math.random() < 0.5 ? -1 : 1;
-		const mag = RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS);
+		const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
 		arr[i] = sign * mag;
 	}
 	return arr;
+}
+
+function estimateBoundRatio(fn, params) {
+	const n = CALIBRATION_GRID_N;
+	const testIters = Math.min(28, MAX_ITERATIONS);
+	let boundCount = 0;
+	let totalCount = 0;
+
+	for (let gx = 0; gx < n; gx++) {
+		const x0 = ((gx + 0.5) / n - 0.5) * 3.6;
+		for (let gy = 0; gy < n; gy++) {
+			const y0 = ((gy + 0.5) / n - 0.5) * 3.6;
+			let z = [x0, y0];
+			let escaped = false;
+			let invalid = false;
+
+			for (let i = 0; i < testIters; i++) {
+				z = fn(z, ...params);
+				if (!Array.isArray(z) || !Number.isFinite(z[0]) || !Number.isFinite(z[1])) {
+					invalid = true;
+					break;
+				}
+				const r2 = z[0] * z[0] + z[1] * z[1];
+				if (!Number.isFinite(r2) || r2 > ESCAPE_R2_THRESHOLD) {
+					escaped = true;
+					break;
+				}
+			}
+
+			totalCount++;
+			if (!escaped && !invalid) {
+				boundCount++;
+			}
+		}
+	}
+
+	return totalCount > 0 ? boundCount / totalCount : 0;
+}
+
+function calibrateRandPair(fn, count) {
+	let scale = 1.0;
+	let a = makeRandSet(count, scale);
+	let b = makeRandSet(count, scale);
+
+	for (let attempt = 0; attempt < CALIBRATION_ATTEMPTS; attempt++) {
+		const mid = new Array(count);
+		for (let k = 0; k < count; k++) {
+			mid[k] = (a[k] + b[k]) * 0.5;
+		}
+		const ratioA = estimateBoundRatio(fn, Array.from(a));
+		const ratioMid = estimateBoundRatio(fn, mid);
+		const bestRatio = Math.max(ratioA, ratioMid);
+
+		if (bestRatio >= TARGET_BOUND_RATIO) {
+			return { a, b };
+		}
+
+		scale *= 0.76;
+		a = makeRandSet(count, scale);
+		b = makeRandSet(count, scale);
+	}
+
+	return { a, b };
 }
 
 function createColorWalker(minVal, maxVal, initVal, wrapAngle = false) {
@@ -377,6 +452,8 @@ const fpsStatusLabel = document.getElementById("fps-status");
 const toggleBtn = document.getElementById("toggle-btn");
 const newFormulaBtn = document.getElementById("new-formula-btn");
 const formulaBtn = document.getElementById("formula-btn");
+const copyFormulaBtn = document.getElementById("copy-formula-btn");
+const snapshotBtn = document.getElementById("snapshot-btn");
 const formulaBox = document.getElementById("formula-box");
 const container = document.getElementById("x");
 
@@ -389,6 +466,8 @@ let currentOpsCount = 0;
 let randsA = new Float32Array(2);
 let randsB = new Float32Array(2);
 let colorWalkers = makeColorWalkers();
+let copyResetTimer = null;
+let snapshotResetTimer = null;
 
 let t = 0;
 let segmentIndex = 1;
@@ -402,12 +481,177 @@ let rafId = null;
 let lastTimestamp = null;
 let resizeTimer = null;
 
+function formatFormulaText() {
+	if (!currentFormulaCode) return "";
+	const paramsPreview = lastMorphedArgs
+		.map((val, idx) => "c" + idx + "=" + val.toFixed(4))
+		.join(", ");
+	return "// " + paramsPreview + "\n\n" + currentFormulaCode;
+}
+
+function buildStandaloneSnapshotCode() {
+	if (!currentFormulaCode) return "";
+	const paramAssignments = [];
+	const callArgs = ["z"];
+	for (let k = 0; k < scalarCount; k++) {
+		const val = Number.isFinite(lastMorphedArgs[k]) ? lastMorphedArgs[k] : 0;
+		paramAssignments.push("\tconst c" + k + " = " + val.toPrecision(8) + ";");
+		callArgs.push("c" + k);
+	}
+
+	const fromChar = getStateLabel(segmentIndex - 1);
+	const toChar = getStateLabel(segmentIndex);
+
+	return [
+		"// Snapshot · " + fromChar + " → " + toChar + " (Segment " + segmentIndex + "/" + SEGMENTS_PER_FORMULA + ", t=" + t.toFixed(3) + ")",
+		currentFormulaCode,
+		"",
+		"function evaluateSnapshot(z) {",
+		paramAssignments.join("\n"),
+		"\treturn f(" + callArgs.join(", ") + ");",
+		"}"
+	].join("\n");
+}
+
+function openFormulaBox() {
+	formulaBox.classList.add("open");
+	formulaBox.hidden = false;
+	formulaBtn.textContent = "Formel ausblenden";
+}
+
 function updateFormulaBox() {
 	if (!formulaBox.classList.contains("open") || !currentFormulaCode) return;
-	const paramsPreview = lastMorphedArgs
-		.map((val, idx) => "c" + idx + "=" + val.toFixed(3))
-		.join(", ");
-	formulaBox.textContent = "// " + paramsPreview + "\n\n" + currentFormulaCode;
+	formulaBox.textContent = formatFormulaText();
+}
+
+function setButtonFeedback(btn, timerRefName, text, durationMs = 1500) {
+	const defaultText = btn === copyFormulaBtn ? "Kopieren" : "Snapshot";
+	btn.textContent = text;
+	btn.classList.add("copied");
+	if (timerRefName === "copy") {
+		clearTimeout(copyResetTimer);
+		copyResetTimer = setTimeout(() => {
+			btn.textContent = defaultText;
+			btn.classList.remove("copied");
+		}, durationMs);
+	} else {
+		clearTimeout(snapshotResetTimer);
+		snapshotResetTimer = setTimeout(() => {
+			btn.textContent = defaultText;
+			btn.classList.remove("copied");
+		}, durationMs);
+	}
+}
+
+function downloadBlob(blob, filename) {
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+	setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function saveCanvasAsPng(filename) {
+	if (!activeKernel || !activeKernel.canvas) return Promise.resolve(false);
+	renderMorphed(t, 0);
+	const canvas = activeKernel.canvas;
+
+	return new Promise((resolve) => {
+		if (typeof canvas.toBlob === "function") {
+			canvas.toBlob((blob) => {
+				if (blob) {
+					downloadBlob(blob, filename);
+					resolve(true);
+					return;
+				}
+				try {
+					const dataUrl = canvas.toDataURL("image/png");
+					const a = document.createElement("a");
+					a.href = dataUrl;
+					a.download = filename;
+					document.body.appendChild(a);
+					a.click();
+					document.body.removeChild(a);
+					resolve(true);
+				} catch (err) {
+					resolve(false);
+				}
+			}, "image/png");
+		} else {
+			try {
+				const dataUrl = canvas.toDataURL("image/png");
+				const a = document.createElement("a");
+				a.href = dataUrl;
+				a.download = filename;
+				document.body.appendChild(a);
+				a.click();
+				document.body.removeChild(a);
+				resolve(true);
+			} catch (err) {
+				resolve(false);
+			}
+		}
+	});
+}
+
+async function triggerSnapshot() {
+	const snapshotCode = buildStandaloneSnapshotCode();
+	if (!snapshotCode) return;
+
+	openFormulaBox();
+	formulaBox.textContent = snapshotCode;
+
+	const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+	let savedJs = false;
+
+	try {
+		const jsBlob = new Blob([snapshotCode], { type: "application/javascript;charset=utf-8" });
+		downloadBlob(jsBlob, "fractal-snapshot-" + stamp + ".js");
+		savedJs = true;
+	} catch (e) {
+		savedJs = false;
+	}
+
+	const savedPng = await saveCanvasAsPng("fractal-snapshot-" + stamp + ".png");
+
+	if (savedJs && savedPng) {
+		setButtonFeedback(snapshotBtn, "snapshot", "JS + PNG gespeichert!");
+	} else if (savedPng) {
+		setButtonFeedback(snapshotBtn, "snapshot", "PNG gespeichert!");
+	} else if (savedJs) {
+		setButtonFeedback(snapshotBtn, "snapshot", "JS gespeichert!");
+	} else {
+		setButtonFeedback(snapshotBtn, "snapshot", "Ausgegeben!");
+	}
+}
+
+async function copyCurrentFormula() {
+	const text = formulaBox.classList.contains("open") && formulaBox.textContent
+		? formulaBox.textContent
+		: formatFormulaText();
+	if (!text) return;
+
+	try {
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			await navigator.clipboard.writeText(text);
+		} else {
+			const ta = document.createElement("textarea");
+			ta.value = text;
+			ta.setAttribute("readonly", "");
+			ta.style.position = "fixed";
+			ta.style.opacity = "0";
+			document.body.appendChild(ta);
+			ta.select();
+			document.execCommand("copy");
+			document.body.removeChild(ta);
+		}
+		setButtonFeedback(copyFormulaBtn, "copy", "Kopiert!");
+	} catch (e) {
+		setButtonFeedback(copyFormulaBtn, "copy", "Fehler");
+	}
 }
 
 function updateCycleStatus() {
@@ -475,10 +719,10 @@ function createKernelForSize(width, height) {
 		"  }\n" +
 		"}\n" +
 		"if (escaped === 0) {\n" +
-		"  let trap = Math.min(1.0, Math.sqrt(maxR2) / " + escapeRadiusLiteral + ")\n" +
-		"  let rIn = 0.08 + 0.22 * trap\n" +
-		"  let gIn = 0.06 + 0.16 * (1.0 - trap)\n" +
-		"  let bIn = 0.12 + 0.24 * trap\n" +
+		"  let trap = Math.pow(Math.min(1.0, Math.sqrt(maxR2) / " + escapeRadiusLiteral + "), 2.2)\n" +
+		"  let rIn = 0.01 + 0.08 * trap\n" +
+		"  let gIn = 0.01 + 0.06 * trap\n" +
+		"  let bIn = 0.015 + 0.10 * trap\n" +
 		"  this.color(rIn, gIn, bIn, 1)\n" +
 		"} else {\n" +
 		"  let wave = Math.sin(smoothIter * 0.45 + blinkAmt * 6.2831853)\n" +
@@ -536,8 +780,9 @@ function generateNewFormulaAndRands() {
 	compiledFn = new Function("return " + code)();
 
 	segmentIndex = 1;
-	randsA = makeRandSet(scalarCount);
-	randsB = makeRandSet(scalarCount);
+	const calibrated = calibrateRandPair(compiledFn, scalarCount);
+	randsA = calibrated.a;
+	randsB = calibrated.b;
 	lastMorphedArgs = Array.from(randsA);
 	t = 0;
 	formulaElapsed = 0;
@@ -677,6 +922,9 @@ formulaBtn.addEventListener("click", () => {
 	formulaBtn.textContent = isOpen ? "Formel ausblenden" : "Formel anzeigen";
 	updateFormulaBox();
 });
+
+copyFormulaBtn.addEventListener("click", copyCurrentFormula);
+snapshotBtn.addEventListener("click", triggerSnapshot);
 
 slider.addEventListener("input", (e) => {
 	stopAnimation();
