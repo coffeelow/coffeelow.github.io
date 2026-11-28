@@ -963,18 +963,29 @@ function createKernelForSize(width, height) {
 function advanceToNextSegment() {
 	if (segmentIndex >= SEGMENTS_PER_FORMULA) {
 		generateNewFormulaAndRands();
-	} else {
-		const nextA = randsB;
-		const calibratedNext = calibrateNextSegmentTarget(compiledFn, nextA, scalarCount);
-		if (!calibratedNext.valid && evaluateFiveGrids(compiledFn, Array.from(nextA)).hasAnyGridTooBlack) {
+		return;
+	}
+
+	const nextA = randsB;
+	const startEval = evaluateFiveGrids(compiledFn, Array.from(nextA));
+	if (startEval.hasAnyGridTooBlack) {
+		generateNewFormulaAndRands();
+		return;
+	}
+
+	const calibratedNext = calibrateNextSegmentTarget(compiledFn, nextA, scalarCount);
+	if (!calibratedNext.valid) {
+		const morphCheck = evaluateMorphFiveGrids(compiledFn, nextA, calibratedNext.nextB);
+		if (morphCheck.hasAnyGridTooBlack || !morphCheck.hasMinIterVariation) {
 			generateNewFormulaAndRands();
 			return;
 		}
-		randsA = nextA;
-		randsB = calibratedNext.nextB;
-		segmentIndex++;
-		updateCycleStatus();
 	}
+
+	randsA = nextA;
+	randsB = calibratedNext.nextB;
+	segmentIndex++;
+	updateCycleStatus();
 }
 
 function generateNewFormulaAndRands() {
@@ -1177,3 +1188,4 @@ startAnimation();
 	</script>
 </body>
 </html>
+```[cite: 1]
