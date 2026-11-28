@@ -108,8 +108,9 @@ function initGPU() {
 const gpu = initGPU();
 const MAX_ITERATIONS = 56;
 const MORPH_SPEED = 0.04; // Ein kompletter Übergang (z. B. A -> B) dauert 1 / 0.04 = 25 Sekunden
-const COLOR_WALK_SPEED = 0.25;
-const COLOR_DRIFT_GAIN = 0.035;
+const COLOR_WALK_SPEED = 0.42;
+const COLOR_DRIFT_GAIN = 0.055;
+const COLOR_DAMPING = 0.992;
 const SEGMENTS_PER_FORMULA = 5; // A->B, B->C, C->D, D->E, E->F, danach neue Formel
 
 class FunctionGenerator {
@@ -231,42 +232,50 @@ function makeRandSet(scalarCount) {
 	return arr;
 }
 
-function createColorWalker(minVal, maxVal, initVal) {
+function createColorWalker(minVal, maxVal, initVal, wrapAngle = false) {
 	return {
 		morph: initVal,
-		morphv: 0,
+		morphv: (Math.random() - 0.5) * 0.12,
 		morphmin: minVal,
-		morphmax: maxVal
+		morphmax: maxVal,
+		wrapAngle: wrapAngle
 	};
 }
 
 function stepColorWalker(w, dt) {
 	const frameScale = dt * 60;
-	w.morphv += 0.01 * (Math.random() - 0.5) * COLOR_WALK_SPEED * frameScale;
-	const step = COLOR_DRIFT_GAIN * w.morphv * frameScale;
-	w.morph += step;
+	w.morphv = w.morphv * Math.pow(COLOR_DAMPING, frameScale) +
+		0.015 * (Math.random() - 0.5) * COLOR_WALK_SPEED * frameScale;
+	w.morphv = Math.max(-0.45, Math.min(0.45, w.morphv));
+	w.morph += COLOR_DRIFT_GAIN * w.morphv * frameScale;
 
-	if (w.morph > w.morphmax) {
-		w.morph = w.morphmax;
-		w.morphv *= -1;
-		w.morph += COLOR_DRIFT_GAIN * w.morphv * frameScale;
-	} else if (w.morph < w.morphmin) {
-		w.morph = w.morphmin;
-		w.morphv *= -1;
-		w.morph += COLOR_DRIFT_GAIN * w.morphv * frameScale;
+	if (w.wrapAngle) {
+		const span = w.morphmax - w.morphmin;
+		w.morph = w.morphmin + ((((w.morph - w.morphmin) % span) + span) % span);
+	} else {
+		if (w.morph > w.morphmax) {
+			w.morph = w.morphmax;
+			w.morphv *= -0.8;
+		} else if (w.morph < w.morphmin) {
+			w.morph = w.morphmin;
+			w.morphv *= -0.8;
+		}
 	}
 
 	return w.morph;
 }
 
 function makeColorWalkers() {
+	const baseFreq = 0.07 + Math.random() * 0.11;
+	const basePhase = Math.random() * Math.PI * 2;
 	return {
-		freqR: createColorWalker(0.03, 0.25, 0.05 + Math.random() * 0.18),
-		freqG: createColorWalker(0.03, 0.25, 0.05 + Math.random() * 0.18),
-		freqB: createColorWalker(0.03, 0.25, 0.05 + Math.random() * 0.18),
-		phaseR: createColorWalker(0, Math.PI * 2, Math.random() * Math.PI * 2),
-		phaseG: createColorWalker(0, Math.PI * 2, Math.random() * Math.PI * 2),
-		phaseB: createColorWalker(0, Math.PI * 2, Math.random() * Math.PI * 2)
+		freq: createColorWalker(0.04, 0.24, baseFreq, false),
+		shiftR: createColorWalker(-0.045, 0.045, (Math.random() - 0.5) * 0.03, false),
+		shiftG: createColorWalker(-0.045, 0.045, (Math.random() - 0.5) * 0.03, false),
+		shiftB: createColorWalker(-0.045, 0.045, (Math.random() - 0.5) * 0.03, false),
+		phaseBase: createColorWalker(0, Math.PI * 2, basePhase, true),
+		phaseSpread: createColorWalker(0.5, 1.8, 1.15, false),
+		blinkPhase: createColorWalker(0, Math.PI * 2, Math.random() * Math.PI * 2, true)
 	};
 }
 
@@ -275,7 +284,6 @@ function lerp(a, b, alpha) {
 }
 
 function getStateLabel(index) {
-	// 0 -> A, 1 -> B, ..., 25 -> Z, 26 -> AA, ...
 	let label = "";
 	let n = index;
 	do {
@@ -301,6 +309,7 @@ let colorWalkers = makeColorWalkers();
 
 let t = 0;
 let segmentIndex = 1; // 1 = A->B, 2 = B->C, ...
+let colorTime = 0;
 
 let isRunning = true;
 let rafId = null;
@@ -334,7 +343,7 @@ function createKernelForSize(width, height) {
 		argNames.push("c" + k);
 		callArgs.push("c" + k);
 	}
-	argNames.push("freqR", "freqG", "freqB", "phaseR", "phaseG", "phaseB");
+	argNames.push("freqR", "freqG", "freqB", "phaseR", "phaseG", "phaseB", "blinkAmt");
 
 	const kernelBody =
 		"let aspect = this.output.x / this.output.y\n" +
@@ -361,12 +370,19 @@ function createKernelForSize(width, height) {
 		"  }\n" +
 		"}\n" +
 		"if (escaped === 0) {\n" +
-		"  this.color(0, 0, 0, 1)\n" +
+		"  this.color(0.03, 0.03, 0.05, 1)\n" +
 		"} else {\n" +
+		"  let wave = Math.sin(smoothIter * 0.45 + blinkAmt * 6.2831853)\n" +
+		"  let sparkle = Math.pow(Math.max(0, wave), 8.0) * 0.22\n" +
+		"  let r = Math.sin(smoothIter * freqR + phaseR) * 0.42 + 0.48 + sparkle\n" +
+		"  let g = Math.sin(smoothIter * freqG + phaseG) * 0.42 + 0.48 + sparkle\n" +
+		"  let b = Math.sin(smoothIter * freqB + phaseB) * 0.42 + 0.48 + sparkle\n" +
+		"  let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b\n" +
+		"  let softScale = luma > 0.86 ? (0.86 / luma) : 1.0\n" +
 		"  this.color(\n" +
-		"    Math.sin(smoothIter * freqR + phaseR) * 0.5 + 0.5,\n" +
-		"    Math.sin(smoothIter * freqG + phaseG) * 0.5 + 0.5,\n" +
-		"    Math.sin(smoothIter * freqB + phaseB) * 0.5 + 0.5,\n" +
+		"    Math.min(1, r * softScale),\n" +
+		"    Math.min(1, g * softScale),\n" +
+		"    Math.min(1, b * softScale),\n" +
 		"    1\n" +
 		"  )\n" +
 		"}";
@@ -389,7 +405,6 @@ function advanceToNextSegment() {
 	if (segmentIndex >= SEGMENTS_PER_FORMULA) {
 		generateNewFormulaAndRands();
 	} else {
-		// B wird zum neuen A, und ein neues Ziel C wird gewürfelt
 		randsA = randsB;
 		randsB = makeRandSet(scalarCount);
 		segmentIndex++;
@@ -417,19 +432,32 @@ function renderMorphed(morphValue, dt = 0) {
 	slider.value = morphValue.toFixed(3);
 	valueLabel.textContent = morphValue.toFixed(3);
 
+	if (dt > 0) {
+		colorTime += dt * 0.65;
+	}
+
 	const morphedArgs = [];
 	for (let k = 0; k < scalarCount; k++) {
 		morphedArgs.push(lerp(randsA[k], randsB[k], morphValue));
 	}
 
-	const freqR = dt > 0 ? stepColorWalker(colorWalkers.freqR, dt) : colorWalkers.freqR.morph;
-	const freqG = dt > 0 ? stepColorWalker(colorWalkers.freqG, dt) : colorWalkers.freqG.morph;
-	const freqB = dt > 0 ? stepColorWalker(colorWalkers.freqB, dt) : colorWalkers.freqB.morph;
-	const phaseR = dt > 0 ? stepColorWalker(colorWalkers.phaseR, dt) : colorWalkers.phaseR.morph;
-	const phaseG = dt > 0 ? stepColorWalker(colorWalkers.phaseG, dt) : colorWalkers.phaseG.morph;
-	const phaseB = dt > 0 ? stepColorWalker(colorWalkers.phaseB, dt) : colorWalkers.phaseB.morph;
+	const baseFreq = dt > 0 ? stepColorWalker(colorWalkers.freq, dt) : colorWalkers.freq.morph;
+	const shiftR = dt > 0 ? stepColorWalker(colorWalkers.shiftR, dt) : colorWalkers.shiftR.morph;
+	const shiftG = dt > 0 ? stepColorWalker(colorWalkers.shiftG, dt) : colorWalkers.shiftG.morph;
+	const shiftB = dt > 0 ? stepColorWalker(colorWalkers.shiftB, dt) : colorWalkers.shiftB.morph;
+	const phaseBase = dt > 0 ? stepColorWalker(colorWalkers.phaseBase, dt) : colorWalkers.phaseBase.morph;
+	const phaseSpread = dt > 0 ? stepColorWalker(colorWalkers.phaseSpread, dt) : colorWalkers.phaseSpread.morph;
 
-	activeKernel(...morphedArgs, freqR, freqG, freqB, phaseR, phaseG, phaseB);
+	const freqR = Math.max(0.025, baseFreq + shiftR);
+	const freqG = Math.max(0.025, baseFreq + shiftG);
+	const freqB = Math.max(0.025, baseFreq + shiftB);
+
+	const phaseR = phaseBase + colorTime * 0.4;
+	const phaseG = phaseBase + phaseSpread + colorTime * 0.55;
+	const phaseB = phaseBase + phaseSpread * 2 + colorTime * 0.7;
+	const blinkAmt = colorTime % 1;
+
+	activeKernel(...morphedArgs, freqR, freqG, freqB, phaseR, phaseG, phaseB, blinkAmt);
 }
 
 function stepAnimation(timestamp) {
