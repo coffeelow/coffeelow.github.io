@@ -169,7 +169,7 @@ const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
 const MAX_GRID_BLACK_RATIO = 0.25;
-const MIN_ITER_VARIATION = 0.10;
+const MIN_ITER_VARIATION = 0.50;
 const CALIBRATION_ATTEMPTS = 14;
 const SEGMENT_CALIBRATION_ATTEMPTS = 8;
 const CALIBRATION_GRID_N = 7;
@@ -510,7 +510,7 @@ function scoreFiveGridCandidate(seq) {
 		? (seq.worstGridBlackRatio - MAX_GRID_BLACK_RATIO + 0.05) * 10
 		: 0;
 	const varPenalty = !seq.hasMinIterVariation
-		? (MIN_ITER_VARIATION - seq.minStepVariation + 0.02) * 14
+		? (MIN_ITER_VARIATION - seq.minStepVariation + 0.05) * 14
 		: 0;
 	return (1 - seq.worstGridBlackRatio) * 3.0 + (1 - seq.avgBlackRatio) * 1.5 + seq.minStepVariation * 2.0 - penalty - varPenalty;
 }
