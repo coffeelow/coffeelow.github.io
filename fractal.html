@@ -169,9 +169,11 @@ const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
 const MAX_GRID_BLACK_RATIO = 0.25;
+const EMERGENCY_GRID_BLACK_RATIO = 0.55;
 const MIN_ITER_VARIATION = 0.50;
+const SEGMENT_MIN_ITER_VARIATION = 0.25;
 const CALIBRATION_ATTEMPTS = 14;
-const SEGMENT_CALIBRATION_ATTEMPTS = 8;
+const SEGMENT_CALIBRATION_ATTEMPTS = 16;
 const CALIBRATION_GRID_N = 7;
 const MAX_FORMULA_RETRIES = 14;
 
@@ -331,6 +333,16 @@ function makeRandSet(scalarCount, scale = 1.0) {
 	return arr;
 }
 
+function mutateRandSet(base, scalarCount, scale = 1.0) {
+	const arr = new Float32Array(scalarCount);
+	for (let i = 0; i < scalarCount; i++) {
+		const sign = Math.random() < 0.5 ? -1 : 1;
+		const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
+		arr[i] = Math.random() < 0.65 ? sign * mag : base[i] * (0.6 + Math.random() * 0.8);
+	}
+	return arr;
+}
+
 function interpolateParamSet(a, b, alpha) {
 	const out = new Array(a.length);
 	for (let k = 0; k < a.length; k++) {
@@ -418,7 +430,7 @@ function computeSnapshotPairMinVariation(gridItersA, gridItersB, maxIterScale) {
 	return minVar;
 }
 
-function evaluateFiveGrids(fn, params) {
+function evaluateFiveGrids(fn, params, maxBlackThreshold = MAX_GRID_BLACK_RATIO) {
 	const gridRatios = [];
 	const gridIters = [];
 	let maxGridBlackRatio = 0;
@@ -446,11 +458,11 @@ function evaluateFiveGrids(fn, params) {
 		maxIterScale,
 		maxGridBlackRatio,
 		avgBlackRatio,
-		hasAnyGridTooBlack: maxGridBlackRatio >= MAX_GRID_BLACK_RATIO
+		hasAnyGridTooBlack: maxGridBlackRatio >= maxBlackThreshold
 	};
 }
 
-function evaluateMorphFiveGrids(fn, a, b) {
+function evaluateMorphFiveGrids(fn, a, b, maxBlackThreshold = MAX_GRID_BLACK_RATIO, minVarThreshold = MIN_ITER_VARIATION) {
 	const alphas = [0, 0.25, 0.5, 0.75, 1];
 	let worstGridBlackRatio = 0;
 	let avgBlackSum = 0;
@@ -465,7 +477,7 @@ function evaluateMorphFiveGrids(fn, a, b) {
 			: alpha === 1
 				? Array.from(b)
 				: interpolateParamSet(a, b, alpha);
-		const res = evaluateFiveGrids(fn, p);
+		const res = evaluateFiveGrids(fn, p, maxBlackThreshold);
 
 		snapshots.push(res.gridIters);
 		maxIterScale = res.maxIterScale;
@@ -493,7 +505,7 @@ function evaluateMorphFiveGrids(fn, a, b) {
 		avgStepVariation /= pairCount;
 	}
 
-	const allPairsAboveThreshold = pairCount > 0 && minStepVariation >= MIN_ITER_VARIATION;
+	const allPairsAboveThreshold = pairCount > 0 && minStepVariation >= minVarThreshold;
 
 	return {
 		worstGridBlackRatio,
@@ -505,12 +517,12 @@ function evaluateMorphFiveGrids(fn, a, b) {
 	};
 }
 
-function scoreFiveGridCandidate(seq) {
+function scoreFiveGridCandidate(seq, maxBlackThreshold = MAX_GRID_BLACK_RATIO, minVarThreshold = MIN_ITER_VARIATION) {
 	const penalty = seq.hasAnyGridTooBlack
-		? (seq.worstGridBlackRatio - MAX_GRID_BLACK_RATIO + 0.05) * 10
+		? (seq.worstGridBlackRatio - maxBlackThreshold + 0.05) * 10
 		: 0;
 	const varPenalty = !seq.hasMinIterVariation
-		? (MIN_ITER_VARIATION - seq.minStepVariation + 0.05) * 14
+		? (minVarThreshold - seq.minStepVariation + 0.05) * 14
 		: 0;
 	return (1 - seq.worstGridBlackRatio) * 3.0 + (1 - seq.avgBlackRatio) * 1.5 + seq.minStepVariation * 2.0 - penalty - varPenalty;
 }
@@ -574,13 +586,16 @@ function calibrateNextSegmentTarget(fn, currentA, count) {
 			return { nextB: candidateB, valid: true };
 		}
 
-		if (!seq.hasMinIterVariation && !seq.hasAnyGridTooBlack) {
+		if (attempt % 3 === 1) {
+			candidateB = mutateRandSet(currentA, count, scale);
+		} else if (attempt % 3 === 2) {
+			candidateB = makeRandSet(count, Math.min(1.35, scale * 1.15));
+		} else {
+			if (seq.hasAnyGridTooBlack) {
+				scale *= 0.85;
+			}
 			candidateB = makeRandSet(count, scale);
-			continue;
 		}
-
-		scale *= 0.85;
-		candidateB = makeRandSet(count, scale);
 	}
 
 	return { nextB: bestB, valid: false };
@@ -967,7 +982,7 @@ function advanceToNextSegment() {
 	}
 
 	const nextA = randsB;
-	const startEval = evaluateFiveGrids(compiledFn, Array.from(nextA));
+	const startEval = evaluateFiveGrids(compiledFn, Array.from(nextA), EMERGENCY_GRID_BLACK_RATIO);
 	if (startEval.hasAnyGridTooBlack) {
 		generateNewFormulaAndRands();
 		return;
@@ -975,7 +990,13 @@ function advanceToNextSegment() {
 
 	const calibratedNext = calibrateNextSegmentTarget(compiledFn, nextA, scalarCount);
 	if (!calibratedNext.valid) {
-		const morphCheck = evaluateMorphFiveGrids(compiledFn, nextA, calibratedNext.nextB);
+		const morphCheck = evaluateMorphFiveGrids(
+			compiledFn,
+			nextA,
+			calibratedNext.nextB,
+			EMERGENCY_GRID_BLACK_RATIO,
+			SEGMENT_MIN_ITER_VARIATION
+		);
 		if (morphCheck.hasAnyGridTooBlack || !morphCheck.hasMinIterVariation) {
 			generateNewFormulaAndRands();
 			return;
@@ -1188,4 +1209,6 @@ startAnimation();
 	</script>
 </body>
 </html>
-```[cite: 1]
+```[cite: 2]
+
+Läuft `B → C → D` damit jetzt sauber durch, oder merkst du beim Übergang auf `B` noch einen bestimmten Kipppunkt?
