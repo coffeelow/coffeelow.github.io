@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 	<meta charset="utf-8">
-	<title>GPU.js Fraktal – Langsamer dt-Farb-Random-Walk</title>
+	<title>GPU.js Fraktal – Fortlaufender Morph A → B → C → D</title>
 	<script src="gpu-browser.min.js"></script>
 	<style>
 		* {
@@ -92,7 +92,7 @@
 			<input id="morph-slider" type="range" min="0" max="1" step="0.001" value="0">
 			<span id="morph-value">0.000</span>
 		</label>
-		<span id="cycle-status" class="status">Morph 1/3 · Rands 1/5</span>
+		<span id="cycle-status" class="status">A → B · Segment 1/5</span>
 	</div>
 	<div id="x"></div>
 
@@ -107,11 +107,10 @@ function initGPU() {
 
 const gpu = initGPU();
 const MAX_ITERATIONS = 56;
-const ANIMATION_SPEED = 0.02; // Vollständige Hin-und-Her-Zyklen pro Sekunde
-const COLOR_WALK_SPEED = 0.25; // Tempo-Faktor für den Farb-Random-Walk
-const COLOR_DRIFT_GAIN = 0.035; // Ruhige Schrittweite für die Farbparameter
-const MORPHS_PER_RANDS = 3;
-const RANDS_PER_FORMULA = 5;
+const MORPH_SPEED = 0.04; // Ein kompletter Übergang (z. B. A -> B) dauert 1 / 0.04 = 25 Sekunden
+const COLOR_WALK_SPEED = 0.25;
+const COLOR_DRIFT_GAIN = 0.035;
+const SEGMENTS_PER_FORMULA = 5; // A->B, B->C, C->D, D->E, E->F, danach neue Formel
 
 class FunctionGenerator {
 	constructor() {
@@ -275,6 +274,17 @@ function lerp(a, b, alpha) {
 	return a + (b - a) * alpha;
 }
 
+function getStateLabel(index) {
+	// 0 -> A, 1 -> B, ..., 25 -> Z, 26 -> AA, ...
+	let label = "";
+	let n = index;
+	do {
+		label = String.fromCharCode(65 + (n % 26)) + label;
+		n = Math.floor(n / 26) - 1;
+	} while (n >= 0);
+	return label;
+}
+
 const gen = new FunctionGenerator();
 const slider = document.getElementById("morph-slider");
 const valueLabel = document.getElementById("morph-value");
@@ -290,9 +300,7 @@ let randsB = new Float32Array(2);
 let colorWalkers = makeColorWalkers();
 
 let t = 0;
-let direction = 1;
-let completedMorphs = 0;
-let randsIndex = 1;
+let segmentIndex = 1; // 1 = A->B, 2 = B->C, ...
 
 let isRunning = true;
 let rafId = null;
@@ -300,10 +308,11 @@ let lastTimestamp = null;
 let resizeTimer = null;
 
 function updateCycleStatus() {
-	const currentMorph = Math.min(MORPHS_PER_RANDS, completedMorphs + 1);
+	const fromChar = getStateLabel(segmentIndex - 1);
+	const toChar = getStateLabel(segmentIndex);
 	statusLabel.textContent =
-		"Morph " + currentMorph + "/" + MORPHS_PER_RANDS +
-		" · Rands " + randsIndex + "/" + RANDS_PER_FORMULA;
+		fromChar + " → " + toChar +
+		" · Segment " + segmentIndex + "/" + SEGMENTS_PER_FORMULA;
 }
 
 function getViewportSize() {
@@ -376,45 +385,31 @@ function createKernelForSize(width, height) {
 	renderMorphed(t, 0);
 }
 
-function assignNewRands() {
-	randsA = makeRandSet(scalarCount);
-	randsB = makeRandSet(scalarCount);
-	t = 0;
-	direction = 1;
-	completedMorphs = 0;
-	updateCycleStatus();
+function advanceToNextSegment() {
+	if (segmentIndex >= SEGMENTS_PER_FORMULA) {
+		generateNewFormulaAndRands();
+	} else {
+		// B wird zum neuen A, und ein neues Ziel C wird gewürfelt
+		randsA = randsB;
+		randsB = makeRandSet(scalarCount);
+		segmentIndex++;
+		updateCycleStatus();
+	}
 }
 
 function generateNewFormulaAndRands() {
-	const { code, scalarCount: count } = gen.generate(0.75, 3);
+	const { code, scalarCount: count } = gen.generate(0.8, 3);
 	scalarCount = count;
 	compiledFn = new Function("return " + code)();
 
-	randsIndex = 1;
+	segmentIndex = 1;
 	randsA = makeRandSet(scalarCount);
 	randsB = makeRandSet(scalarCount);
 	t = 0;
-	direction = 1;
-	completedMorphs = 0;
 	updateCycleStatus();
 
 	const [w, h] = getViewportSize();
 	createKernelForSize(w, h);
-}
-
-function advanceAfterFullMorph() {
-	completedMorphs++;
-	if (completedMorphs >= MORPHS_PER_RANDS) {
-		if (randsIndex >= RANDS_PER_FORMULA) {
-			generateNewFormulaAndRands();
-		} else {
-			randsIndex++;
-			assignNewRands();
-			renderMorphed(t, 0);
-		}
-	} else {
-		updateCycleStatus();
-	}
 }
 
 function renderMorphed(morphValue, dt = 0) {
@@ -446,15 +441,11 @@ function stepAnimation(timestamp) {
 
 	if (lastTimestamp !== null) {
 		const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
-		t += dt * ANIMATION_SPEED * 2 * direction;
+		t += dt * MORPH_SPEED;
 
 		if (t >= 1) {
-			t = 1;
-			direction = -1;
-		} else if (t <= 0) {
-			t = 0;
-			direction = 1;
-			advanceAfterFullMorph();
+			t -= 1;
+			advanceToNextSegment();
 		}
 
 		renderMorphed(t, dt);
