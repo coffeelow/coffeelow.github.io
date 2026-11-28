@@ -168,10 +168,11 @@ const RAND_MIN_ABS = 0.35;
 const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
-const MAX_GRID_BLACK_RATIO = 0.50;
+const MAX_GRID_BLACK_RATIO = 0.25;
+const MIN_ITER_VARIATION = 0.10;
 const CALIBRATION_ATTEMPTS = 14;
 const SEGMENT_CALIBRATION_ATTEMPTS = 8;
-const CALIBRATION_GRID_N = 8;
+const CALIBRATION_GRID_N = 7;
 const MAX_FORMULA_RETRIES = 14;
 
 const CALIBRATION_VIEWPORTS = [
@@ -343,6 +344,7 @@ function evaluateGridViewport(fn, params, viewport) {
 	const testIters = Math.min(36, MAX_ITERATIONS);
 	let escapedCount = 0;
 	let totalCount = 0;
+	const iters = [];
 
 	for (let gx = 0; gx < n; gx++) {
 		const x0 = viewport.cx + (((gx + 0.5) / n) * 2 - 1) * viewport.halfSpan;
@@ -350,18 +352,24 @@ function evaluateGridViewport(fn, params, viewport) {
 			const y0 = viewport.cy + (((gy + 0.5) / n) * 2 - 1) * viewport.halfSpan;
 			let z = [x0, y0];
 			let escaped = false;
+			let iterValue = testIters;
 
 			for (let i = 0; i < testIters; i++) {
-				z = fn(z, ...params);
-				if (!Array.isArray(z) || !Number.isFinite(z[0]) || !Number.isFinite(z[1])) {
-					break;
-				}
 				const r2 = z[0] * z[0] + z[1] * z[1];
 				if (!Number.isFinite(r2)) {
+					iterValue = i;
 					break;
 				}
 				if (r2 > ESCAPE_R2_THRESHOLD) {
 					escaped = true;
+					const log2r = 0.5 * Math.log(Math.max(r2, ESCAPE_R2_THRESHOLD)) / 0.69314718;
+					const log2log2r = Math.log(Math.max(log2r, 0.0001)) / 0.69314718;
+					iterValue = i + 1.0 - log2log2r;
+					break;
+				}
+				z = fn(z, ...params);
+				if (!Array.isArray(z) || !Number.isFinite(z[0]) || !Number.isFinite(z[1])) {
+					iterValue = i + 1;
 					break;
 				}
 			}
@@ -370,6 +378,7 @@ function evaluateGridViewport(fn, params, viewport) {
 			if (escaped) {
 				escapedCount++;
 			}
+			iters.push(iterValue);
 		}
 	}
 
@@ -378,18 +387,49 @@ function evaluateGridViewport(fn, params, viewport) {
 
 	return {
 		escapedRatio,
-		blackRatio
+		blackRatio,
+		iters,
+		maxIterScale: testIters
 	};
+}
+
+function computeGridIterVariation(itersA, itersB, maxIterScale) {
+	const len = Math.min(itersA.length, itersB.length);
+	if (len === 0 || maxIterScale <= 0) return 0;
+	let sumSqDiff = 0;
+	for (let i = 0; i < len; i++) {
+		const diff = itersB[i] - itersA[i];
+		sumSqDiff += diff * diff;
+	}
+	const maxPossibleDist = Math.sqrt(len * maxIterScale * maxIterScale);
+	return maxPossibleDist > 0 ? Math.sqrt(sumSqDiff) / maxPossibleDist : 0;
+}
+
+function computeSnapshotPairMinVariation(gridItersA, gridItersB, maxIterScale) {
+	const count = Math.min(gridItersA.length, gridItersB.length);
+	if (count === 0) return 0;
+	let minVar = 1;
+	for (let v = 0; v < count; v++) {
+		const d = computeGridIterVariation(gridItersA[v], gridItersB[v], maxIterScale);
+		if (d < minVar) {
+			minVar = d;
+		}
+	}
+	return minVar;
 }
 
 function evaluateFiveGrids(fn, params) {
 	const gridRatios = [];
+	const gridIters = [];
 	let maxGridBlackRatio = 0;
 	let sumBlackRatio = 0;
+	let maxIterScale = Math.min(36, MAX_ITERATIONS);
 
 	for (let v = 0; v < CALIBRATION_VIEWPORTS.length; v++) {
 		const metrics = evaluateGridViewport(fn, params, CALIBRATION_VIEWPORTS[v]);
 		gridRatios.push(metrics.blackRatio);
+		gridIters.push(metrics.iters);
+		maxIterScale = metrics.maxIterScale;
 		sumBlackRatio += metrics.blackRatio;
 		if (metrics.blackRatio > maxGridBlackRatio) {
 			maxGridBlackRatio = metrics.blackRatio;
@@ -402,6 +442,8 @@ function evaluateFiveGrids(fn, params) {
 
 	return {
 		gridRatios,
+		gridIters,
+		maxIterScale,
 		maxGridBlackRatio,
 		avgBlackRatio,
 		hasAnyGridTooBlack: maxGridBlackRatio >= MAX_GRID_BLACK_RATIO
@@ -413,6 +455,8 @@ function evaluateMorphFiveGrids(fn, a, b) {
 	let worstGridBlackRatio = 0;
 	let avgBlackSum = 0;
 	let anyGridTooBlack = false;
+	const snapshots = [];
+	let maxIterScale = Math.min(36, MAX_ITERATIONS);
 
 	for (let i = 0; i < alphas.length; i++) {
 		const alpha = alphas[i];
@@ -423,6 +467,9 @@ function evaluateMorphFiveGrids(fn, a, b) {
 				: interpolateParamSet(a, b, alpha);
 		const res = evaluateFiveGrids(fn, p);
 
+		snapshots.push(res.gridIters);
+		maxIterScale = res.maxIterScale;
+
 		avgBlackSum += res.avgBlackRatio;
 		if (res.maxGridBlackRatio > worstGridBlackRatio) {
 			worstGridBlackRatio = res.maxGridBlackRatio;
@@ -432,10 +479,29 @@ function evaluateMorphFiveGrids(fn, a, b) {
 		}
 	}
 
+	let minStepVariation = 1;
+	let avgStepVariation = 0;
+	const pairCount = Math.max(0, snapshots.length - 1);
+	for (let s = 0; s < pairCount; s++) {
+		const stepMinVar = computeSnapshotPairMinVariation(snapshots[s], snapshots[s + 1], maxIterScale);
+		avgStepVariation += stepMinVar;
+		if (stepMinVar < minStepVariation) {
+			minStepVariation = stepMinVar;
+		}
+	}
+	if (pairCount > 0) {
+		avgStepVariation /= pairCount;
+	}
+
+	const allPairsAboveThreshold = pairCount > 0 && minStepVariation >= MIN_ITER_VARIATION;
+
 	return {
 		worstGridBlackRatio,
 		avgBlackRatio: avgBlackSum / alphas.length,
-		hasAnyGridTooBlack: anyGridTooBlack
+		hasAnyGridTooBlack: anyGridTooBlack,
+		iterVariation: avgStepVariation,
+		minStepVariation,
+		hasMinIterVariation: allPairsAboveThreshold
 	};
 }
 
@@ -443,7 +509,10 @@ function scoreFiveGridCandidate(seq) {
 	const penalty = seq.hasAnyGridTooBlack
 		? (seq.worstGridBlackRatio - MAX_GRID_BLACK_RATIO + 0.05) * 10
 		: 0;
-	return (1 - seq.worstGridBlackRatio) * 3.0 + (1 - seq.avgBlackRatio) * 1.5 - penalty;
+	const varPenalty = !seq.hasMinIterVariation
+		? (MIN_ITER_VARIATION - seq.minStepVariation + 0.02) * 14
+		: 0;
+	return (1 - seq.worstGridBlackRatio) * 3.0 + (1 - seq.avgBlackRatio) * 1.5 + seq.minStepVariation * 2.0 - penalty - varPenalty;
 }
 
 function calibrateRandPair(fn, count) {
@@ -464,8 +533,14 @@ function calibrateRandPair(fn, count) {
 			};
 		}
 
-		if (!seq.hasAnyGridTooBlack) {
+		if (!seq.hasAnyGridTooBlack && seq.hasMinIterVariation) {
 			return { a, b, valid: true };
+		}
+
+		if (!seq.hasMinIterVariation && !seq.hasAnyGridTooBlack) {
+			a = makeRandSet(count, scale);
+			b = makeRandSet(count, scale);
+			continue;
 		}
 
 		scale *= 0.84;
@@ -495,8 +570,13 @@ function calibrateNextSegmentTarget(fn, currentA, count) {
 			bestB = new Float32Array(candidateB);
 		}
 
-		if (!seq.hasAnyGridTooBlack) {
+		if (!seq.hasAnyGridTooBlack && seq.hasMinIterVariation) {
 			return { nextB: candidateB, valid: true };
+		}
+
+		if (!seq.hasMinIterVariation && !seq.hasAnyGridTooBlack) {
+			candidateB = makeRandSet(count, scale);
+			continue;
 		}
 
 		scale *= 0.85;
