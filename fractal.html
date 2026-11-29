@@ -168,22 +168,9 @@ const RAND_MIN_ABS = 0.35;
 const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
-const MAX_GRID_BLACK_RATIO = 0.25;
-const EMERGENCY_GRID_BLACK_RATIO = 0.85;
-const MIN_ITER_VARIATION = 0.50;
-const SEGMENT_MIN_ITER_VARIATION = 0.05;
-const CALIBRATION_ATTEMPTS = 14;
-const SEGMENT_CALIBRATION_ATTEMPTS = 16;
-const CALIBRATION_GRID_N = 7;
-const MAX_FORMULA_RETRIES = 14;
-
-const CALIBRATION_VIEWPORTS = [
-	{ cx: 0.0, cy: 0.0, halfSpan: 1.8 },
-	{ cx: -0.55, cy: 0.45, halfSpan: 1.5 },
-	{ cx: 0.55, cy: 0.45, halfSpan: 1.5 },
-	{ cx: -0.55, cy: -0.45, halfSpan: 1.5 },
-	{ cx: 0.55, cy: -0.45, halfSpan: 1.5 }
-];
+const HISTOGRAM_GRID_N = 7;
+const HISTOGRAM_VIEWPORT = { cx: 0.0, cy: 0.0, halfSpan: 1.8 };
+const RAND_CANDIDATES_COUNT = 5;
 
 const RENDER_SCALE = 0.85;
 const COLOR_A_MULTIPLIER = 2.8;
@@ -263,20 +250,19 @@ class FunctionGenerator {
 		if ((canExit && Math.random() < this.exitProbability) ||
 			depth >= this.maxDepth ||
 			this.opsCount >= this.maxOps) {
-			return this.zIndex
+			return this.zIndex;
 		}
 
 		return this.complexAdd(
 			this.complexMul(
-				this.complexDiv(this._generate(depth + 1),this.complexAdd(this.allocateConstant(),this._generate(depth + 1))), // ==> 1
+				this.complexDiv(this._generate(depth + 1), this.complexAdd(this.allocateConstant(), this._generate(depth + 1))),
 				this.complexPow(
 					this.zIndex,
-					this.complexDiv(this._generate(depth + 1),this.complexAdd(this.allocateConstant(),this._generate(depth + 1))) // ==> 1
-
+					this.complexDiv(this._generate(depth + 1), this.complexAdd(this.allocateConstant(), this._generate(depth + 1)))
 				)
 			),
-			this.complexDiv(this.allocateConstant(),this._generate(depth + 1)) // ==> 0
-		)
+			this.complexDiv(this.allocateConstant(), this._generate(depth + 1))
+		);
 	}
 
 	generate(exitProbability, minDepth, maxDepth) {
@@ -311,47 +297,18 @@ class FunctionGenerator {
 	}
 }
 
-function makeRandSet(scalarCount, scale = 1.0) {
-	const arr = new Float32Array(scalarCount);
-	for (let i = 0; i < scalarCount; i++) {
-		const sign = Math.random() < 0.5 ? -1 : 1;
-		const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
-		arr[i] = sign * mag;
-	}
-	return arr;
-}
-
-function mutateRandSet(base, scalarCount, scale = 1.0) {
-	const arr = new Float32Array(scalarCount);
-	for (let i = 0; i < scalarCount; i++) {
-		const sign = Math.random() < 0.5 ? -1 : 1;
-		const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
-		arr[i] = Math.random() < 0.65 ? sign * mag : base[i] * (0.6 + Math.random() * 0.8);
-	}
-	return arr;
-}
-
-function interpolateParamSet(a, b, alpha) {
-	const out = new Array(a.length);
-	for (let k = 0; k < a.length; k++) {
-		out[k] = a[k] + (b[k] - a[k]) * alpha;
-	}
-	return out;
-}
-
-function evaluateGridViewport(fn, params, viewport) {
-	const n = CALIBRATION_GRID_N;
+function getGridIterationHistogram(fn, randArr, viewport = HISTOGRAM_VIEWPORT, bins = 16) {
+	const n = HISTOGRAM_GRID_N;
 	const testIters = Math.min(36, MAX_ITERATIONS);
-	let escapedCount = 0;
-	let totalCount = 0;
-	const iters = [];
+	const params = Array.from(randArr);
+	const histogram = new Array(bins).fill(0);
+	const distinctIterations = new Set();
 
 	for (let gx = 0; gx < n; gx++) {
 		const x0 = viewport.cx + (((gx + 0.5) / n) * 2 - 1) * viewport.halfSpan;
 		for (let gy = 0; gy < n; gy++) {
 			const y0 = viewport.cy + (((gy + 0.5) / n) * 2 - 1) * viewport.halfSpan;
 			let z = [x0, y0];
-			let escaped = false;
 			let iterValue = testIters;
 
 			for (let i = 0; i < testIters; i++) {
@@ -361,7 +318,6 @@ function evaluateGridViewport(fn, params, viewport) {
 					break;
 				}
 				if (r2 > ESCAPE_R2_THRESHOLD) {
-					escaped = true;
 					const log2r = 0.5 * Math.log(Math.max(r2, ESCAPE_R2_THRESHOLD)) / 0.69314718;
 					const log2log2r = Math.log(Math.max(log2r, 0.0001)) / 0.69314718;
 					iterValue = i + 1.0 - log2log2r;
@@ -374,229 +330,57 @@ function evaluateGridViewport(fn, params, viewport) {
 				}
 			}
 
-			totalCount++;
-			if (escaped) {
-				escapedCount++;
-			}
-			iters.push(iterValue);
+			distinctIterations.add(Math.round(iterValue * 100) / 100);
+			const clamped = Math.max(0, Math.min(testIters - 1e-9, iterValue));
+			const binIdx = Math.min(bins - 1, Math.floor((clamped / testIters) * bins));
+			histogram[binIdx]++;
 		}
-	}
-
-	const escapedRatio = totalCount > 0 ? escapedCount / totalCount : 0;
-	const blackRatio = 1 - escapedRatio;
-
-	return {
-		escapedRatio,
-		blackRatio,
-		iters,
-		maxIterScale: testIters
-	};
-}
-
-function computeGridIterVariation(itersA, itersB, maxIterScale) {
-	const len = Math.min(itersA.length, itersB.length);
-	if (len === 0 || maxIterScale <= 0) return 0;
-	let sumSqDiff = 0;
-	for (let i = 0; i < len; i++) {
-		const diff = itersB[i] - itersA[i];
-		sumSqDiff += diff * diff;
-	}
-	const maxPossibleDist = Math.sqrt(len * maxIterScale * maxIterScale);
-	return maxPossibleDist > 0 ? Math.sqrt(sumSqDiff) / maxPossibleDist : 0;
-}
-
-function computeSnapshotPairMinVariation(gridItersA, gridItersB, maxIterScale) {
-	const count = Math.min(gridItersA.length, gridItersB.length);
-	if (count === 0) return 0;
-	let minVar = 1;
-	for (let v = 0; v < count; v++) {
-		const d = computeGridIterVariation(gridItersA[v], gridItersB[v], maxIterScale);
-		if (d < minVar) {
-			minVar = d;
-		}
-	}
-	return minVar;
-}
-
-function evaluateFiveGrids(fn, params, maxBlackThreshold = MAX_GRID_BLACK_RATIO) {
-	const gridRatios = [];
-	const gridIters = [];
-	let maxGridBlackRatio = 0;
-	let sumBlackRatio = 0;
-	let maxIterScale = Math.min(36, MAX_ITERATIONS);
-
-	for (let v = 0; v < CALIBRATION_VIEWPORTS.length; v++) {
-		const metrics = evaluateGridViewport(fn, params, CALIBRATION_VIEWPORTS[v]);
-		gridRatios.push(metrics.blackRatio);
-		gridIters.push(metrics.iters);
-		maxIterScale = metrics.maxIterScale;
-		sumBlackRatio += metrics.blackRatio;
-		if (metrics.blackRatio > maxGridBlackRatio) {
-			maxGridBlackRatio = metrics.blackRatio;
-		}
-	}
-
-	const avgBlackRatio = CALIBRATION_VIEWPORTS.length > 0
-		? sumBlackRatio / CALIBRATION_VIEWPORTS.length
-		: 1;
-
-	return {
-		gridRatios,
-		gridIters,
-		maxIterScale,
-		maxGridBlackRatio,
-		avgBlackRatio,
-		hasAnyGridTooBlack: maxGridBlackRatio >= maxBlackThreshold
-	};
-}
-
-function evaluateMorphFiveGrids(fn, a, b, maxBlackThreshold = MAX_GRID_BLACK_RATIO, minVarThreshold = MIN_ITER_VARIATION) {
-	const alphas = [0, 0.25, 0.5, 0.75, 1];
-	let worstGridBlackRatio = 0;
-	let avgBlackSum = 0;
-	let anyGridTooBlack = false;
-	const snapshots = [];
-	let maxIterScale = Math.min(36, MAX_ITERATIONS);
-
-	for (let i = 0; i < alphas.length; i++) {
-		const alpha = alphas[i];
-		const p = alpha === 0
-			? Array.from(a)
-			: alpha === 1
-				? Array.from(b)
-				: interpolateParamSet(a, b, alpha);
-		const res = evaluateFiveGrids(fn, p, maxBlackThreshold);
-
-		snapshots.push(res.gridIters);
-		maxIterScale = res.maxIterScale;
-
-		avgBlackSum += res.avgBlackRatio;
-		if (res.maxGridBlackRatio > worstGridBlackRatio) {
-			worstGridBlackRatio = res.maxGridBlackRatio;
-		}
-		if (res.hasAnyGridTooBlack) {
-			anyGridTooBlack = true;
-		}
-	}
-
-	let minStepVariation = 1;
-	let avgStepVariation = 0;
-	const pairCount = Math.max(0, snapshots.length - 1);
-	for (let s = 0; s < pairCount; s++) {
-		const stepMinVar = computeSnapshotPairMinVariation(snapshots[s], snapshots[s + 1], maxIterScale);
-		avgStepVariation += stepMinVar;
-		if (stepMinVar < minStepVariation) {
-			minStepVariation = stepMinVar;
-		}
-	}
-	if (pairCount > 0) {
-		avgStepVariation /= pairCount;
-	}
-
-	const allPairsAboveThreshold = pairCount > 0 && minStepVariation >= minVarThreshold;
-
-	return {
-		worstGridBlackRatio,
-		avgBlackRatio: avgBlackSum / alphas.length,
-		hasAnyGridTooBlack: anyGridTooBlack,
-		iterVariation: avgStepVariation,
-		minStepVariation,
-		hasMinIterVariation: allPairsAboveThreshold
-	};
-}
-
-function scoreFiveGridCandidate(seq, maxBlackThreshold = MAX_GRID_BLACK_RATIO, minVarThreshold = MIN_ITER_VARIATION) {
-	const penalty = seq.hasAnyGridTooBlack
-		? (seq.worstGridBlackRatio - maxBlackThreshold + 0.05) * 10
-		: 0;
-	const varPenalty = !seq.hasMinIterVariation
-		? (minVarThreshold - seq.minStepVariation + 0.05) * 14
-		: 0;
-	return (1 - seq.worstGridBlackRatio) * 3.0 + (1 - seq.avgBlackRatio) * 1.5 + seq.minStepVariation * 2.0 - penalty - varPenalty;
-}
-
-function calibrateRandPair(fn, count) {
-	let scale = 1.0;
-	let a = makeRandSet(count, scale);
-	let b = makeRandSet(count, scale);
-	let bestCandidate = { a, b, score: -Infinity };
-
-	for (let attempt = 0; attempt < CALIBRATION_ATTEMPTS; attempt++) {
-		const seq = evaluateMorphFiveGrids(fn, a, b);
-		const score = scoreFiveGridCandidate(seq);
-
-		if (score > bestCandidate.score) {
-			bestCandidate = {
-				a: new Float32Array(a),
-				b: new Float32Array(b),
-				score
-			};
-		}
-
-		if (!seq.hasAnyGridTooBlack && seq.hasMinIterVariation) {
-			return { a, b, valid: true };
-		}
-
-		if (!seq.hasMinIterVariation && !seq.hasAnyGridTooBlack) {
-			a = makeRandSet(count, scale);
-			b = makeRandSet(count, scale);
-			continue;
-		}
-
-		scale *= 0.84;
-		a = makeRandSet(count, scale);
-		b = makeRandSet(count, scale);
 	}
 
 	return {
-		a: bestCandidate.a,
-		b: bestCandidate.b,
-		valid: false
+		histogram,
+		distinctCount: distinctIterations.size,
+		activeBins: histogram.filter((c) => c > 0).length
 	};
 }
 
-function calibrateNextSegmentTarget(fn, currentA, count) {
-	let scale = 1.0;
-	let candidateB = makeRandSet(count, scale);
-	let bestB = candidateB;
-	let bestScore = -Infinity;
+function makeRandSet(scalarCount, scale = 1.0, fn = null) {
+	const candidates = [];
 
-	for (let attempt = 0; attempt < SEGMENT_CALIBRATION_ATTEMPTS; attempt++) {
-		const seq = evaluateMorphFiveGrids(
-			fn,
-			currentA,
-			candidateB,
-			EMERGENCY_GRID_BLACK_RATIO,
-			SEGMENT_MIN_ITER_VARIATION
-		);
-		const score = scoreFiveGridCandidate(
-			seq,
-			EMERGENCY_GRID_BLACK_RATIO,
-			SEGMENT_MIN_ITER_VARIATION
-		);
-
-		if (score > bestScore) {
-			bestScore = score;
-			bestB = new Float32Array(candidateB);
+	for (let c = 0; c < RAND_CANDIDATES_COUNT; c++) {
+		const arr = new Float32Array(scalarCount);
+		for (let i = 0; i < scalarCount; i++) {
+			const sign = Math.random() < 0.5 ? -1 : 1;
+			const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
+			arr[i] = sign * mag;
 		}
 
-		if (!seq.hasAnyGridTooBlack && seq.hasMinIterVariation) {
-			return { nextB: candidateB, valid: true };
-		}
-
-		if (attempt % 3 === 1) {
-			candidateB = mutateRandSet(currentA, count, scale);
-		} else if (attempt % 3 === 2) {
-			candidateB = makeRandSet(count, Math.min(1.35, scale * 1.15));
+		if (typeof fn === "function") {
+			const histInfo = getGridIterationHistogram(fn, arr);
+			candidates.push({
+				arr,
+				distinctCount: histInfo.distinctCount,
+				activeBins: histInfo.activeBins
+			});
 		} else {
-			if (seq.hasAnyGridTooBlack) {
-				scale *= 0.85;
-			}
-			candidateB = makeRandSet(count, scale);
+			candidates.push({
+				arr,
+				distinctCount: 0,
+				activeBins: 0
+			});
 		}
 	}
 
-	return { nextB: bestB, valid: false };
+	if (typeof fn === "function") {
+		candidates.sort((a, b) => {
+			if (b.distinctCount !== a.distinctCount) {
+				return b.distinctCount - a.distinctCount;
+			}
+			return b.activeBins - a.activeBins;
+		});
+	}
+
+	return candidates[0].arr;
 }
 
 function createColorWalker(minVal, maxVal, initVal, wrapAngle = false) {
@@ -979,65 +763,28 @@ function advanceToNextSegment() {
 		return;
 	}
 
-	const nextA = randsB;
-	const calibratedNext = calibrateNextSegmentTarget(compiledFn, nextA, scalarCount);
-	const morphCheck = evaluateMorphFiveGrids(
-		compiledFn,
-		nextA,
-		calibratedNext.nextB,
-		EMERGENCY_GRID_BLACK_RATIO,
-		SEGMENT_MIN_ITER_VARIATION
-	);
-
-	if (morphCheck.worstGridBlackRatio >= EMERGENCY_GRID_BLACK_RATIO) {
-		generateNewFormulaAndRands();
-		return;
-	}
-
-	randsA = nextA;
-	randsB = calibratedNext.nextB;
+	randsA = randsB;
+	randsB = makeRandSet(scalarCount, 1.0, compiledFn);
 	segmentIndex++;
 	updateCycleStatus();
 }
 
 function generateNewFormulaAndRands() {
-	let chosen = null;
-	let fallback = null;
+	const generated = gen.generate(
+		BAILOUT_PROBABILITY,
+		MIN_TREE_DEPTH,
+		MAX_TREE_DEPTH
+	);
+	const fn = new Function("return " + generated.code)();
 
-	for (let retry = 0; retry < MAX_FORMULA_RETRIES; retry++) {
-		const generated = gen.generate(
-			BAILOUT_PROBABILITY,
-			MIN_TREE_DEPTH,
-			MAX_TREE_DEPTH
-		);
-		const fn = new Function("return " + generated.code)();
-		const calibrated = calibrateRandPair(fn, generated.scalarCount);
-
-		const candidate = {
-			generated,
-			fn,
-			calibrated
-		};
-
-		if (!fallback || calibrated.a.length > 0) {
-			fallback = candidate;
-		}
-
-		if (calibrated.valid) {
-			chosen = candidate;
-			break;
-		}
-	}
-
-	const active = chosen || fallback;
-	currentFormulaCode = active.generated.code;
-	scalarCount = active.generated.scalarCount;
-	currentOpsCount = active.generated.opsCount;
-	compiledFn = active.fn;
+	currentFormulaCode = generated.code;
+	scalarCount = generated.scalarCount;
+	currentOpsCount = generated.opsCount;
+	compiledFn = fn;
 
 	segmentIndex = 1;
-	randsA = active.calibrated.a;
-	randsB = active.calibrated.b;
+	randsA = makeRandSet(scalarCount, 1.0, compiledFn);
+	randsB = makeRandSet(scalarCount, 1.0, compiledFn);
 	lastMorphedArgs = Array.from(randsA);
 	t = 0;
 	formulaElapsed = 0;
