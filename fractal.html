@@ -263,32 +263,20 @@ class FunctionGenerator {
 		if ((canExit && Math.random() < this.exitProbability) ||
 			depth >= this.maxDepth ||
 			this.opsCount >= this.maxOps) {
-			return Math.random() < 0.75 ? this.zIndex : this.allocateConstant();
+			return this.zIndex
 		}
 
-		const choice = Math.random();
-		if (choice < 0.35) {
-			return this.complexAdd(
-				this.complexMul(this._generate(depth + 1), this._generate(depth + 1)),
-				this.allocateConstant()
-			);
-		} else if (choice < 0.7) {
-			return this.complexAdd(
-				this.complexDiv(
-					this._generate(depth + 1),
-					this.complexAdd(this.allocateConstant(), this._generate(depth + 1))
-				),
-				this.allocateConstant()
-			);
-		} else {
-			return this.complexAdd(
+		return this.complexAdd(
+			this.complexMul(
+				this.complexDiv(this._generate(depth + 1),this.complexAdd(this.allocateConstant(),this._generate(depth + 1))), // ==> 1
 				this.complexPow(
 					this.zIndex,
-					this.complexAdd(this.allocateConstant(), this._generate(depth + 1))
-				),
-				this.complexDiv(this.allocateConstant(), this._generate(depth + 1))
-			);
-		}
+					this.complexDiv(this._generate(depth + 1),this.complexAdd(this.allocateConstant(),this._generate(depth + 1))) // ==> 1
+
+				)
+			),
+			this.complexDiv(this.allocateConstant(),this._generate(depth + 1)) // ==> 0
+		)
 	}
 
 	generate(exitProbability, minDepth, maxDepth) {
