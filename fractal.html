@@ -170,7 +170,9 @@ const ESCAPE_R2_THRESHOLD = 64.0;
 
 const HISTOGRAM_GRID_N = 7;
 const HISTOGRAM_VIEWPORT = { cx: 0.0, cy: 0.0, halfSpan: 1.8 };
-const RAND_CANDIDATES_COUNT = 12;
+const PATH_CANDIDATES_COUNT = 5;
+const PATH_INTERMEDIATE_STEPS = 5;
+const MAX_BLACK_PIXEL_ATTEMPTS = 40;
 
 const RENDER_SCALE = 0.85;
 const COLOR_A_MULTIPLIER = 2.8;
@@ -364,50 +366,105 @@ function getGridIterationHistogram(fn, randArr, viewport = HISTOGRAM_VIEWPORT, b
 	};
 }
 
-function makeRandSet(scalarCount, scale = 1.0, fn = null) {
-	const candidates = [];
+function createRawRandArray(scalarCount, scale = 1.0) {
+	const arr = new Float32Array(scalarCount);
+	for (let i = 0; i < scalarCount; i++) {
+		const sign = Math.random() < 0.5 ? -1 : 1;
+		const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
+		arr[i] = sign * mag;
+	}
+	return arr;
+}
 
-	for (let c = 0; c < RAND_CANDIDATES_COUNT; c++) {
-		const arr = new Float32Array(scalarCount);
-		for (let i = 0; i < scalarCount; i++) {
-			const sign = Math.random() < 0.5 ? -1 : 1;
-			const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
-			arr[i] = sign * mag;
+function interpolateRandArray(arrA, arrB, alpha) {
+	const out = new Float32Array(arrA.length);
+	for (let i = 0; i < arrA.length; i++) {
+		out[i] = arrA[i] + (arrB[i] - arrA[i]) * alpha;
+	}
+	return out;
+}
+
+function makeInitialRandSetWithBlackPixel(scalarCount, scale = 1.0, fn = null) {
+	if (typeof fn !== "function") {
+		return createRawRandArray(scalarCount, scale);
+	}
+
+	let bestCandidate = null;
+	for (let attempt = 0; attempt < MAX_BLACK_PIXEL_ATTEMPTS; attempt++) {
+		const arr = createRawRandArray(scalarCount, scale);
+		const hist = getGridIterationHistogram(fn, arr);
+		const score = hist.distinctCount * 10 + hist.activeBins;
+		if (!bestCandidate ||
+			(hist.zeroIterCount >= 1 && bestCandidate.zeroIterCount < 1) ||
+			((hist.zeroIterCount >= 1) === (bestCandidate.zeroIterCount >= 1) && score > bestCandidate.score)) {
+			bestCandidate = { arr, zeroIterCount: hist.zeroIterCount, score };
 		}
+		if (hist.zeroIterCount >= 1 && attempt >= 4) {
+			break;
+		}
+	}
+	return bestCandidate ? bestCandidate.arr : createRawRandArray(scalarCount, scale);
+}
 
-		if (typeof fn === "function") {
-			const histInfo = getGridIterationHistogram(fn, arr);
-			candidates.push({
-				arr,
-				zeroIterCount: histInfo.zeroIterCount,
-				distinctCount: histInfo.distinctCount,
-				activeBins: histInfo.activeBins
-			});
-		} else {
-			candidates.push({
-				arr,
-				zeroIterCount: 0,
-				distinctCount: 0,
-				activeBins: 0
-			});
+function makeNextColorfulRandSet(startArr, scalarCount, scale = 1.0, fn = null) {
+	if (typeof fn !== "function") {
+		return createRawRandArray(scalarCount, scale);
+	}
+
+	// 5 Ziel-Kandidaten [0..4] sammeln, jeweils mit mindestens 1 schwarzem Pixel
+	const targets = [];
+	let attempts = 0;
+	while (targets.length < PATH_CANDIDATES_COUNT && attempts < MAX_BLACK_PIXEL_ATTEMPTS) {
+		attempts++;
+		const arr = createRawRandArray(scalarCount, scale);
+		const endHist = getGridIterationHistogram(fn, arr);
+		if (endHist.zeroIterCount >= 1 || attempts > MAX_BLACK_PIXEL_ATTEMPTS - PATH_CANDIDATES_COUNT) {
+			targets.push({ arr, endHist });
 		}
 	}
 
-	if (typeof fn === "function") {
-		const valid = candidates.filter((c) => c.zeroIterCount >= 1);
-		const pool = valid.length > 0 ? valid : candidates;
+	let bestPath = null;
 
-		pool.sort((a, b) => {
-			if (b.distinctCount !== a.distinctCount) {
-				return b.distinctCount - a.distinctCount;
+	// Für jeden der 5 Wege von a nach [0..4]: 5 Zwischen-Grids auswerten und buntesten Weg wählen
+	for (let idx = 0; idx < targets.length; idx++) {
+		const candidate = targets[idx];
+		let pathDistinctSum = 0;
+		let pathActiveBinsSum = 0;
+		let intermediateBlackCount = 0;
+
+		for (let step = 1; step <= PATH_INTERMEDIATE_STEPS; step++) {
+			const alpha = step / (PATH_INTERMEDIATE_STEPS + 1);
+			const midArr = interpolateRandArray(startArr, candidate.arr, alpha);
+			const midHist = getGridIterationHistogram(fn, midArr);
+			pathDistinctSum += midHist.distinctCount;
+			pathActiveBinsSum += midHist.activeBins;
+			if (midHist.zeroIterCount >= 1) {
+				intermediateBlackCount++;
 			}
-			return b.activeBins - a.activeBins;
-		});
+		}
 
-		return pool[0].arr;
+		// Farbvielfalt der 5 Zwischen-Grids + Ziel-Grid bewerten
+		const totalColorScore =
+			pathDistinctSum * 10 +
+			pathActiveBinsSum * 4 +
+			candidate.endHist.distinctCount * 5 +
+			candidate.endHist.activeBins * 2 +
+			intermediateBlackCount;
+
+		const hasEndBlack = candidate.endHist.zeroIterCount >= 1;
+
+		if (!bestPath ||
+			(hasEndBlack && !bestPath.hasEndBlack) ||
+			(hasEndBlack === bestPath.hasEndBlack && totalColorScore > bestPath.score)) {
+			bestPath = {
+				arr: candidate.arr,
+				hasEndBlack,
+				score: totalColorScore
+			};
+		}
 	}
 
-	return candidates[0].arr;
+	return bestPath ? bestPath.arr : createRawRandArray(scalarCount, scale);
 }
 
 function createColorWalker(minVal, maxVal, initVal, wrapAngle = false) {
@@ -791,7 +848,7 @@ function advanceToNextSegment() {
 	}
 
 	randsA = randsB;
-	randsB = makeRandSet(scalarCount, 1.0, compiledFn);
+	randsB = makeNextColorfulRandSet(randsA, scalarCount, 1.0, compiledFn);
 	segmentIndex++;
 	updateCycleStatus();
 }
@@ -810,8 +867,8 @@ function generateNewFormulaAndRands() {
 	compiledFn = fn;
 
 	segmentIndex = 1;
-	randsA = makeRandSet(scalarCount, 1.0, compiledFn);
-	randsB = makeRandSet(scalarCount, 1.0, compiledFn);
+	randsA = makeInitialRandSetWithBlackPixel(scalarCount, 1.0, compiledFn);
+	randsB = makeNextColorfulRandSet(randsA, scalarCount, 1.0, compiledFn);
 	lastMorphedArgs = Array.from(randsA);
 	t = 0;
 	formulaElapsed = 0;
