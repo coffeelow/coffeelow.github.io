@@ -264,7 +264,10 @@ class FunctionGenerator {
 					)
 				)
 			),
-			this.complexDiv(this.allocateConstant(), this._generate(depth + 1))
+			this.complexMul(
+				this.c0,
+				this.complexDiv(this.allocateConstant(), this._generate(depth + 1))
+			)
 		);
 	}
 
@@ -281,6 +284,8 @@ class FunctionGenerator {
 		this.functionString += "v" + this.zIndex + " = [z[0], z[1]]\n";
 		this.exponent = this.allocate()
 		this.functionString += "v" + this.exponent + " = [" + (2 * Math.random()) + ",0]\n"
+		this.c0 = this.allocate()
+		this.functionString += "v" + this.c0 + " = [" + (4 * Math.random() - 2) + "," + (4 * Math.random() - 2)+ "]\n"
 		const j = this._generate(0);
 
 		const scalarCount = Math.max(2, this.nextConstant * 2);
