@@ -168,6 +168,8 @@ const RAND_MIN_ABS = 0.35;
 const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
+const FORMULA_CANDIDATES_COUNT = 5;
+const RAND_SETS_PER_FORMULA = 5;
 const HISTOGRAM_GRID_N = 7;
 const HISTOGRAM_VIEWPORT = { cx: 0.0, cy: 0.0, halfSpan: 1.8 };
 const PATH_CANDIDATES_COUNT = 5;
@@ -384,26 +386,84 @@ function interpolateRandArray(arrA, arrB, alpha) {
 	return out;
 }
 
-function makeInitialRandSetWithBlackPixel(scalarCount, scale = 1.0, fn = null) {
-	if (typeof fn !== "function") {
-		return createRawRandArray(scalarCount, scale);
+function evaluateFormulaCandidate(generated) {
+	const fn = new Function("return " + generated.code)();
+	let totalFormulaScore = 0;
+	let setsWithBlackCount = 0;
+	let bestSet = null;
+
+	for (let s = 0; s < RAND_SETS_PER_FORMULA; s++) {
+		let chosenArr = null;
+		let chosenHist = null;
+
+		for (let attempt = 0; attempt < 8; attempt++) {
+			const arr = createRawRandArray(generated.scalarCount, 1.0);
+			const hist = getGridIterationHistogram(fn, arr);
+			if (!chosenHist ||
+				(hist.zeroIterCount >= 1 && chosenHist.zeroIterCount < 1) ||
+				((hist.zeroIterCount >= 1) === (chosenHist.zeroIterCount >= 1) &&
+					(hist.distinctCount * 10 + hist.activeBins * 4) >
+					(chosenHist.distinctCount * 10 + chosenHist.activeBins * 4))) {
+				chosenArr = arr;
+				chosenHist = hist;
+			}
+			if (hist.zeroIterCount >= 1) {
+				break;
+			}
+		}
+
+		const hasBlack = chosenHist.zeroIterCount >= 1;
+		if (hasBlack) {
+			setsWithBlackCount++;
+		}
+
+		const setScore =
+			chosenHist.distinctCount * 10 +
+			chosenHist.activeBins * 4 +
+			(hasBlack ? 15 : 0);
+
+		totalFormulaScore += setScore;
+
+		if (!bestSet ||
+			(hasBlack && !bestSet.hasBlack) ||
+			(hasBlack === bestSet.hasBlack && setScore > bestSet.score)) {
+			bestSet = {
+				arr: chosenArr,
+				hasBlack,
+				score: setScore
+			};
+		}
 	}
 
-	let bestCandidate = null;
-	for (let attempt = 0; attempt < MAX_BLACK_PIXEL_ATTEMPTS; attempt++) {
-		const arr = createRawRandArray(scalarCount, scale);
-		const hist = getGridIterationHistogram(fn, arr);
-		const score = hist.distinctCount * 10 + hist.activeBins;
-		if (!bestCandidate ||
-			(hist.zeroIterCount >= 1 && bestCandidate.zeroIterCount < 1) ||
-			((hist.zeroIterCount >= 1) === (bestCandidate.zeroIterCount >= 1) && score > bestCandidate.score)) {
-			bestCandidate = { arr, zeroIterCount: hist.zeroIterCount, score };
-		}
-		if (hist.zeroIterCount >= 1 && attempt >= 4) {
-			break;
+	return {
+		generated,
+		fn,
+		bestInitialArr: bestSet.arr,
+		setsWithBlackCount,
+		totalScore: totalFormulaScore
+	};
+}
+
+function selectMostColorfulFormula() {
+	let bestFormula = null;
+
+	for (let fIdx = 0; fIdx < FORMULA_CANDIDATES_COUNT; fIdx++) {
+		const generated = gen.generate(
+			BAILOUT_PROBABILITY,
+			MIN_TREE_DEPTH,
+			MAX_TREE_DEPTH
+		);
+		const candidate = evaluateFormulaCandidate(generated);
+
+		if (!bestFormula ||
+			(candidate.setsWithBlackCount > 0 && bestFormula.setsWithBlackCount === 0) ||
+			((candidate.setsWithBlackCount > 0) === (bestFormula.setsWithBlackCount > 0) &&
+				candidate.totalScore > bestFormula.totalScore)) {
+			bestFormula = candidate;
 		}
 	}
-	return bestCandidate ? bestCandidate.arr : createRawRandArray(scalarCount, scale);
+
+	return bestFormula;
 }
 
 function makeNextColorfulRandSet(startArr, scalarCount, scale = 1.0, fn = null) {
@@ -854,20 +914,15 @@ function advanceToNextSegment() {
 }
 
 function generateNewFormulaAndRands() {
-	const generated = gen.generate(
-		BAILOUT_PROBABILITY,
-		MIN_TREE_DEPTH,
-		MAX_TREE_DEPTH
-	);
-	const fn = new Function("return " + generated.code)();
+	const selected = selectMostColorfulFormula();
 
-	currentFormulaCode = generated.code;
-	scalarCount = generated.scalarCount;
-	currentOpsCount = generated.opsCount;
-	compiledFn = fn;
+	currentFormulaCode = selected.generated.code;
+	scalarCount = selected.generated.scalarCount;
+	currentOpsCount = selected.generated.opsCount;
+	compiledFn = selected.fn;
 
 	segmentIndex = 1;
-	randsA = makeInitialRandSetWithBlackPixel(scalarCount, 1.0, compiledFn);
+	randsA = selected.bestInitialArr;
 	randsB = makeNextColorfulRandSet(randsA, scalarCount, 1.0, compiledFn);
 	lastMorphedArgs = Array.from(randsA);
 	t = 0;
