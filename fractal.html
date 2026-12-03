@@ -170,7 +170,7 @@ const ESCAPE_R2_THRESHOLD = 64.0;
 
 const HISTOGRAM_GRID_N = 7;
 const HISTOGRAM_VIEWPORT = { cx: 0.0, cy: 0.0, halfSpan: 1.8 };
-const RAND_CANDIDATES_COUNT = 5;
+const RAND_CANDIDATES_COUNT = 12;
 
 const RENDER_SCALE = 0.85;
 const COLOR_A_MULTIPLIER = 2.8;
@@ -258,7 +258,10 @@ class FunctionGenerator {
 				this.complexDiv(this._generate(depth + 1), this.complexAdd(this.allocateConstant(), this._generate(depth + 1))),
 				this.complexPow(
 					this.zIndex,
-					this.complexDiv(this._generate(depth + 1), this.complexAdd(this.allocateConstant(), this._generate(depth + 1)))
+					this.complexMul(
+						this.exponent,
+						this.complexDiv(this._generate(depth + 1), this.complexAdd(this.allocateConstant(), this._generate(depth + 1)))
+					)
 				)
 			),
 			this.complexDiv(this.allocateConstant(), this._generate(depth + 1))
@@ -276,6 +279,8 @@ class FunctionGenerator {
 		this.opsCount = 0;
 		this.zIndex = this.allocate();
 		this.functionString += "v" + this.zIndex + " = [z[0], z[1]]\n";
+		this.exponent = this.allocate()
+		this.functionString += "v" + this.exponent + " = [" + (2 * Math.random()) + ",0]\n"
 		const j = this._generate(0);
 
 		const scalarCount = Math.max(2, this.nextConstant * 2);
@@ -303,6 +308,7 @@ function getGridIterationHistogram(fn, randArr, viewport = HISTOGRAM_VIEWPORT, b
 	const params = Array.from(randArr);
 	const histogram = new Array(bins).fill(0);
 	const distinctIterations = new Set();
+	let zeroIterCount = 0;
 
 	for (let gx = 0; gx < n; gx++) {
 		const x0 = viewport.cx + (((gx + 0.5) / n) * 2 - 1) * viewport.halfSpan;
@@ -310,24 +316,32 @@ function getGridIterationHistogram(fn, randArr, viewport = HISTOGRAM_VIEWPORT, b
 			const y0 = viewport.cy + (((gy + 0.5) / n) * 2 - 1) * viewport.halfSpan;
 			let z = [x0, y0];
 			let iterValue = testIters;
+			let escaped = false;
 
 			for (let i = 0; i < testIters; i++) {
 				const r2 = z[0] * z[0] + z[1] * z[1];
 				if (!Number.isFinite(r2)) {
 					iterValue = i;
+					escaped = true;
 					break;
 				}
 				if (r2 > ESCAPE_R2_THRESHOLD) {
 					const log2r = 0.5 * Math.log(Math.max(r2, ESCAPE_R2_THRESHOLD)) / 0.69314718;
 					const log2log2r = Math.log(Math.max(log2r, 0.0001)) / 0.69314718;
 					iterValue = i + 1.0 - log2log2r;
+					escaped = true;
 					break;
 				}
 				z = fn(z, ...params);
 				if (!Array.isArray(z) || !Number.isFinite(z[0]) || !Number.isFinite(z[1])) {
 					iterValue = i + 1;
+					escaped = true;
 					break;
 				}
+			}
+
+			if (!escaped) {
+				zeroIterCount++;
 			}
 
 			distinctIterations.add(Math.round(iterValue * 100) / 100);
@@ -339,6 +353,7 @@ function getGridIterationHistogram(fn, randArr, viewport = HISTOGRAM_VIEWPORT, b
 
 	return {
 		histogram,
+		zeroIterCount,
 		distinctCount: distinctIterations.size,
 		activeBins: histogram.filter((c) => c > 0).length
 	};
@@ -359,12 +374,14 @@ function makeRandSet(scalarCount, scale = 1.0, fn = null) {
 			const histInfo = getGridIterationHistogram(fn, arr);
 			candidates.push({
 				arr,
+				zeroIterCount: histInfo.zeroIterCount,
 				distinctCount: histInfo.distinctCount,
 				activeBins: histInfo.activeBins
 			});
 		} else {
 			candidates.push({
 				arr,
+				zeroIterCount: 0,
 				distinctCount: 0,
 				activeBins: 0
 			});
@@ -372,12 +389,17 @@ function makeRandSet(scalarCount, scale = 1.0, fn = null) {
 	}
 
 	if (typeof fn === "function") {
-		candidates.sort((a, b) => {
+		const valid = candidates.filter((c) => c.zeroIterCount >= 1);
+		const pool = valid.length > 0 ? valid : candidates;
+
+		pool.sort((a, b) => {
 			if (b.distinctCount !== a.distinctCount) {
 				return b.distinctCount - a.distinctCount;
 			}
 			return b.activeBins - a.activeBins;
 		});
+
+		return pool[0].arr;
 	}
 
 	return candidates[0].arr;
