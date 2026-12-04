@@ -10,6 +10,44 @@
         <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8" />
         <title>Doctor Schizo</title>
         <script src="md5.min.js"></script>
+        <style>
+            #infoBox {
+                display: none;
+                background-color: #000000;
+                color: #ffffff;
+                border: 2px solid #000000;
+                padding: 15px;
+                margin-top: 10px;
+                margin-bottom: 10px;
+                width: 90%;
+                box-sizing: border-box;
+                line-height: 1.5;
+            }
+            #infoBox h3 {
+                margin-top: 0;
+                border-bottom: 1px solid #555555;
+                padding-bottom: 5px;
+            }
+            #infoBox ul {
+                padding-left: 20px;
+            }
+            #infoBox a {
+                color: #66d9ff;
+            }
+            .example-box {
+                margin-top: 10px;
+                padding: 10px;
+                border: 1px dashed #666666;
+                background-color: #111111;
+                font-size: 0.92em;
+            }
+            .example-box pre {
+                white-space: pre-wrap;
+                word-wrap: break-word;
+                margin: 8px 0 0 0;
+                color: #dddddd;
+            }
+        </style>
     </head>
     <body>
         das einzige Paradies ist nur Allah <br />
@@ -30,6 +68,47 @@
             src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"
         ></script>
 
+        <div style="margin-top: 8px; margin-bottom: 8px;">
+            <button type="button" id="toggleInfoBtn">Info / Anleitung anzeigen</button>
+        </div>
+
+        <div id="infoBox">
+            <h3>Gebrauchsanweisung & Funktionsweise</h3>
+            <strong>1. Kurzbedienung</strong>
+            <ul>
+                <li><strong>Eingabe:</strong> Schreibe deinen nächsten Spielzug unten in das Textfeld und bestätige mit <strong>Enter</strong>.</li>
+                <li><strong>Spracheingabe:</strong> Nutze die Mikrofon-Funktion deiner Handy- oder PC-Tastatur, um deine Sätze direkt einzusprechen (funktioniert nahtlos mit dem eingebauten Google-Übersetzer).</li>
+                <li><strong>Export:</strong> Klicke auf <strong>„export .txt“</strong>, um den gesamten bisherigen Spielverlauf als Textdatei zu speichern.</li>
+            </ul>
+            <strong>2. So funktioniert die Technik dahinter</strong>
+            <ul>
+                <li><strong>MD5-Zufallsgenerator:</strong> Es gibt hier keine echte KI. Das Programm berechnet aus dem bisherigen Chatverlauf einen <strong>MD5-Hash</strong> als Startwert (Seed). Jeder Buchstabe verändert den Hash und würfelt den nächsten Satz der CPU neu aus.</li>
+                <li><strong>Grammatik-Baukasten:</strong> Aus festen Wortlisten setzt die CPU anhand des MD5-Zufallsgrammatik-Modells kryptische Sätze zusammen.</li>
+                <li><strong>Gedankenstütze & Selber denken:</strong> Die CPU liefert abstrakte Hinweise und Bilder als kreative <strong>Gedankenstütze</strong> – du musst <strong>selber denken</strong>, die Sätze interpretieren und die Geschichte weiterspinnen.</li>
+            </ul>
+            <strong>3. Beispiel</strong>
+            <div class="example-box">
+                <div>
+                    <strong>Beispiel-Log:</strong>
+                    <a href="#beispiel-log" id="jumpToExample">Direkt zum Beispiel</a>
+                    |
+                    <a href="Rainbow_SIx_In_Vietnam_Fri_Dec_04_2026_18_50_10_GMT_0100_Mitteleurop_ische_Normalzeit.txt" download>Beispiel (.txt) herunterladen</a>
+                    |
+                    <button type="button" id="loadExampleBtn">Beispiel in Chat laden</button>
+                </div>
+                <pre id="beispiel-log">Fr 04.12.2026 18:48:19 GMT+0100 (Mitteleuropäische Normalzeit)
+Textabenteuer: „Rainbow Six in Vietnam“
+User ==>start.
+CPU ==> mehrere tolle Familien fahren schnell ein paar scharfe Berge.
+Benutzer ==>Die vietnamesische Mafia schmuggelt Koks in Familienfahrzeugen über den Fluss.
+CPU ==>nur wenige scharfe Luftspiegelungen halten im dichten Nebel grob gesagt wenige gute Relais.
+User ==>wir finden sie schnell, denn es handelt sich ausschließlich um hochglanzpolierte Fahrzeuge.
+CPU ==>nur das versteckte Dickicht gibt im dichten Nebel nur ein paar leichte Drähte.
+Benutzer ==>mit dschungel als ziel.
+CPU ==> Ein paar einfache Aufgaben machen es schwer, einen einzigen warmen Bunker entlang des schlammigen Drahtes zu schaffen.</pre>
+            </div>
+        </div>
+
         <div
             id="x"
             style="
@@ -41,29 +120,41 @@
             "
         ></div>
         <input type="text" id="y" style="width: 90%" />
-<button type="button" id="exportBtn">export .txt</button>
+        <button type="button" id="exportBtn">export .txt</button>
 
         <script>
-        
-        
-document.getElementById("exportBtn").addEventListener("click", function () {
-    const text = document.getElementById("x").innerText;
-    const rawName = "Rainbow SIx In Vietnam " + new Date();
-    const safeName = rawName.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
-    const fileName = (safeName || "export") + ".txt";
+            document.getElementById("toggleInfoBtn").addEventListener("click", function () {
+                const infoBox = document.getElementById("infoBox");
+                if (infoBox.style.display === "none" || infoBox.style.display === "") {
+                    infoBox.style.display = "block";
+                    this.innerText = "Info / Anleitung ausblenden";
+                } else {
+                    infoBox.style.display = "none";
+                    this.innerText = "Info / Anleitung anzeigen";
+                }
+            });
 
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
+            document.getElementById("loadExampleBtn").addEventListener("click", function () {
+                const exampleText = document.getElementById("beispiel-log").innerText;
+                document.getElementById("x").innerHTML = exampleText.replace(/\n/g, "<br/>") + "<br/>";
+            });
 
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    a.click();
+            document.getElementById("exportBtn").addEventListener("click", function () {
+                const text = document.getElementById("x").innerText;
+                const rawName = "Rainbow SIx In Vietnam " + new Date();
+                const safeName = rawName.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
+                const fileName = (safeName || "export") + ".txt";
 
-    URL.revokeObjectURL(url);
-});
+                const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+                const url = URL.createObjectURL(blob);
 
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = fileName;
+                a.click();
 
+                URL.revokeObjectURL(url);
+            });
 
             function createSfc32FromMd5(str) {
                 const h = md5(str);
@@ -354,23 +445,23 @@ document.getElementById("exportBtn").addEventListener("click", function () {
                             console.log("Nach rechts!");
                             break;
 
-case "Enter": {
-    const inputEl = document.getElementById("y");
-    const outputEl = document.getElementById("x");
-    const rawText = inputEl.value;
+                        case "Enter": {
+                            const inputEl = document.getElementById("y");
+                            const outputEl = document.getElementById("x");
+                            const rawText = inputEl.value;
 
-    outputEl.innerHTML += "User ==>" + rawText + ". <br/> ";
+                            outputEl.innerHTML += "User ==>" + rawText + ". <br/> ";
 
-    const rng = createSfc32FromMd5(outputEl.innerHTML);
-    outputEl.innerHTML += "CPU ==>" + sentence(rng) + ". <br/> ";
+                            const rng = createSfc32FromMd5(outputEl.innerHTML);
+                            outputEl.innerHTML += "CPU ==>" + sentence(rng) + ". <br/> ";
 
-    inputEl.value = "";
+                            inputEl.value = "";
 
-    console.log("Enter gedrückt");
-    break;
-}
+                            console.log("Enter gedrückt");
+                            break;
+                        }
 
-                       default:
+                        default:
                             return;
                     }
 
