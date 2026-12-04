@@ -823,8 +823,18 @@ class Chess {
 		
 		return b2;
 	}
-	
-	
+
+
+
+
+
+
+
+
+
+
+
+
 propose(n) {
 	if (this.thinking) return;
 	this.thinking = true;
@@ -835,7 +845,8 @@ propose(n) {
 	const board = this.board;
 	const turnColor = board.color || "white";
 	const shapeMap = { pawn: 1, knight: 2, bishop: 3, rook: 4, queen: 5, king: 6 };
-	const weights = [
+
+	const getBoardWeights = () => [
 		this.ps["pawn"] ?? 1,
 		this.ps["knight"] ?? 10,
 		this.ps["bishop"] ?? 10,
@@ -843,9 +854,6 @@ propose(n) {
 		this.ps["queen"] ?? 1000,
 		this.ps["king"] ?? 10000
 	];
-
-	const GPUCtor = typeof GPU !== "undefined" ? GPU : (typeof window !== "undefined" ? window.GPU : null);
-	let gpuScoreGrid = null;
 
 	const encodeBoard = (b) => {
 		const enc = new Array(64).fill(0);
@@ -858,7 +866,6 @@ propose(n) {
 		return enc;
 	};
 
-	// Erzeugt eine 64x64-Erreichbarkeitsmaske [sIdx * 64 + tIdx] für ein gegebenes Brett
 	const buildReachMask = (b) => {
 		const mask = new Array(64 * 64).fill(0);
 		for (let i = 0; i < 8; ++i) {
@@ -867,7 +874,6 @@ propose(n) {
 				if (!piece) continue;
 				const sIdx = i + 8 * j;
 				const ms = this.moveFilter(b, i, j, this.getMoves(b, i, j));
-
 				for (let k = 0; k < ms.length; ++k) {
 					const tx = ms[k][0];
 					const ty = ms[k][1];
@@ -875,97 +881,37 @@ propose(n) {
 						mask[sIdx * 64 + (tx + 8 * ty)] = 1;
 					}
 				}
-
-				if (piece.shape === "pawn") {
-					const ny = j + (piece.color === "white" ? -1 : 1);
-					if (ny >= 0 && ny < 8) {
-						if (i > 0) mask[sIdx * 64 + ((i - 1) + 8 * ny)] = 1;
-						if (i < 7) mask[sIdx * 64 + ((i + 1) + 8 * ny)] = 1;
-					}
-				}
 			}
 		}
 		return mask;
 	};
 
-	const evalOverdefendedCpu = (enc, mask) => {
-		let diff = 0;
-		for (let tIdx = 0; tIdx < 64; ++tIdx) {
-			const tCode = enc[tIdx];
-			let wDef = 0, wAtk = 0, bDef = 0, bAtk = 0;
-			for (let sIdx = 0; sIdx < 64; ++sIdx) {
-				if (mask[sIdx * 64 + tIdx] === 1) {
-					const sCode = enc[sIdx];
-					if (sCode > 0) {
-						if (tCode < 0) wAtk += 1;
-						else wDef += 1;
-					} else if (sCode < 0) {
-						if (tCode > 0) bAtk += 1;
-						else bDef += 1;
-					}
-				}
-			}
-			const wOver = wDef > wAtk ? 1 : 0;
-			const bOver = bDef > bAtk ? 1 : 0;
-			diff += wOver - bOver;
-		}
-		return diff;
-	};
-
+	const GPUCtor = typeof GPU !== "undefined" ? GPU : (typeof window !== "undefined" ? window.GPU : null);
 	if (typeof GPUCtor === "function") {
 		try {
 			if (!this._gpu) this._gpu = new GPUCtor();
-			if (!this._proposeKernel) {
-				this._proposeKernel = this._gpu
-					.createKernel(function (encodedBoard, wArr) {
-						const fIdx = this.thread.x;
-						const mx = this.thread.y;
-						const my = this.thread.z;
-
-						const sy = Math.floor(fIdx / 8);
-						const sx = fIdx - 8 * sy;
-						const tIdx = mx + 8 * my;
-						if (sx == mx && sy == my) return -999999999;
-
-						const pCode = encodedBoard[fIdx];
-						if (pCode == 0) return -999999999;
-
-						const tCode = encodedBoard[tIdx];
-						if (tCode != 0 && ((pCode > 0 && tCode > 0) || (pCode < 0 && tCode < 0))) {
-							return -999999999;
-						}
-
-						let sum = 0;
-						for (let k = 0; k < 64; k = k + 1) {
-							let v = encodedBoard[k];
-							if (k == fIdx) v = 0;
-							else if (k == tIdx) v = pCode;
-							if (v != 0) {
-								const sgn = v > 0 ? 1 : -1;
-								const kind = v > 0 ? v : -v;
-								let w = 0;
-								if (kind == 1) w = wArr[0];
-								else if (kind == 2) w = wArr[1];
-								else if (kind == 3) w = wArr[2];
-								else if (kind == 4) w = wArr[3];
-								else if (kind == 5) w = wArr[4];
-								else if (kind == 6) w = wArr[5];
-								sum = sum + sgn * w;
-							}
-						}
-						return sum;
-					})
-					.setOutput([64, 8, 8]);
-			}
-
-			// GPU-Kernel für überverteidigte Felder: (verteidigungen > bedrohungen ? 1 : 0) pro Feld [8, 8]
-			if (!this._overdefKernel) {
-				this._overdefKernel = this._gpu
-					.createKernel(function (encBoard, mask) {
+			if (!this._evalGpuKernel) {
+				// Output [8, 8]: pro Feld Materialwert der Figur auf dem Feld + Überverteidigung (def > atk ? 1 : 0)
+				this._evalGpuKernel = this._gpu
+					.createKernel(function (encBoard, mask, wArr, overdefWeight) {
 						const tx = this.thread.x;
 						const ty = this.thread.y;
 						const tIdx = tx + 8 * ty;
 						const tCode = encBoard[tIdx];
+
+						let matScore = 0;
+						if (tCode != 0) {
+							const sgn = tCode > 0 ? 1 : -1;
+							const kind = tCode > 0 ? tCode : -tCode;
+							let w = 0;
+							if (kind == 1) w = wArr[0];
+							else if (kind == 2) w = wArr[1];
+							else if (kind == 3) w = wArr[2];
+							else if (kind == 4) w = wArr[3];
+							else if (kind == 5) w = wArr[4];
+							else if (kind == 6) w = wArr[5];
+							matScore = sgn * w;
+						}
 
 						let wDef = 0;
 						let wAtk = 0;
@@ -987,108 +933,54 @@ propose(n) {
 
 						const whiteOver = wDef > wAtk ? 1 : 0;
 						const blackOver = bDef > bAtk ? 1 : 0;
-						return whiteOver - blackOver;
+						return matScore + overdefWeight * (whiteOver - blackOver);
 					})
 					.setOutput([8, 8]);
 			}
-
-			gpuScoreGrid = this._proposeKernel(encodeBoard(board), weights);
 		} catch (e) {
-			gpuScoreGrid = null;
+			this._evalGpuKernel = null;
 		}
 	}
 
-	const overdefSubScore = (b, weight = 0.25) => {
-		const enc = encodeBoard(b);
-		const mask = buildReachMask(b);
-		if (this._overdefKernel) {
-			try {
-				const grid = this._overdefKernel(enc, mask);
-				let diff = 0;
-				for (let y = 0; y < 8; ++y) {
-					for (let x = 0; x < 8; ++x) {
-						diff += grid[y][x];
-					}
-				}
-				return weight * diff;
-			} catch (e) {
-				// Fallback auf CPU
-			}
-		}
-		return weight * evalOverdefendedCpu(enc, mask);
-	};
-
-	const getNonPawnMajorCount = (b) => {
-		let c = 0;
-		for (let idx = 0; idx < 64; ++idx) {
-			const p = b[idx];
-			if (p && p.shape !== "pawn" && p.shape !== "king") c += 1;
-		}
-		return c;
-	};
-
-	const initialMajors = getNonPawnMajorCount(board);
-	const isKingSafetyVariant = !(this.constructor && (
-		this.constructor.name === "ZauberStrikeChess" ||
-		this.constructor.name === "GardenEdenChess" ||
-		this.constructor.name === "HalmaChess" ||
-		this.constructor.name === "GalagaChess" ||
-		this.constructor.name === "MonopolyChess"
-	));
-
-	const kingHeuristicPenalty = (b, piece, i, j, mv) => {
-		if (!isKingSafetyVariant || !piece || piece.shape !== "king") return 0;
-
-		const majors = getNonPawnMajorCount(b);
-		if (majors <= 4 || initialMajors <= 4) return 0;
-
-		const isWhite = piece.color === "white";
-		const homeX = 4;
-		const homeY = isWhite ? 7 : 0;
-		const isCastling = (i === homeX && j === homeY && mv[1] === homeY && (mv[0] === 6 || mv[0] === 2));
-
-		if (isCastling) return -1.5;
-
-		let penalty = 25.0;
-		const centerDist = Math.abs(mv[0] - 3.5) + Math.abs(mv[1] - 3.5);
-		if (centerDist < 3.5) penalty += 20.0;
-		if (isWhite && mv[1] < 6) penalty += 15.0;
-		if (!isWhite && mv[1] > 1) penalty += 15.0;
-		if (board[mv[0] + 8 * mv[1]] && board[mv[0] + 8 * mv[1]].color !== piece.color) {
-			penalty -= 10.0;
-		}
-
-		return penalty;
-	};
+	const weights = getBoardWeights();
+	const overdefWeight = 0.25;
 
 	const evalLeaf = (b) => {
+		const enc = encodeBoard(b);
+		const mask = buildReachMask(b);
 		let base = 0;
-		if (typeof this.measureWhite === "function") {
-			base = this.measureWhite(b);
-		} else {
-			for (let idx = 0; idx < 64; ++idx) {
-				const p = b[idx];
-				if (!p) continue;
-				const val = this.ps[p.shape] ?? 0;
-				base += p.color === "white" ? val : -val;
+
+		if (this._evalGpuKernel) {
+			const grid = this._evalGpuKernel(enc, mask, weights, overdefWeight);
+			for (let y = 0; y < 8; ++y) {
+				for (let x = 0; x < 8; ++x) {
+					base += grid[y][x];
+				}
 			}
 		}
 
-		base += overdefSubScore(b, 0.25);
-
-		if (isKingSafetyVariant && getNonPawnMajorCount(b) > 4) {
+		if (!(this.constructor && (
+			this.constructor.name === "ZauberStrikeChess" ||
+			this.constructor.name === "GardenEdenChess" ||
+			this.constructor.name === "HalmaChess" ||
+			this.constructor.name === "GalagaChess" ||
+			this.constructor.name === "MonopolyChess"
+		))) {
+			let majors = 0;
 			for (let idx = 0; idx < 64; ++idx) {
 				const p = b[idx];
-				if (!p || p.shape !== "king") continue;
-				const kx = idx % 8;
-				const ky = Math.floor(idx / 8);
-				const homeY = p.color === "white" ? 7 : 0;
-				const sgn = p.color === "white" ? 1 : -1;
-
-				if (ky !== homeY) {
-					base -= sgn * 18.0;
-				} else if (kx !== 4 && kx !== 6 && kx !== 2) {
-					base -= sgn * 12.0;
+				if (p && p.shape !== "pawn" && p.shape !== "king") majors += 1;
+			}
+			if (majors > 4) {
+				for (let idx = 0; idx < 64; ++idx) {
+					const p = b[idx];
+					if (!p || p.shape !== "king") continue;
+					const kx = idx % 8;
+					const ky = Math.floor(idx / 8);
+					const homeY = p.color === "white" ? 7 : 0;
+					const sgn = p.color === "white" ? 1 : -1;
+					if (ky !== homeY) base -= sgn * 18.0;
+					else if (kx !== 4 && kx !== 6 && kx !== 2) base -= sgn * 12.0;
 				}
 			}
 		}
@@ -1111,14 +1003,7 @@ propose(n) {
 					for (let k = 0; k < ms.length; ++k) {
 						const mv = ms[k];
 						const nb = this.doMove(b, i, j, mv);
-						let sc = search(nb, d - 1);
-
-						const pen = kingHeuristicPenalty(b, pc, i, j, mv);
-						if (pen !== 0) {
-							const sgn = pc.color === "white" ? 1 : -1;
-							sc -= sgn * pen;
-						}
-
+						const sc = search(nb, d - 1);
 						if (best === null) best = sc;
 						else if (this.team() && sc > best) best = sc;
 						else if (!this.team() && col === "white" && sc > best) best = sc;
@@ -1159,20 +1044,7 @@ propose(n) {
 	const step = () => {
 		const c = candidates[idx];
 		const nextBoard = this.doMove(board, c.i, c.j, c.mv);
-		let score = depth > 0 ? search(nextBoard, depth - 1) : evalLeaf(nextBoard);
-		if (typeof score !== "number" || !Number.isFinite(score)) {
-			const fIdx = c.i + 8 * c.j;
-			score = gpuScoreGrid && gpuScoreGrid[c.mv[1]] && gpuScoreGrid[c.mv[1]][c.mv[0]]
-				? gpuScoreGrid[c.mv[1]][c.mv[0]][fIdx]
-				: 0;
-		}
-
-		const pen = kingHeuristicPenalty(board, c.piece, c.i, c.j, c.mv);
-		if (pen !== 0 && c.piece) {
-			const sgn = c.piece.color === "white" ? 1 : -1;
-			score -= sgn * pen;
-		}
-
+		const score = depth > 0 ? search(nextBoard, depth - 1) : evalLeaf(nextBoard);
 		const key = [c.i, c.j, c.mv[0], c.mv[1]].join(",");
 		zs.push([score, { [key]: 1 }]);
 
@@ -1187,15 +1059,10 @@ propose(n) {
 			const xs = {};
 
 			zs.forEach((m) => {
-				if (m0 === null) {
-					m0 = m[0];
-				} else if (this.team()) {
-					if (m[0] > m0) m0 = m[0];
-				} else if (turnColor === "white" && m[0] > m0) {
-					m0 = m[0];
-				} else if (turnColor === "black" && m[0] < m0) {
-					m0 = m[0];
-				}
+				if (m0 === null) m0 = m[0];
+				else if (this.team() && m[0] > m0) m0 = m[0];
+				else if (!this.team() && turnColor === "white" && m[0] > m0) m0 = m[0];
+				else if (!this.team() && turnColor === "black" && m[0] < m0) m0 = m[0];
 			});
 
 			zs.forEach((m) => {
@@ -1212,9 +1079,8 @@ propose(n) {
 				this.pp2[p.split(",").slice(0, 2).join(",")] = 1;
 			});
 
-			if (this.measureWhite && document.getElementById(this.cvID + "0")) {
-				document.getElementById(this.cvID + "0").innerHTML =
-					"turn(" + this.board.color + ")  <br> points(" + this.measureWhite(this.board) + ")";
+			if (document.getElementById(this.cvID + "0")) {
+				document.getElementById(this.cvID + "0").innerHTML = "turn(" + this.board.color + ")";
 			}
 
 			this.progress = null;
@@ -1224,8 +1090,10 @@ propose(n) {
 	};
 
 	window.setTimeout(step, 0);
-}	
-	
+}
+
+
+
 	
 	
 	
