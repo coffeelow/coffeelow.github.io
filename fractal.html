@@ -168,6 +168,13 @@ const RAND_MIN_ABS = 0.35;
 const RAND_MAX_ABS = 1.35;
 const ESCAPE_R2_THRESHOLD = 64.0;
 
+const EXP_RE_MIN = 0.6;
+const EXP_RE_MAX = 2.4;
+const EXP_IM_MIN = -2.5;
+const EXP_IM_MAX = 2.5;
+const C0_MIN = -1.8;
+const C0_MAX = 1.8;
+
 const FORMULA_CANDIDATES_COUNT = 5;
 const RAND_SETS_PER_FORMULA = 5;
 const HISTOGRAM_GRID_N = 7;
@@ -182,6 +189,10 @@ const COLOR_WALK_SPEED = 0.42;
 const COLOR_DRIFT_GAIN = 0.055;
 const COLOR_DAMPING = 0.992;
 const SEGMENTS_PER_FORMULA = 15;
+
+function randRange(min, max) {
+	return min + Math.random() * (max - min);
+}
 
 class FunctionGenerator {
 	constructor() {
@@ -274,8 +285,6 @@ class FunctionGenerator {
 			)
 		);
 	}
-	
-	randRange(min, max) { return min + Math.random() * (max - min)}
 
 	generate(exitProbability, minDepth, maxDepth) {
 		this.functionString = "";
@@ -288,13 +297,14 @@ class FunctionGenerator {
 		this.opsCount = 0;
 		this.zIndex = this.allocate();
 		this.functionString += "v" + this.zIndex + " = [z[0], z[1]]\n";
-		this.exponent = this.allocate()
-		this.functionString += "v" + this.exponent + " = [" + this.randRange(0.6, 2.4) + "," + this.randRange(-2.5, 2.5) + "]\n"
-		this.c0 = this.allocate()
-		this.functionString += "v" + this.c0 + " = [" + this.randRange(-1.8, 1.8) + "," + this.randRange(-1.8, 1.8) + "]\n"
+
+		// [c0, c1] = exponent | [c2, c3] = c0 -> werden beim Morphing mitbewegt
+		this.exponent = this.allocateConstant();
+		this.c0 = this.allocateConstant();
+
 		const j = this._generate(0);
 
-		const scalarCount = Math.max(2, this.nextConstant * 2);
+		const scalarCount = Math.max(4, this.nextConstant * 2);
 		const params = ["z"];
 		for (let k = 0; k < scalarCount; k++) {
 			params.push("c" + k);
@@ -373,9 +383,17 @@ function getGridIterationHistogram(fn, randArr, viewport = HISTOGRAM_VIEWPORT, b
 function createRawRandArray(scalarCount, scale = 1.0) {
 	const arr = new Float32Array(scalarCount);
 	for (let i = 0; i < scalarCount; i++) {
-		const sign = Math.random() < 0.5 ? -1 : 1;
-		const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
-		arr[i] = sign * mag;
+		if (i === 0) {
+			arr[i] = randRange(EXP_RE_MIN, EXP_RE_MAX);
+		} else if (i === 1) {
+			arr[i] = randRange(EXP_IM_MIN, EXP_IM_MAX);
+		} else if (i === 2 || i === 3) {
+			arr[i] = randRange(C0_MIN, C0_MAX);
+		} else {
+			const sign = Math.random() < 0.5 ? -1 : 1;
+			const mag = (RAND_MIN_ABS + Math.random() * (RAND_MAX_ABS - RAND_MIN_ABS)) * scale;
+			arr[i] = sign * mag;
+		}
 	}
 	return arr;
 }
@@ -473,7 +491,6 @@ function makeNextColorfulRandSet(startArr, scalarCount, scale = 1.0, fn = null) 
 		return createRawRandArray(scalarCount, scale);
 	}
 
-	// 5 Ziel-Kandidaten [0..4] sammeln, jeweils mit mindestens 1 schwarzem Pixel
 	const targets = [];
 	let attempts = 0;
 	while (targets.length < PATH_CANDIDATES_COUNT && attempts < MAX_BLACK_PIXEL_ATTEMPTS) {
@@ -487,7 +504,6 @@ function makeNextColorfulRandSet(startArr, scalarCount, scale = 1.0, fn = null) 
 
 	let bestPath = null;
 
-	// Für jeden der 5 Wege von a nach [0..4]: 5 Zwischen-Grids auswerten und buntesten Weg wählen
 	for (let idx = 0; idx < targets.length; idx++) {
 		const candidate = targets[idx];
 		let pathDistinctSum = 0;
@@ -505,7 +521,6 @@ function makeNextColorfulRandSet(startArr, scalarCount, scale = 1.0, fn = null) 
 			}
 		}
 
-		// Farbvielfalt der 5 Zwischen-Grids + Ziel-Grid bewerten
 		const totalColorScore =
 			pathDistinctSum * 10 +
 			pathActiveBinsSum * 4 +
@@ -607,10 +622,10 @@ let activeKernel = null;
 let compiledFn = null;
 let currentFormulaCode = "";
 let lastMorphedArgs = [];
-let scalarCount = 2;
+let scalarCount = 4;
 let currentOpsCount = 0;
-let randsA = new Float32Array(2);
-let randsB = new Float32Array(2);
+let randsA = new Float32Array(4);
+let randsB = new Float32Array(4);
 let colorWalkers = makeColorWalkers();
 let copyResetTimer = null;
 let snapshotResetTimer = null;
@@ -630,7 +645,10 @@ let resizeTimer = null;
 function formatFormulaText() {
 	if (!currentFormulaCode) return "";
 	const paramsPreview = lastMorphedArgs
-		.map((val, idx) => "c" + idx + "=" + val.toFixed(4))
+		.map((val, idx) => {
+			const tag = idx === 0 ? " (exp.re)" : idx === 1 ? " (exp.im)" : idx === 2 ? " (c0.re)" : idx === 3 ? " (c0.im)" : "";
+			return "c" + idx + tag + "=" + val.toFixed(4);
+		})
 		.join(", ");
 	return "// " + paramsPreview + "\n\n" + currentFormulaCode;
 }
