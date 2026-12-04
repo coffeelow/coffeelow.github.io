@@ -6,6 +6,7 @@
   <script>
     window.addEventListener("DOMContentLoaded", function () {
       const routes = {
+        "formeln": "formeln.txt",
         "fractal": "fractal.html",
         "baukasten": "baukasten.html",
         "shader": "complex_fractal_shader(1).html",
@@ -22,8 +23,11 @@
       };
 
       const params = new URLSearchParams(window.location.search);
-      const rawLink = (params.get("link") || "").trim().toLowerCase().replace(/\.html$/, "");
-      const targetPage = routes[rawLink] || "fractal.html";
+      const rawLink = (params.get("link") || "")
+        .trim()
+        .toLowerCase()
+        .replace(/\.(html|txt)$/, "");
+      const targetPage = routes[rawLink] || "formeln.txt";
 
       const frame = document.querySelector('frame[name="in"]');
       if (frame) {
