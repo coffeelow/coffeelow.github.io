@@ -42,7 +42,7 @@
         ></div>
         <input type="text" id="y" style="width: 90%" />
 
-         <script>
+        <script>
             function createSfc32FromMd5(str) {
                 const h = md5(str);
                 let a = parseInt(h.slice(0, 8), 16) >>> 0;
@@ -88,36 +88,100 @@
                 "think",
                 "see",
                 "watch",
-                "make",
                 "give",
                 "use",
+                "track",
+                "scan",
+                "hide",
+                "seek",
+                "breach",
+                "guard",
+                "whisper",
+                "echo",
+                "signal",
+                "follow",
+                "carry",
+                "build",
+                "break",
+                "find",
+                "keep",
+                "hold",
+                "move",
+                "listen",
+                "observe",
+                "jam",
+                "trigger",
+                "spot",
+                "evade",
             ];
 
+            // { sg: Singular, pl: Plural }
             let nouns = [
-                "car",
-                "baer",
-                "house",
-                "tree",
-                "bird",
-                "animal",
-                "nose",
-                "street",
-                "area",
-                "book",
-                "business",
-                "case",
-                "child",
-                "company",
-                "country",
-                "day",
-                "eye",
-                "fact",
-                "family",
-                "government",
-                "group",
-                "hand",
-                "home",
-                "job",
+                { sg: "car", pl: "cars" },
+                { sg: "baer", pl: "baers" },
+                { sg: "house", pl: "houses" },
+                { sg: "tree", pl: "trees" },
+                { sg: "bird", pl: "birds" },
+                { sg: "animal", pl: "animals" },
+                { sg: "nose", pl: "noses" },
+                { sg: "street", pl: "streets" },
+                { sg: "area", pl: "areas" },
+                { sg: "book", pl: "books" },
+                { sg: "business", pl: "businesses" },
+                { sg: "case", pl: "cases" },
+                { sg: "child", pl: "children" },
+                { sg: "company", pl: "companies" },
+                { sg: "country", pl: "countries" },
+                { sg: "day", pl: "days" },
+                { sg: "eye", pl: "eyes" },
+                { sg: "fact", pl: "facts" },
+                { sg: "family", pl: "families" },
+                { sg: "government", pl: "governments" },
+                { sg: "group", pl: "groups" },
+                { sg: "hand", pl: "hands" },
+                { sg: "home", pl: "homes" },
+                { sg: "job", pl: "jobs" },
+                { sg: "shadow", pl: "shadows" },
+                { sg: "jungle", pl: "jungles" },
+                { sg: "signal", pl: "signals" },
+                { sg: "map", pl: "maps" },
+                { sg: "radio", pl: "radios" },
+                { sg: "wire", pl: "wires" },
+                { sg: "ghost", pl: "ghosts" },
+                { sg: "door", pl: "doors" },
+                { sg: "river", pl: "rivers" },
+                { sg: "fog", pl: "fogs" },
+                { sg: "machine", pl: "machines" },
+                { sg: "cipher", pl: "ciphers" },
+                { sg: "perimeter", pl: "perimeters" },
+                { sg: "tripwire", pl: "tripwires" },
+                { sg: "extraction", pl: "extractions" },
+                { sg: "frequency", pl: "frequencies" },
+                { sg: "ambush", pl: "ambushes" },
+                { sg: "checkpoint", pl: "checkpoints" },
+                { sg: "bunker", pl: "bunkers" },
+                { sg: "flare", pl: "flares" },
+                { sg: "recon", pl: "recons" },
+                { sg: "relay", pl: "relays" },
+                { sg: "canopy", pl: "canopies" },
+                { sg: "monsoon", pl: "monsoons" },
+                { sg: "bamboo", pl: "bamboos" },
+                { sg: "mire", pl: "mires" },
+                { sg: "vine", pl: "vines" },
+                { sg: "thicket", pl: "thickets" },
+                { sg: "smoke", pl: "smokes" },
+                { sg: "ember", pl: "embers" },
+                { sg: "humidity", pl: "humidities" },
+                { sg: "trail", pl: "trails" },
+                { sg: "static", pl: "statics" },
+                { sg: "whisper", pl: "whispers" },
+                { sg: "heartbeat", pl: "heartbeats" },
+                { sg: "echo", pl: "echoes" },
+                { sg: "distortion", pl: "distortions" },
+                { sg: "mirage", pl: "mirages" },
+                { sg: "silhouette", pl: "silhouettes" },
+                { sg: "flash", pl: "flashes" },
+                { sg: "silence", pl: "silences" },
             ];
 
             let adjectives = [
@@ -127,12 +191,6 @@
                 "steep",
                 "big",
                 "small",
-                "able",
-                "bad",
-                "best",
-                "better",
-                "big",
-                "black",
                 "certain",
                 "clear",
                 "different",
@@ -144,30 +202,94 @@
                 "full",
                 "good",
                 "great",
-                "hard",
+                "silent",
+                "hollow",
+                "ancient",
+                "cold",
+                "warm",
+                "sharp",
+                "broken",
+                "hidden",
+                "distant",
+                "heavy",
+                "light",
+                "strange",
+                "wet",
+                "quiet",
+                "electric",
+                "tactical",
+                "muddy",
+                "unseen",
+                "faint",
+                "encrypted",
+                "sweaty",
+                "rusted",
+                "alert",
             ];
 
+            let adverbs = [
+                "quietly",
+                "slowly",
+                "swiftly",
+                "silently",
+                "sharply",
+                "carefully",
+                "roughly",
+                "fiercely",
+                "calmly",
+                "nervously",
+                "blindly",
+                "clearly",
+                "softly",
+                "hard",
+                "fast",
+                "deeply",
+            ];
+
+            let locations = [
+                "in the dense canopy",
+                "along the muddy wire",
+                "near the silent river",
+                "beneath the heavy monsoon",
+                "behind the bamboo thicket",
+                "inside the damp bunker",
+                "on the narrow trail",
+                "in the thick fog",
+                "past the broken checkpoint",
+                "under the flickering flare",
+            ];
+
+            function inflectVerb(verb, plural) {
+                if (plural) return verb;
+                if (verb === "have") return "has";
+                if (/(s|x|z|ch|sh|o)$/.test(verb)) return verb + "es";
+                if (/[^aeiou]y$/.test(verb)) return verb.slice(0, -1) + "ies";
+                return verb + "s";
+            }
+
             function subject(plural, rng) {
-                if (plural) {
-                    return choose(adjectives, rng) + " " + choose(nouns, rng) + "s";
-                } else {
-                    return choose(adjectives, rng) + " " + choose(nouns, rng);
-                }
+                const n = choose(nouns, rng);
+                const word = plural ? n.pl : n.sg;
+                return choose(adjectives, rng) + " " + word;
             }
 
             function predicate(plural, rng) {
-                if (!plural) {
-                    return choose(adjectives, rng) + "ly " + choose(verbs, rng) + "s";
-                } else {
-                    return choose(adjectives, rng) + "ly " + choose(verbs, rng);
-                }
+                return (
+                    choose(adverbs, rng) +
+                    " " +
+                    inflectVerb(choose(verbs, rng), plural)
+                );
             }
 
             function prefix(plural, rng) {
                 let x = choose(["", "only"], rng) + " ";
 
                 if (plural) x += choose(["several", "many", "few", "a few"], rng);
-                else x += choose(["a", "the"], rng) + " " + choose(["single", ""], rng);
+                else
+                    x +=
+                        choose(["a", "the"], rng) +
+                        " " +
+                        choose(["single", ""], rng);
 
                 return x;
             }
@@ -175,8 +297,9 @@
             function sentence(rng) {
                 let plural0 = rng() < 0.5;
                 let plural1 = rng() < 0.5;
+                let addLocation = rng() < 0.45;
 
-                return (
+                let base =
                     prefix(plural0, rng) +
                     " " +
                     subject(plural0, rng) +
@@ -185,14 +308,16 @@
                     " " +
                     prefix(plural1, rng) +
                     " " +
-                    subject(plural1, rng)
-                );
+                    subject(plural1, rng);
+
+                return addLocation ? base + " " + choose(locations, rng) : base;
             }
 
             function upFirst(str) {
+                const cleaned = str.trim();
                 return (
-                    str.substring(0, 1).toUpperCase() +
-                    str.substring(1, str.length)
+                    cleaned.substring(0, 1).toUpperCase() +
+                    cleaned.substring(1, cleaned.length)
                 );
             }
 
@@ -201,11 +326,9 @@
                 .addEventListener("keydown", function (event) {
                     switch (event.key) {
                         case "ArrowLeft":
-                            // Torwart nach links bewegen
                             console.log("Nach links!");
                             break;
                         case "ArrowRight":
-                            // Torwart nach rechts bewegen
                             console.log("Nach rechts!");
                             break;
                         case "Enter": {
@@ -219,16 +342,13 @@
                                 upFirst(sentence(rng)) + ". <br/> ";
                             inputEl.value = "";
 
-                            void 0;
-                            // Aktion / Schießen
                             console.log("Enter gedrückt");
                             break;
                         }
                         default:
-                            return; // Beendet die Funktion, wenn eine andere Taste gedrückt wurde
+                            return;
                     }
 
-                    // Verhindert, dass die Seite scrollt, wenn man die Pfeiltasten drückt
                     event.preventDefault();
                 });
 
