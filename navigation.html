@@ -7,21 +7,37 @@
             <li>Germany</li>
             <li>markovwuerfel@gmail.com</li>
         </ol>
-        <ol>
-            <li><a target="in" href="fractal.html">Fractal</li>
-           <li><a target="in" href="baukasten.html">Baukasten</li>
-            <li><a target="in" href="complex_fractal_shader(1).html">complex_fractal_shader(1).html</li>
-            <li><a target="in" href="chat.html">Chat</a></li>
-            <li><a target="in" href="labersack.html">Mrs. Gossip</a></li>
-            <li><a target="in" href="music.html">music</a></li>
-            <li><a target="in" href="komödie.html">komödie</a></li>
-            <li><a target="in" href="chess.html">chess</a></li>
-            <li>
-                <a target="in" href="YoutubeCollage.html">Youtube Collage</a>
-            </li>
-            <li>
-                <a target="in" href="YoutubeCollage2.html">Youtube Collage 2</a>
-            </li>
-        </ol>
+        <ol id="nav-list"></ol>
+
+        <script>
+            const NAV_ITEMS = [
+                { key: "fractal", label: "Fractal", file: "fractal.html" },
+                { key: "baukasten", label: "Baukasten", file: "baukasten.html" },
+                { key: "shader", label: "complex_fractal_shader(1).html", file: "complex_fractal_shader(1).html" },
+                { key: "chat", label: "Chat", file: "chat.html" },
+                { key: "labersack", label: "Mrs. Gossip", file: "labersack.html" },
+                { key: "music", label: "music", file: "music.html" },
+                { key: "komödie", label: "komödie", file: "komödie.html" },
+                { key: "chess", label: "chess", file: "chess.html" },
+                { key: "youtubecollage", label: "Youtube Collage", file: "YoutubeCollage.html" },
+                { key: "youtubecollage2", label: "Youtube Collage 2", file: "YoutubeCollage2.html" }
+            ];
+
+            const baseUrl = new URL("../index.html", window.location.href);
+            const listEl = document.getElementById("nav-list");
+
+            for (const item of NAV_ITEMS) {
+                const url = new URL(baseUrl.href);
+                url.searchParams.set("link", item.key);
+
+                const li = document.createElement("li");
+                const a = document.createElement("a");
+                a.target = "_top";
+                a.href = url.toString();
+                a.textContent = item.label;
+                li.appendChild(a);
+                listEl.appendChild(li);
+            }
+        </script>
     </body>
 </html>

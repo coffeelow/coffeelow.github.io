@@ -2,10 +2,36 @@
 <html>
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-
   <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
-</head>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      const routes = {
+        "fractal": "fractal.html",
+        "baukasten": "baukasten.html",
+        "shader": "complex_fractal_shader(1).html",
+        "complex_fractal_shader(1)": "complex_fractal_shader(1).html",
+        "chat": "chat.html",
+        "labersack": "labersack.html",
+        "gossip": "labersack.html",
+        "music": "music.html",
+        "komödie": "komödie.html",
+        "komoedie": "komödie.html",
+        "chess": "chess.html",
+        "youtubecollage": "YoutubeCollage.html",
+        "youtubecollage2": "YoutubeCollage2.html"
+      };
 
+      const params = new URLSearchParams(window.location.search);
+      const rawLink = (params.get("link") || "").trim().toLowerCase().replace(/\.html$/, "");
+      const targetPage = routes[rawLink] || "fractal.html";
+
+      const frame = document.querySelector('frame[name="in"]');
+      if (frame) {
+        frame.src = targetPage;
+      }
+    });
+  </script>
+</head>
 
   <frameset cols="100, *">
     <frame src="navigation.html" name="navigation">
