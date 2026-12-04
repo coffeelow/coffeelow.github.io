@@ -11,6 +11,36 @@
         <title>Doctor Schizo</title>
         <script src="md5.min.js"></script>
         <style>
+            @keyframes infoBlink {
+                0%, 100% {
+                    background-color: #ffcc00;
+                    color: #000000;
+                    box-shadow: 0 0 12px rgba(255, 204, 0, 0.95);
+                    transform: scale(1);
+                }
+                50% {
+                    background-color: #ff3b30;
+                    color: #ffffff;
+                    box-shadow: 0 0 18px rgba(255, 59, 48, 0.95);
+                    transform: scale(1.03);
+                }
+            }
+            #toggleInfoBtn {
+                font-size: 1.05em;
+                font-weight: bold;
+                padding: 8px 14px;
+                border: 2px solid #000000;
+                border-radius: 6px;
+                cursor: pointer;
+                animation: infoBlink 1.1s infinite;
+            }
+            #toggleInfoBtn.acknowledged {
+                animation: none;
+                background-color: #222222;
+                color: #ffffff;
+                box-shadow: none;
+                transform: none;
+            }
             #infoBox {
                 display: none;
                 background-color: #000000;
@@ -125,6 +155,7 @@ CPU ==> Ein paar einfache Aufgaben machen es schwer, einen einzigen warmen Bunke
         <script>
             document.getElementById("toggleInfoBtn").addEventListener("click", function () {
                 const infoBox = document.getElementById("infoBox");
+                this.classList.add("acknowledged");
                 if (infoBox.style.display === "none" || infoBox.style.display === "") {
                     infoBox.style.display = "block";
                     this.innerText = "Info / Anleitung ausblenden";
