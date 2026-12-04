@@ -945,6 +945,53 @@ class ClassicChess extends Chess {
 		return "Klassiches Schach";
 	}
 	
+	
+	measureWhite(board, secondaryWeight = 1) {
+		const hits = new Array(64).fill(0);
+		let cnt = 0;
+
+		for (let i = 0; i < 8; ++i) {
+			for (let j = 0; j < 8; ++j) {
+				const piece = board[i + 8 * j];
+				if (!piece) continue;
+
+				const val = this.ps[piece.shape] ?? 0;
+				cnt += piece.color === "white" ? val : -val;
+
+				const ms = this.moveFilter(board, i, j, this.getMoves(board, i, j));
+				for (let k = 0; k < ms.length; ++k) {
+					const tx = ms[k][0];
+					const ty = ms[k][1];
+					if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8) {
+						hits[tx + 8 * ty] += 1;
+					}
+				}
+
+				// Bauern greifen/decken diagonal vorwärts, auch wenn dort kein Gegner steht
+				if (piece.shape === "pawn") {
+					const ny = j + (piece.color === "white" ? -1 : 1);
+					if (ny >= 0 && ny < 8) {
+						if (i > 0) hits[(i - 1) + 8 * ny] += 1;
+						if (i < 7) hits[(i + 1) + 8 * ny] += 1;
+					}
+				}
+			}
+		}
+
+		for (let idx = 0; idx < 64; ++idx) {
+			const piece = board[idx];
+			if (!piece || hits[idx] === 0) continue;
+
+			const val = this.ps[piece.shape] ?? 0;
+			const sign = piece.color === "white" ? 1 : -1;
+			cnt += secondaryWeight * sign * hits[idx] * val;
+		}
+
+		return cnt;
+	}
+	
+	
+/*
 	measureWhite(board) {
 		let cnt = 0;
 
@@ -958,6 +1005,7 @@ class ClassicChess extends Chess {
 		
 		return cnt;
 	}
+*/
 	
 	init() {
 		this.board = [];
