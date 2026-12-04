@@ -41,8 +41,30 @@
             "
         ></div>
         <input type="text" id="y" style="width: 90%" />
+<button type="button" id="exportBtn">export .txt</button>
 
         <script>
+        
+        
+document.getElementById("exportBtn").addEventListener("click", function () {
+    const text = document.getElementById("x").innerText;
+    const rawName = "Rainbow SIx In Vietnam " + new Date();
+    const safeName = rawName.replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "");
+    const fileName = (safeName || "export") + ".txt";
+
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    a.click();
+
+    URL.revokeObjectURL(url);
+});
+
+
+
             function createSfc32FromMd5(str) {
                 const h = md5(str);
                 let a = parseInt(h.slice(0, 8), 16) >>> 0;
@@ -331,37 +353,23 @@
                         case "ArrowRight":
                             console.log("Nach rechts!");
                             break;
+
 case "Enter": {
     const inputEl = document.getElementById("y");
     const outputEl = document.getElementById("x");
     const rawText = inputEl.value;
 
-    outputEl.innerHTML += upFirst(rawText) + ". <br/> ";
+    outputEl.innerHTML += "User ==>" + rawText + ". <br/> ";
 
     const rng = createSfc32FromMd5(outputEl.innerHTML);
-    outputEl.innerHTML += upFirst(sentence(rng)) + ". <br/> ";
+    outputEl.innerHTML += "CPU ==>" + sentence(rng) + ". <br/> ";
 
     inputEl.value = "";
 
     console.log("Enter gedrückt");
     break;
 }
-/*
-                        case "Enter": {
-                            const inputEl = document.getElementById("y");
-                            const rawText = inputEl.value;
-                            const rng = createSfc32FromMd5(rawText);
 
-                            document.getElementById("x").innerHTML +=
-                                upFirst(rawText) + ". <br/> ";
-                            document.getElementById("x").innerHTML +=
-                                upFirst(sentence(rng)) + ". <br/> ";
-                            inputEl.value = "";
-
-                            console.log("Enter gedrückt");
-                            break;
-                        }
-*/
                        default:
                             return;
                     }
