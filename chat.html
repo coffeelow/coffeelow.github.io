@@ -44,8 +44,37 @@
 
         <script src="fractalfrandom.js"></script>
         <script>
-            function choose(xs) {
-                return xs[Math.floor(xs.length * Math.random())];
+            function createSfc32FromMd5(str) {
+                const h = md5(str);
+                let a = parseInt(h.slice(0, 8), 16) >>> 0;
+                let b = parseInt(h.slice(8, 16), 16) >>> 0;
+                let c = parseInt(h.slice(16, 24), 16) >>> 0;
+                let d = parseInt(h.slice(24, 32), 16) >>> 0;
+
+                for (let i = 0; i < 12; i++) {
+                    next();
+                }
+
+                function next() {
+                    a >>>= 0;
+                    b >>>= 0;
+                    c >>>= 0;
+                    d >>>= 0;
+                    let t = (a + b) | 0;
+                    a = b ^ (b >>> 9);
+                    b = (c + (c << 3)) | 0;
+                    c = (c << 21) | (c >>> 11);
+                    d = (d + 1) | 0;
+                    t = (t + d) | 0;
+                    c = (c + t) | 0;
+                    return (t >>> 0) / 4294967296;
+                }
+
+                return next;
+            }
+
+            function choose(xs, rng) {
+                return xs[Math.floor(xs.length * rng())];
             }
 
             let verbs = [
@@ -119,45 +148,45 @@
                 "hard",
             ];
 
-            function subject(plural) {
+            function subject(plural, rng) {
                 if (plural) {
-                    return choose(adjectives) + " " + choose(nouns) + "s";
+                    return choose(adjectives, rng) + " " + choose(nouns, rng) + "s";
                 } else {
-                    return choose(adjectives) + " " + choose(nouns);
+                    return choose(adjectives, rng) + " " + choose(nouns, rng);
                 }
             }
 
-            function predicate(plural) {
+            function predicate(plural, rng) {
                 if (!plural) {
-                    return choose(adjectives) + "ly " + choose(verbs) + "s";
+                    return choose(adjectives, rng) + "ly " + choose(verbs, rng) + "s";
                 } else {
-                    return choose(adjectives) + "ly " + choose(verbs);
+                    return choose(adjectives, rng) + "ly " + choose(verbs, rng);
                 }
             }
 
-            function prefix(plural) {
-                let x = choose(["", "only"]) + " ";
+            function prefix(plural, rng) {
+                let x = choose(["", "only"], rng) + " ";
 
-                if (plural) x += choose(["several", "many", "few", "a few"]);
-                else x += choose(["a", "the"]) + " " + choose(["single", ""]);
+                if (plural) x += choose(["several", "many", "few", "a few"], rng);
+                else x += choose(["a", "the"], rng) + " " + choose(["single", ""], rng);
 
                 return x;
             }
 
-            function sentence() {
-                let plural0 = Math.random() < 0.5;
-                let plural1 = Math.random() < 0.5;
+            function sentence(rng) {
+                let plural0 = rng() < 0.5;
+                let plural1 = rng() < 0.5;
 
                 return (
-                    prefix(plural0) +
+                    prefix(plural0, rng) +
                     " " +
-                    subject(plural0) +
+                    subject(plural0, rng) +
                     " " +
-                    predicate(plural0) +
+                    predicate(plural0, rng) +
                     " " +
-                    prefix(plural1) +
+                    prefix(plural1, rng) +
                     " " +
-                    subject(plural1)
+                    subject(plural1, rng)
                 );
             }
 
@@ -180,18 +209,22 @@
                             // Torwart nach rechts bewegen
                             console.log("Nach rechts!");
                             break;
-                        case "Enter":
+                        case "Enter": {
+                            const inputEl = document.getElementById("y");
+                            const rawText = inputEl.value;
+                            const rng = createSfc32FromMd5(rawText);
+
                             document.getElementById("x").innerHTML +=
-                                upFirst(document.getElementById("y").value) +
-                                ". <br/> ";
+                                upFirst(rawText) + ". <br/> ";
                             document.getElementById("x").innerHTML +=
-                                upFirst(sentence()) + ". <br/> ";
-                            document.getElementById("y").value = "";
+                                upFirst(sentence(rng)) + ". <br/> ";
+                            inputEl.value = "";
 
                             void 0;
                             // Aktion / Schießen
                             console.log("Enter gedrückt");
                             break;
+                        }
                         default:
                             return; // Beendet die Funktion, wenn eine andere Taste gedrückt wurde
                     }
