@@ -1240,16 +1240,22 @@ class ClassicChess extends Chess {
 	}
 	
 	
+	
+	
 measureWhite(board, secondaryWeight = 0.05) {
-	const shapeMap = { pawn: 1, knight: 2, bishop: 3, rook: 4, queen: 5, king: 6 };
-	const GPUCtor = typeof GPU !== "undefined" ? GPU : (typeof window !== "undefined" ? window.GPU : null);
+	let key = (board.color || "white") + "|";
+	for (let idx = 0; idx < 64; ++idx) {
+		const p = board[idx];
+		key += p ? p.color[0] + p.shape[0] + "," : ".,";
+	}
+
+	if (!this._evalCache) this._evalCache = new Map();
+	if (this._evalCache.has(key)) return this._evalCache.get(key);
 
 	let material = 0;
 	let secondary = 0;
 	const whiteAttacks = new Array(64).fill(0);
 	const blackAttacks = new Array(64).fill(0);
-	const reachMask = new Array(64 * 64).fill(0);
-	const encoded = new Array(64).fill(0);
 
 	for (let i = 0; i < 8; ++i) {
 		for (let j = 0; j < 8; ++j) {
@@ -1260,136 +1266,54 @@ measureWhite(board, secondaryWeight = 0.05) {
 			const val = this.ps[piece.shape] ?? 0;
 			const isWhite = piece.color === "white";
 			const sign = isWhite ? 1 : -1;
-
-			encoded[idx] = sign * (shapeMap[piece.shape] || 0);
 			material += sign * val;
 
 			const attacks = isWhite ? whiteAttacks : blackAttacks;
 			const ms = this.moveFilter(board, i, j, this.getMoves(board, i, j));
-
 			secondary += sign * ms.length * 0.2;
 
 			for (let k = 0; k < ms.length; ++k) {
 				const tx = ms[k][0];
 				const ty = ms[k][1];
 				if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8) {
-					const tIdx = tx + 8 * ty;
-					attacks[tIdx] += 1;
-					reachMask[idx * 64 + tIdx] = 1;
+					attacks[tx + 8 * ty] += 1;
 				}
 			}
 
 			if (piece.shape === "pawn") {
 				const ny = j + (isWhite ? -1 : 1);
 				if (ny >= 0 && ny < 8) {
-					if (i > 0) {
-						const dIdx = (i - 1) + 8 * ny;
-						attacks[dIdx] += 1;
-						reachMask[idx * 64 + dIdx] = 1;
-					}
-					if (i < 7) {
-						const dIdx = (i + 1) + 8 * ny;
-						attacks[dIdx] += 1;
-						reachMask[idx * 64 + dIdx] = 1;
-					}
+					if (i > 0) attacks[(i - 1) + 8 * ny] += 1;
+					if (i < 7) attacks[(i + 1) + 8 * ny] += 1;
 				}
 			}
 		}
 	}
 
 	let overdefDiff = 0;
-	let usedGpu = false;
-
-	if (typeof GPUCtor === "function") {
-		try {
-			if (!this._gpu) this._gpu = new GPUCtor();
-			if (!this._overdefKernel) {
-				this._overdefKernel = this._gpu
-					.createKernel(function (encBoard, mask) {
-						const tx = this.thread.x;
-						const ty = this.thread.y;
-						const tIdx = tx + 8 * ty;
-						const tCode = encBoard[tIdx];
-
-						let wDef = 0;
-						let wAtk = 0;
-						let bDef = 0;
-						let bAtk = 0;
-
-						for (let sIdx = 0; sIdx < 64; sIdx = sIdx + 1) {
-							if (mask[sIdx * 64 + tIdx] == 1) {
-								const sCode = encBoard[sIdx];
-								if (sCode > 0) {
-									if (tCode < 0) wAtk = wAtk + 1;
-									else wDef = wDef + 1;
-								} else if (sCode < 0) {
-									if (tCode > 0) bAtk = bAtk + 1;
-									else bDef = bDef + 1;
-								}
-							}
-						}
-
-						const whiteOver = wDef > wAtk ? 1 : 0;
-						const blackOver = bDef > bAtk ? 1 : 0;
-						return whiteOver - blackOver;
-					})
-					.setOutput([8, 8]);
-			}
-
-			const grid = this._overdefKernel(encoded, reachMask);
-			for (let y = 0; y < 8; ++y) {
-				for (let x = 0; x < 8; ++x) {
-					overdefDiff += grid[y][x];
-				}
-			}
-			usedGpu = true;
-		} catch (e) {
-			usedGpu = false;
-		}
-	}
-
-	if (!usedGpu) {
-		for (let tIdx = 0; tIdx < 64; ++tIdx) {
-			const tCode = encoded[tIdx];
-			let wDef = 0, wAtk = 0, bDef = 0, bAtk = 0;
-			for (let sIdx = 0; sIdx < 64; ++sIdx) {
-				if (reachMask[sIdx * 64 + tIdx] === 1) {
-					const sCode = encoded[sIdx];
-					if (sCode > 0) {
-						if (tCode < 0) wAtk += 1;
-						else wDef += 1;
-					} else if (sCode < 0) {
-						if (tCode > 0) bAtk += 1;
-						else bDef += 1;
-					}
-				}
-			}
-			overdefDiff += (wDef > wAtk ? 1 : 0) - (bDef > bAtk ? 1 : 0);
-		}
-	}
-
 	for (let idx = 0; idx < 64; ++idx) {
 		const piece = board[idx];
-		if (!piece) continue;
-
-		const val = this.ps[piece.shape] ?? 0;
-		const isWhite = piece.color === "white";
-		const sign = isWhite ? 1 : -1;
-		const ownDef = isWhite ? whiteAttacks[idx] : blackAttacks[idx];
-		const enemyAtk = isWhite ? blackAttacks[idx] : whiteAttacks[idx];
-
-		if (enemyAtk > 0) {
-			secondary -= sign * Math.min(enemyAtk, 3) * (val * 0.15);
-		}
-		if (ownDef > 0) {
-			secondary += sign * Math.min(ownDef, 3) * (val * 0.05);
+		const wDef = whiteAttacks[idx];
+		const bDef = blackAttacks[idx];
+		if (!piece) {
+			if (wDef > bDef) overdefDiff += 1;
+			else if (bDef > wDef) overdefDiff -= 1;
+		} else if (piece.color === "white") {
+			if (wDef > bDef) overdefDiff += 1;
+		} else {
+			if (bDef > wDef) overdefDiff -= 1;
 		}
 	}
 
 	secondary += overdefDiff * 5.0;
+	const res = material + secondaryWeight * secondary;
 
-	return material + secondaryWeight * secondary;
+	if (this._evalCache.size > 50000) this._evalCache.clear();
+	this._evalCache.set(key, res);
+	return res;
 }
+
+
 
 
 
