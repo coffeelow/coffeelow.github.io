@@ -331,6 +331,22 @@
                         case "ArrowRight":
                             console.log("Nach rechts!");
                             break;
+case "Enter": {
+    const inputEl = document.getElementById("y");
+    const outputEl = document.getElementById("x");
+    const rawText = inputEl.value;
+
+    outputEl.innerHTML += upFirst(rawText) + ". <br/> ";
+
+    const rng = createSfc32FromMd5(outputEl.innerHTML);
+    outputEl.innerHTML += upFirst(sentence(rng)) + ". <br/> ";
+
+    inputEl.value = "";
+
+    console.log("Enter gedrückt");
+    break;
+}
+/*
                         case "Enter": {
                             const inputEl = document.getElementById("y");
                             const rawText = inputEl.value;
@@ -345,7 +361,8 @@
                             console.log("Enter gedrückt");
                             break;
                         }
-                        default:
+*/
+                       default:
                             return;
                     }
 
