@@ -312,7 +312,7 @@ class Chess {
 			 "  (<input type='checkbox' id='" + this.cvID + "3'> Coop)  "
 			 + "</legend>");
 		document.write("<canvas width=300 height=300 id='" + this.cvID + "'></canvas>");
-		document.write("<br><table><tr><td><select id='" + this.cvID + "1'><option value=0>0</option><option value=1>1</option><option value=2>2</option><option value=3>3</option><option value=4>4</option><option value=5>5</option></select>");
+		document.write("<br><table><tr><td><select id='" + this.cvID + "1'><option value=0>0</option><option value=1>1</option><option value=2>2</option><option value=3 selected>3</option><option value=4>4</option><option value=5>5</option></select>");
 		document.write("<button id='" + this.cvID + "2'>Vorschlag</button>");
 		document.write("</td><td id='" + this.cvID + "0'></td></tr></table>");
 		
