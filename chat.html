@@ -465,6 +465,11 @@ CPU ==> Ein paar einfache Aufgaben machen es schwer, einen einzigen warmen Bunke
                 );
             }
 
+
+function cleanText(str) {
+    return str.replace(/\s+/g, " ").trim();
+}
+
             document
                 .getElementById("y")
                 .addEventListener("keydown", function (event) {
@@ -476,21 +481,21 @@ CPU ==> Ein paar einfache Aufgaben machen es schwer, einen einzigen warmen Bunke
                             console.log("Nach rechts!");
                             break;
 
-                        case "Enter": {
-                            const inputEl = document.getElementById("y");
-                            const outputEl = document.getElementById("x");
-                            const rawText = inputEl.value;
+case "Enter": {
+    const inputEl = document.getElementById("y");
+    const outputEl = document.getElementById("x");
+    const userText = cleanText(inputEl.value);
+    const cpuText = cleanText(sentence(createSfc32FromMd5(outputEl.innerHTML)));
 
-                            outputEl.innerHTML += "User ==>" + rawText + ". <br/> ";
+    outputEl.innerHTML += "User ==>" + userText + ".<br/>";
+    outputEl.innerHTML += "CPU ==>" + cpuText + ".<br/>";
 
-                            const rng = createSfc32FromMd5(outputEl.innerHTML);
-                            outputEl.innerHTML += "CPU ==>" + sentence(rng) + ". <br/> ";
+    inputEl.value = "";
 
-                            inputEl.value = "";
+    console.log("Enter gedrückt");
+    break;
+}
 
-                            console.log("Enter gedrückt");
-                            break;
-                        }
 
                         default:
                             return;
