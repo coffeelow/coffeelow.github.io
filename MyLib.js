@@ -824,118 +824,170 @@ class Chess {
 		return b2;
 	}
 	
-	async _propose(board,i0,j0,mv0,mv1,n,zs) {
-		let xy = window.setInterval((() => {
-			for(let k = 0;k < this.workers.length;++k) {
-				let w = this.workers[k];
-				if(w.done) {
+	
+	
+	
+async _propose(board, i0, j0, mv0, mv1, n, zs) {
+		const moveKey = [i0, j0, mv0, mv1].join(",");
+		const pushResult = (score, err) => {
+			if (err) console.error("Worker-Job fehlgeschlagen (" + moveKey + "):", err);
+			const xs = {};
+			xs[moveKey] = 1;
+			zs.push([typeof score === "number" && Number.isFinite(score) ? score : 0, xs]);
+		};
+
+		const xy = window.setInterval(() => {
+			for (let k = 0; k < this.workers.length; ++k) {
+				const w = this.workers[k];
+				if (w && w.done) {
 					window.clearInterval(xy);
 					w.done = false;
-					w.onmessage = ((m) => {
-						let xs = {};
-						xs[[i0,j0,mv0,mv1] + ""] = 1;
-						zs.push([m.data[1],xs]);
+
+					w.onmessage = (m) => {
+						const data = m && m.data;
+						if (Array.isArray(data) && data.length >= 3 && data[2]) {
+							pushResult(data[1], data[2]);
+						} else {
+							pushResult(Array.isArray(data) ? data[1] : 0, null);
+						}
 						w.done = true;
-					}).bind(this);
-					w.postMessage({
-						type : this.constructor.name,
-						thisBoard : this.cloneBoard(this.board),
-						n : n,
-						_team : this.team(),
-						board : this.cloneBoard(board),
-					});
+					};
+
+					w.onerror = (err) => {
+						console.error("Worker onerror:", {
+							message: err && err.message,
+							filename: err && err.filename,
+							lineno: err && err.lineno,
+							colno: err && err.colno
+						});
+						pushResult(0, (err && err.message) || "Worker-Fehler");
+						w.done = true;
+					};
+
+					try {
+						w.postMessage({
+							type: this.constructor.name,
+							thisBoard: this.cloneBoard(this.board),
+							n: n,
+							_team: this.team(),
+							board: this.cloneBoard(board)
+						});
+					} catch (postErr) {
+						pushResult(0, postErr);
+						w.done = true;
+					}
 					break;
 				}
 			}
-		}).bind(this),10);
+		}, 10);
 	}
-	
+
 	propose(n) {
+		if (this.thinking) return;
 		this.thinking = true;
-		
+
+		const workerUrl = "ChessWorker.js";
 		this.workers = [];
-		for(let i = 0;i < 5;++i) this.workers.push(new Worker("ChessWorker.js"));
-		this.workers.forEach(w => {
+		for (let i = 0; i < 5; ++i) {
+			const w = new Worker(workerUrl);
 			w.done = true;
-		});
-		this.w = 0;
-
-		let board = this.board;
-		
-		let num = 0;
-		let zs = [];
-
-		for(let i = 0;i < 8;++i)
-		for(let j = 0;j < 8;++j)
-		if(board[i + 8 * j] && (board[i + 8 * j].color == board.color || this.team())) {
-			let ms = this.endFilter(board,1,i,j,this.moveFilter(board,i,j,this.getMoves(board,i,j)));
-			ms.forEach((mv => {
-				num += 1;
-				let b = this.doMove(board,i,j,mv);
-				this._propose(b,i,j,mv[0],mv[1],n,zs)
-			}).bind(this));
+			w.onerror = (err) => {
+				console.error("Worker Initialisierungsfehler (" + workerUrl + "):", {
+					message: err && err.message,
+					filename: err && err.filename,
+					lineno: err && err.lineno,
+					colno: err && err.colno
+				});
+			};
+			this.workers.push(w);
 		}
+
+		const board = this.board;
+		let num = 0;
+		const zs = [];
+
+		for (let i = 0; i < 8; ++i) {
+			for (let j = 0; j < 8; ++j) {
+				const piece = board[i + 8 * j];
+				if (piece && (piece.color === board.color || this.team())) {
+					let ms = this.moveFilter(board, i, j, this.getMoves(board, i, j));
+					if (typeof this.endFilter === "function") {
+						ms = this.endFilter(board, 1, i, j, ms);
+					}
+					ms.forEach((mv) => {
+						num += 1;
+						const b = this.doMove(board, i, j, mv);
+						this._propose(b, i, j, mv[0], mv[1], n, zs);
+					});
+				}
+			}
+		}
+
+		if (num === 0) {
+			this.progress = null;
+			this.thinking = false;
+			this.render();
+			return;
+		}
+
 		this.progress = 1;
-		this.render();		
+		this.render();
 
-		let iv = window.setInterval((() => {
-			if(zs.length == num) {
-				this.progress = 100.0 * zs.length / (num + 1);
+		const iv = window.setInterval(() => {
+			if (zs.length >= num) {
+				this.progress = 100;
 				this.render();
-
 				window.clearInterval(iv);
-				
-				let m0 = null;
-				let xs = {};
 
-				zs.forEach(((m) => {
-					if(m0 == null) {
+				let m0 = null;
+				const xs = {};
+
+				zs.forEach((m) => {
+					if (m0 === null) {
+						m0 = m[0];
+					} else if (this.team()) {
+						if (m[0] > m0) m0 = m[0];
+					} else if (board.color === "white" && m[0] > m0) {
+						m0 = m[0];
+					} else if (board.color === "black" && m[0] < m0) {
 						m0 = m[0];
 					}
-					if(this.team()) {
-						if(m[0] > m0) {
-							m0 = m[0];
-						}
-					} else {
-						if(board.color == "white" && m[0] > m0) {
-							m0 = m[0];
-						} else if(board.color == "black" && m[0] < m0) {
-							m0 = m[0];
-						}
-					}
-				}).bind(this));
-				zs.forEach(((m) => {
-					if(m[0] == m0) {
-						Object.keys(m[1]).forEach(y => {
+				});
+
+				zs.forEach((m) => {
+					if (m[0] === m0) {
+						Object.keys(m[1]).forEach((y) => {
 							xs[y] = 1;
 						});
 					}
-				}).bind(this));
-				
-
-				this.pp = [m0,xs];
-				this.pp2 = {};
-				Object.keys(this.pp[1]).forEach(p => {
-					this.pp2[p.split(",").slice(0,2).join(",")] = 1;
 				});
 
-				console.log(this.pp);
+				this.pp = [m0, xs];
+				this.pp2 = {};
+				Object.keys(this.pp[1]).forEach((p) => {
+					this.pp2[p.split(",").slice(0, 2).join(",")] = 1;
+				});
 
-				console.log(this.board);
+				this.workers.forEach((w) => w.terminate && w.terminate());
+				this.workers = [];
 
 				this.render();
-				if(this.measureWhite)
-					if(document.getElementById(this.cvID + "0"))
-						document.getElementById(this.cvID + "0").innerHTML = "turn(" + this.board.color + ")  <br> points(" + this.measureWhite(this.board) + ")";
+				if (this.measureWhite && document.getElementById(this.cvID + "0")) {
+					document.getElementById(this.cvID + "0").innerHTML =
+						"turn(" + this.board.color + ")  <br> points(" + this.measureWhite(this.board) + ")";
+				}
 				this.progress = null;
 				this.render();
 				this.thinking = false;
 			} else {
-				this.progress = 100.0 * zs.length / (num + 1);
+				this.progress = (100.0 * zs.length) / num;
 				this.render();
 			}
-		}).bind(this),10);
-	}
+		}, 10);
+	}	
+	
+	
+	
 }
 
 
