@@ -522,7 +522,7 @@ class Chess {
 			const board = this.board;
 			const turnColor = board.color || "white";
 			const isCoop = this.team();
-			const hasEndFilter = typeof this.endFilter === "function";
+			const hasMoveFilter = typeof this.moveFilter === "function";
 			const shapeMap = { pawn: 1, knight: 2, bishop: 3, rook: 4, queen: 5, king: 6 };
 			const weightsByCode = [
 				0,
@@ -552,10 +552,9 @@ class Chess {
 					for (let j = 0; j < 8; ++j) {
 						const pc = b[i + 8 * j];
 						if (pc && (pc.color === col || isCoop)) {
-							let ms = this.moveFilter(b, i, j, this.getMoves(b, i, j));
-							if (hasEndFilter) {
-								ms = this.endFilter(b, 1, i, j, ms);
-							}
+							let ms = hasMoveFilter
+								? this.moveFilter(b, i, j, this.getMoves(b, i, j))
+								: this.getMoves(b, i, j);
 							for (let k = 0; k < ms.length; ++k) {
 								const tx = ms[k][0];
 								const ty = ms[k][1];
@@ -577,13 +576,12 @@ class Chess {
 			};
 
 			const GPUCtor = typeof GPU !== "undefined" ? GPU : (typeof window !== "undefined" ? window.GPU : null);
-			let measureResult = null;
 			let measureKernel = null;
 
 			if (typeof GPUCtor === "function" && !this._measure4096Disabled) {
 				try {
 					if (!this._gpu) this._gpu = new GPUCtor();
-					let measure = this._gpu
+					measureKernel = this._gpu
 						.createKernel(function (board64) {
 							const idx = this.thread.x;
 							const fromIdx = Math.floor(idx / 64);
@@ -637,39 +635,58 @@ class Chess {
 						})
 						.setOutput([4096]);
 
-					measureKernel = measure;
-					measureResult = measure(encodeBoard(board));
+					measureKernel(encodeBoard(board));
 				} catch (e) {
 					this._measure4096Disabled = true;
-					measureResult = null;
 				}
 			}
 
-			const scoreMoveHeuristic = (b, mvObj, playerColor) => {
-				const fromIdx = mvObj.fx + (mvObj.fy << 3);
-				const toIdx = mvObj.tx + (mvObj.ty << 3);
-				const fPiece = b[fromIdx];
-				const tPiece = b[toIdx];
-				if (!fPiece) return -1e9;
+			// Wertung pro Brett aus Sicht von `playerColor`:
+			// Material gewichtet + Anzahl Felder mit Verteidigungen > Angriffe
+			const evaluateBoardForPlayer = (b, playerColor) => {
+				const defenses = new Int32Array(64);
+				const attacks = new Int32Array(64);
+				let materialSum = 0;
 
-				const perspectiveSign = isCoop ? 1 : (fPiece.color === playerColor ? 1 : -1);
-				const fW = weightsByCode[shapeMap[fPiece.shape] || 0] || 0;
-				const tW = tPiece ? (weightsByCode[shapeMap[tPiece.shape] || 0] || 0) : 0;
+				for (let a = 0; a < 8; ++a) {
+					for (let bRow = 0; bRow < 8; ++bRow) {
+						const pc = b[a + 8 * bRow];
+						if (!pc || !pc.shape) continue;
 
-				if (b === board && measureResult && typeof measureResult[fromIdx * 64 + toIdx] !== "undefined") {
-					const mVal = Number(measureResult[fromIdx * 64 + toIdx]);
-					if (Number.isFinite(mVal) && mVal > -1e8) {
-						return mVal * perspectiveSign;
+						const w = weightsByCode[shapeMap[pc.shape] || 0] || 0;
+						if (isCoop) {
+							materialSum += w;
+						} else {
+							materialSum += (pc.color === playerColor ? w : -w);
+						}
+
+						const rawMoves = this.getMoves(b, a, bRow);
+						const filteredMoves = hasMoveFilter ? this.moveFilter(b, a, bRow, rawMoves) : rawMoves;
+						const isFriendly = isCoop || pc.color === playerColor;
+
+						for (let k = 0; k < filteredMoves.length; ++k) {
+							const tx = filteredMoves[k][0];
+							const ty = filteredMoves[k][1];
+							if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8) {
+								const targetIdx = tx + 8 * ty;
+								if (isFriendly) {
+									defenses[targetIdx] += 1;
+								} else {
+									attacks[targetIdx] += 1;
+								}
+							}
+						}
 					}
 				}
 
-				const captureScore = tPiece ? tW * 10 : 0;
-				const centerFrom = Math.abs(mvObj.fx - 3.5) + Math.abs(mvObj.fy - 3.5);
-				const centerTo = Math.abs(mvObj.tx - 3.5) + Math.abs(mvObj.ty - 3.5);
-				const centerScore = (centerFrom - centerTo) * 0.5;
-				const advanceScore = fPiece.color === "white" ? (mvObj.fy - mvObj.ty) * 0.25 : (mvObj.ty - mvObj.fy) * 0.25;
+				let defendedFieldsCount = 0;
+				for (let idx = 0; idx < 64; ++idx) {
+					if (defenses[idx] > attacks[idx]) {
+						defendedFieldsCount += 1;
+					}
+				}
 
-				return (captureScore + centerScore + advanceScore - fW * 0.01) * perspectiveSign;
+				return materialSum * 0.01 + defendedFieldsCount;
 			};
 
 			const rootMoves = collectLegalMoves(board);
@@ -681,28 +698,33 @@ class Chess {
 				return;
 			}
 
-			const maxOf = (a, b) => (a === null ? b : (b > a ? b : a));
-
-			// Iterative Tiefensuche bis Tiefe `depth` mit Maximalwert fuer die Spielerfarbe pro Return-Eintrag
+			// Iterative Suche bis Tiefe `depth`:
+			// Eigene Zuege maximieren fuer `turnColor`, Gegnerzuege minimieren fuer `turnColor` (im Coop-Modus maximieren)
 			const evaluateRootMoveIterative = (startBoard, rootMv, maxDepth) => {
-				const rootVal = scoreMoveHeuristic(startBoard, rootMv, turnColor);
 				const afterRootBoard = this.doMove(startBoard, rootMv.fx, rootMv.fy, rootMv.mv);
+				const baseScore = evaluateBoardForPlayer(afterRootBoard, turnColor);
 
 				if (maxDepth <= 1) {
-					return rootVal;
+					return baseScore;
 				}
 
-				let bestForPlayer = rootVal;
+				const isMaximizingBoard = (b) => isCoop || ((b.color || "white") === turnColor);
+
+				const combineValues = (b, acc, val) => {
+					if (acc === null) return val;
+					return isMaximizingBoard(b) ? (val > acc ? val : acc) : (val < acc ? val : acc);
+				};
 
 				const stack = [{
 					b: afterRootBoard,
 					curDepth: 2,
 					moves: null,
 					mIdx: 0,
-					maxInSubtree: null,
-					parent: null,
-					isTopBranch: true
+					agg: null,
+					parent: null
 				}];
+
+				let rootAgg = null;
 
 				while (stack.length > 0) {
 					const frame = stack[stack.length - 1];
@@ -711,22 +733,13 @@ class Chess {
 						frame.moves = fMoves;
 					}
 
-					let localBest = null;
-					for (let i = 0; i < fMoves.length; ++i) {
-						const sc = scoreMoveHeuristic(frame.b, fMoves[i], turnColor);
-						localBest = maxOf(localBest, sc);
-					}
-					if (localBest !== null) {
-						frame.maxInSubtree = maxOf(frame.maxInSubtree, localBest);
-					}
-
 					if (frame.curDepth >= maxDepth || fMoves.length === 0) {
-						const branchMax = maxOf(frame.maxInSubtree, localBest !== null ? localBest : 0);
+						const leafScore = evaluateBoardForPlayer(frame.b, turnColor);
 						stack.pop();
-						if (frame.isTopBranch) {
-							bestForPlayer = maxOf(bestForPlayer, branchMax);
-						} else if (frame.parent) {
-							frame.parent.maxInSubtree = maxOf(frame.parent.maxInSubtree, branchMax);
+						if (frame.parent) {
+							frame.parent.agg = combineValues(frame.parent.b, frame.parent.agg, leafScore);
+						} else {
+							rootAgg = combineValues(afterRootBoard, rootAgg, leafScore);
 						}
 						continue;
 					}
@@ -740,22 +753,21 @@ class Chess {
 							curDepth: frame.curDepth + 1,
 							moves: null,
 							mIdx: 0,
-							maxInSubtree: frame.maxInSubtree,
-							parent: frame,
-							isTopBranch: false
+							agg: null,
+							parent: frame
 						});
 					} else {
-						const branchMax = frame.maxInSubtree !== null ? frame.maxInSubtree : 0;
+						const nodeScore = frame.agg !== null ? frame.agg : evaluateBoardForPlayer(frame.b, turnColor);
 						stack.pop();
-						if (frame.isTopBranch) {
-							bestForPlayer = maxOf(bestForPlayer, branchMax);
-						} else if (frame.parent) {
-							frame.parent.maxInSubtree = maxOf(frame.parent.maxInSubtree, branchMax);
+						if (frame.parent) {
+							frame.parent.agg = combineValues(frame.parent.b, frame.parent.agg, nodeScore);
+						} else {
+							rootAgg = combineValues(afterRootBoard, rootAgg, nodeScore);
 						}
 					}
 				}
 
-				return bestForPlayer;
+				return rootAgg !== null ? rootAgg : baseScore;
 			};
 
 			const zs = [];
