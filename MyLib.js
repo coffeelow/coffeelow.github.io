@@ -591,6 +591,7 @@ class Chess {
 			const turnColor = board.color || "white";
 			const isCoop = this.team();
 			const hasMoveFilter = typeof this.moveFilter === "function";
+			const hasEndFilter = typeof this.endFilter === "function";
 			const shapeMap = { pawn: 1, knight: 2, bishop: 3, rook: 4, queen: 5, king: 6 };
 
 			const encodeBoard = (b) => {
@@ -614,6 +615,9 @@ class Chess {
 							let ms = hasMoveFilter
 								? this.moveFilter(b, i, j, this.getMoves(b, i, j))
 								: this.getMoves(b, i, j);
+							if (hasEndFilter) {
+								ms = this.endFilter(b, 1, i, j, ms);
+							}
 							for (let k = 0; k < ms.length; ++k) {
 								const tx = ms[k][0];
 								const ty = ms[k][1];
@@ -711,23 +715,18 @@ class Chess {
 
 			const evaluateRootMoveIterative = (startBoard, rootMv, maxDepth) => {
 				const afterRootBoard = this.doMove(startBoard, rootMv.fx, rootMv.fy, rootMv.mv);
-				const afterRootPlayer = afterRootBoard.color || "white";
-				const rawBase = this.evaluateBoardForPlayer(afterRootBoard, afterRootPlayer);
-				const baseScore = afterRootPlayer === turnColor ? rawBase : -rawBase;
+				const baseScore = this.evaluateBoardForPlayer(afterRootBoard, turnColor);
 
 				if (maxDepth <= 1) {
 					return baseScore;
 				}
 
-				const alignWithTurnColor = (boardObj, rawScore) => {
-					if (rawScore === null) return null;
+				const combineForNode = (boardObj, acc, val) => {
+					if (val === null || val === undefined) return acc;
+					if (acc === null || acc === undefined) return val;
 					const side = boardObj.color || "white";
-					return side === turnColor ? rawScore : -rawScore;
-				};
-
-				const takeBest = (acc, val) => {
-					if (acc === null) return val;
-					return val > acc ? val : acc;
+					const isMyTurn = isCoop || (side === turnColor);
+					return isMyTurn ? (val > acc ? val : acc) : (val < acc ? val : acc);
 				};
 
 				const stack = [{
@@ -735,15 +734,14 @@ class Chess {
 					curDepth: 2,
 					moves: null,
 					mIdx: 0,
-					bestLeaf: null,
+					aggScore: null,
 					parent: null
 				}];
 
-				let rootBest = null;
+				let rootAgg = null;
 
 				while (stack.length > 0) {
 					const frame = stack[stack.length - 1];
-					const activeColor = frame.b.color || "white";
 					const fMoves = frame.moves !== null
 						? frame.moves
 						: collectLegalMoves(frame.b);
@@ -752,16 +750,13 @@ class Chess {
 						frame.moves = fMoves;
 					}
 
-					// Blatt: aus Sicht des am Zug befindlichen Spielers (Weiß oder Schwarz)
 					if (frame.curDepth >= maxDepth || fMoves.length === 0) {
-						const leafForActive = this.evaluateBoardForPlayer(frame.b, activeColor);
-						const alignedLeaf = alignWithTurnColor(frame.b, leafForActive);
-
+						const leafScore = this.evaluateBoardForPlayer(frame.b, turnColor);
 						stack.pop();
 						if (frame.parent) {
-							frame.parent.bestLeaf = takeBest(frame.parent.bestLeaf, alignedLeaf);
+							frame.parent.aggScore = combineForNode(frame.parent.b, frame.parent.aggScore, leafScore);
 						} else {
-							rootBest = takeBest(rootBest, alignedLeaf);
+							rootAgg = combineForNode(afterRootBoard, rootAgg, leafScore);
 						}
 						continue;
 					}
@@ -775,25 +770,23 @@ class Chess {
 							curDepth: frame.curDepth + 1,
 							moves: null,
 							mIdx: 0,
-							bestLeaf: null,
+							aggScore: null,
 							parent: frame
 						});
 					} else {
-						const fallbackActive = this.evaluateBoardForPlayer(frame.b, activeColor);
-						const propagated = frame.bestLeaf !== null
-							? frame.bestLeaf
-							: alignWithTurnColor(frame.b, fallbackActive);
-
+						const propagated = frame.aggScore !== null
+							? frame.aggScore
+							: this.evaluateBoardForPlayer(frame.b, turnColor);
 						stack.pop();
 						if (frame.parent) {
-							frame.parent.bestLeaf = takeBest(frame.parent.bestLeaf, propagated);
+							frame.parent.aggScore = combineForNode(frame.parent.b, frame.parent.aggScore, propagated);
 						} else {
-							rootBest = takeBest(rootBest, propagated);
+							rootAgg = combineForNode(afterRootBoard, rootAgg, propagated);
 						}
 					}
 				}
 
-				return rootBest !== null ? rootBest : baseScore;
+				return rootAgg !== null ? rootAgg : baseScore;
 			};
 
 			const zs = [];
@@ -1044,4 +1037,3 @@ class ClassicChess extends Chess {
 		return brd;
 	}
 }
-
