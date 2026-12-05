@@ -640,54 +640,68 @@ class Chess {
 					this._measure4096Disabled = true;
 				}
 			}
+			
+			
+			
 
-			// Wertung pro Brett aus Sicht von `playerColor`:
-			// Material gewichtet + Anzahl Felder mit Verteidigungen > Angriffe
-			const evaluateBoardForPlayer = (b, playerColor) => {
-				const defenses = new Int32Array(64);
-				const attacks = new Int32Array(64);
-				let materialSum = 0;
+const evaluateBoardForPlayer = (b, playerColor) => {
+	let materialSum = 0;
+	let defenseCount = 0;
+	let attackWeightedSum = 0;
 
-				for (let a = 0; a < 8; ++a) {
-					for (let bRow = 0; bRow < 8; ++bRow) {
-						const pc = b[a + 8 * bRow];
-						if (!pc || !pc.shape) continue;
+	for (let idx = 0; idx < 64; ++idx) {
+		const pc = b[idx];
+		if (!pc || !pc.shape) continue;
 
-						const w = weightsByCode[shapeMap[pc.shape] || 0] || 0;
-						if (isCoop) {
-							materialSum += w;
-						} else {
-							materialSum += (pc.color === playerColor ? w : -w);
-						}
+		const w = weightsByCode[shapeMap[pc.shape] || 0] || 0;
+		if (isCoop) {
+			materialSum += w;
+		} else {
+			materialSum += (pc.color === playerColor ? w : -w);
+		}
 
-						const rawMoves = this.getMoves(b, a, bRow);
-						const filteredMoves = hasMoveFilter ? this.moveFilter(b, a, bRow, rawMoves) : rawMoves;
-						const isFriendly = isCoop || pc.color === playerColor;
+		const x = idx % 8;
+		const y = Math.floor(idx / 8);
+		const rawMoves = this.getMoves(b, x, y);
+		const filteredMoves = hasMoveFilter ? this.moveFilter(b, x, y, rawMoves) : rawMoves;
 
-						for (let k = 0; k < filteredMoves.length; ++k) {
-							const tx = filteredMoves[k][0];
-							const ty = filteredMoves[k][1];
-							if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8) {
-								const targetIdx = tx + 8 * ty;
-								if (isFriendly) {
-									defenses[targetIdx] += 1;
-								} else {
-									attacks[targetIdx] += 1;
-								}
-							}
-						}
-					}
+		for (let k = 0; k < filteredMoves.length; ++k) {
+			const tx = filteredMoves[k][0];
+			const ty = filteredMoves[k][1];
+			if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8) continue;
+
+			const target = b[tx + 8 * ty];
+			if (!target || !target.shape) continue;
+
+			const targetVal = weightsByCode[shapeMap[target.shape] || 0] || 0;
+
+			if (isCoop) {
+				defenseCount += 1;
+				attackWeightedSum += targetVal;
+			} else if (pc.color === playerColor) {
+				if (target.color === playerColor) {
+					defenseCount += 1;
+				} else {
+					attackWeightedSum += targetVal;
 				}
-
-				let defendedFieldsCount = 0;
-				for (let idx = 0; idx < 64; ++idx) {
-					if (defenses[idx] > attacks[idx]) {
-						defendedFieldsCount += 1;
-					}
+			} else {
+				if (target.color === playerColor) {
+					attackWeightedSum += targetVal;
+				} else {
+					defenseCount += 1;
 				}
+			}
+		}
+	}
 
-				return materialSum * 0.01 + defendedFieldsCount;
-			};
+	return materialSum + 0.0001 * defenseCount + 0.0001 * attackWeightedSum;
+};
+
+
+
+
+
+
 
 			const rootMoves = collectLegalMoves(board);
 			if (rootMoves.length === 0) {
@@ -698,8 +712,6 @@ class Chess {
 				return;
 			}
 
-			// Iterative Suche bis Tiefe `depth`:
-			// Eigene Zuege maximieren fuer `turnColor`, Gegnerzuege minimieren fuer `turnColor` (im Coop-Modus maximieren)
 			const evaluateRootMoveIterative = (startBoard, rootMv, maxDepth) => {
 				const afterRootBoard = this.doMove(startBoard, rootMv.fx, rootMv.fy, rootMv.mv);
 				const baseScore = evaluateBoardForPlayer(afterRootBoard, turnColor);
