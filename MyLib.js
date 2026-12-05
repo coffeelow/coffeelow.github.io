@@ -225,7 +225,6 @@ class Chess {
 			ctx.stroke();
 		}
 
-		// Top-3-Vorschläge: 1. Platz = grün, 2. Platz = blau, 3. Platz = rot
 		if (this.ppTop3 && this.ppTop3.length > 0) {
 			const topColors = ["green", "blue", "red"];
 			const topWidths = [5, 4, 3];
@@ -243,7 +242,6 @@ class Chess {
 					ctx.strokeStyle = col;
 					ctx.lineWidth = lw;
 
-					// Startfeld dezent gestrichelt markieren
 					ctx.setLineDash([4, 3]);
 					ctx.strokeRect(
 						fx * cellW + inset,
@@ -252,7 +250,6 @@ class Chess {
 						cellH - inset * 2
 					);
 
-					// Zielfeld kräftig umrahmen
 					ctx.setLineDash([]);
 					ctx.strokeRect(
 						tx * cellW + inset,
@@ -261,7 +258,6 @@ class Chess {
 						cellH - inset * 2
 					);
 
-					// Verbindungslinie vom Start zum Ziel
 					const x1 = (fx + 0.5) * cellW;
 					const y1 = (fy + 0.5) * cellH;
 					const x2 = (tx + 0.5) * cellW;
@@ -273,7 +269,6 @@ class Chess {
 					ctx.lineTo(x2, y2);
 					ctx.stroke();
 
-					// Pfeilspitze am Ziel
 					const angle = Math.atan2(y2 - y1, x2 - x1);
 					const headLen = Math.min(cellW, cellH) * 0.22;
 					ctx.beginPath();
@@ -512,272 +507,315 @@ class Chess {
 	propose(n) {
 		if (this.thinking) return;
 		this.thinking = true;
-		this.progress = 0;
+		this.progress = 15;
 		this.ppTop3 = null;
 		this.render();
 
-		const depth = Math.max(0, parseInt(n, 10) || 0);
-		const board = this.board;
-		const turnColor = board.color || "white";
-		const shapeMap = { pawn: 1, knight: 2, bishop: 3, rook: 4, queen: 5, king: 6 };
-
-		const getBoardWeights = () => [
-			this.ps["pawn"] ?? 1,
-			this.ps["knight"] ?? 10,
-			this.ps["bishop"] ?? 10,
-			this.ps["rook"] ?? 100,
-			this.ps["queen"] ?? 1000,
-			this.ps["king"] ?? 10000
-		];
-
-		const encodeBoard = (b) => {
-			const enc = new Array(64).fill(0);
-			for (let idx = 0; idx < 64; ++idx) {
-				const p = b[idx];
-				if (p && p.shape) {
-					enc[idx] = (p.color === "white" ? 1 : -1) * (shapeMap[p.shape] || 0);
-				}
-			}
-			return enc;
-		};
-
-		const buildReachMask = (b) => {
-			const mask = new Array(64 * 64).fill(0);
-			for (let i = 0; i < 8; ++i) {
-				for (let j = 0; j < 8; ++j) {
-					const piece = b[i + 8 * j];
-					if (!piece) continue;
-					const sIdx = i + 8 * j;
-					const ms = this.moveFilter(b, i, j, this.getMoves(b, i, j));
-					for (let k = 0; k < ms.length; ++k) {
-						const tx = ms[k][0];
-						const ty = ms[k][1];
-						if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8) {
-							mask[sIdx * 64 + (tx + 8 * ty)] = 1;
-						}
-					}
-				}
-			}
-			return mask;
-		};
-
-		const GPUCtor = typeof GPU !== "undefined" ? GPU : (typeof window !== "undefined" ? window.GPU : null);
-		if (typeof GPUCtor === "function") {
-			try {
-				if (!this._gpu) this._gpu = new GPUCtor();
-				if (!this._evalGpuKernel) {
-					this._evalGpuKernel = this._gpu
-						.createKernel(function (encBoard, mask, wArr, overdefWeight) {
-							const tx = this.thread.x;
-							const ty = this.thread.y;
-							const tIdx = tx + 8 * ty;
-							const tCode = encBoard[tIdx];
-
-							let matScore = 0;
-							if (tCode != 0) {
-								const sgn = tCode > 0 ? 1 : -1;
-								const kind = tCode > 0 ? tCode : -tCode;
-								let w = 0;
-								if (kind == 1) w = wArr[0];
-								else if (kind == 2) w = wArr[1];
-								else if (kind == 3) w = wArr[2];
-								else if (kind == 4) w = wArr[3];
-								else if (kind == 5) w = wArr[4];
-								else if (kind == 6) w = wArr[5];
-								matScore = sgn * w;
-							}
-
-							let wDef = 0;
-							let wAtk = 0;
-							let bDef = 0;
-							let bAtk = 0;
-
-							for (let sIdx = 0; sIdx < 64; sIdx = sIdx + 1) {
-								if (mask[sIdx * 64 + tIdx] == 1) {
-									const sCode = encBoard[sIdx];
-									if (sCode > 0) {
-										if (tCode < 0) wAtk = wAtk + 1;
-										else wDef = wDef + 1;
-									} else if (sCode < 0) {
-										if (tCode > 0) bAtk = bAtk + 1;
-										else bDef = bDef + 1;
-									}
-								}
-							}
-
-							const whiteOver = wDef > wAtk ? 1 : 0;
-							const blackOver = bDef > bAtk ? 1 : 0;
-							return matScore + overdefWeight * (whiteOver - blackOver);
-						})
-						.setOutput([8, 8]);
-				}
-			} catch (e) {
-				this._evalGpuKernel = null;
-			}
-		}
-
-		const weights = getBoardWeights();
-		const overdefWeight = 0.25;
-
-		const evalLeaf = (b) => {
-			const enc = encodeBoard(b);
-			const mask = buildReachMask(b);
-			let base = 0;
-
-			if (this._evalGpuKernel) {
-				const grid = this._evalGpuKernel(enc, mask, weights, overdefWeight);
-				for (let y = 0; y < 8; ++y) {
-					for (let x = 0; x < 8; ++x) {
-						base += grid[y][x];
-					}
-				}
-			}
-
-			if (!(this.constructor && (
-				this.constructor.name === "ZauberStrikeChess" ||
-				this.constructor.name === "GardenEdenChess" ||
-				this.constructor.name === "HalmaChess" ||
-				this.constructor.name === "GalagaChess" ||
-				this.constructor.name === "MonopolyChess"
-			))) {
-				let majors = 0;
-				for (let idx = 0; idx < 64; ++idx) {
-					const p = b[idx];
-					if (p && p.shape !== "pawn" && p.shape !== "king") majors += 1;
-				}
-				if (majors > 4) {
-					for (let idx = 0; idx < 64; ++idx) {
-						const p = b[idx];
-						if (!p || p.shape !== "king") continue;
-						const kx = idx % 8;
-						const ky = Math.floor(idx / 8);
-						const homeY = p.color === "white" ? 7 : 0;
-						const sgn = p.color === "white" ? 1 : -1;
-						if (ky !== homeY) base -= sgn * 18.0;
-						else if (kx !== 4 && kx !== 6 && kx !== 2) base -= sgn * 12.0;
-					}
-				}
-			}
-
-			return base;
-		};
-
-		const search = (b, d) => {
-			if (d <= 0) return evalLeaf(b);
-			const col = b.color || "white";
-			let best = null;
-			for (let i = 0; i < 8; ++i) {
-				for (let j = 0; j < 8; ++j) {
-					const pc = b[i + 8 * j];
-					if (pc && (pc.color === col || this.team())) {
-						let ms = this.moveFilter(b, i, j, this.getMoves(b, i, j));
-						if (typeof this.endFilter === "function") {
-							ms = this.endFilter(b, 1, i, j, ms);
-						}
-						for (let k = 0; k < ms.length; ++k) {
-							const mv = ms[k];
-							const nb = this.doMove(b, i, j, mv);
-							const sc = search(nb, d - 1);
-							if (best === null) best = sc;
-							else if (this.team() && sc > best) best = sc;
-							else if (!this.team() && col === "white" && sc > best) best = sc;
-							else if (!this.team() && col === "black" && sc < best) best = sc;
-						}
-					}
-				}
-			}
-			return best !== null ? best : evalLeaf(b);
-		};
-
-		const candidates = [];
-		for (let i = 0; i < 8; ++i) {
-			for (let j = 0; j < 8; ++j) {
-				const piece = board[i + 8 * j];
-				if (piece && (piece.color === turnColor || this.team())) {
-					let ms = this.moveFilter(board, i, j, this.getMoves(board, i, j));
-					if (typeof this.endFilter === "function") {
-						ms = this.endFilter(board, 1, i, j, ms);
-					}
-					for (let k = 0; k < ms.length; ++k) {
-						candidates.push({ i, j, piece, mv: ms[k] });
-					}
-				}
-			}
-		}
-
-		if (candidates.length === 0) {
+		const finish = () => {
 			this.progress = null;
 			this.thinking = false;
 			this.render();
-			return;
-		}
-
-		const zs = [];
-		let idx = 0;
-
-		const step = () => {
-			const c = candidates[idx];
-			const nextBoard = this.doMove(board, c.i, c.j, c.mv);
-			const score = depth > 0 ? search(nextBoard, depth - 1) : evalLeaf(nextBoard);
-			const key = [c.i, c.j, c.mv[0], c.mv[1]].join(",");
-			zs.push([score, { [key]: 1 }]);
-
-			idx += 1;
-			this.progress = (100.0 * idx) / candidates.length;
-			this.render();
-
-			if (idx < candidates.length) {
-				window.setTimeout(step, 0);
-			} else {
-				const isMaximizing = this.team() || turnColor === "white";
-				const sorted = zs.slice().sort((a, b) => isMaximizing ? (b[0] - a[0]) : (a[0] - b[0]));
-
-				const tiers = [];
-				for (const entry of sorted) {
-					if (tiers.length === 0 || tiers[tiers.length - 1].score !== entry[0]) {
-						tiers.push({ score: entry[0], moves: {} });
-					}
-					Object.assign(tiers[tiers.length - 1].moves, entry[1]);
-					if (tiers.length >= 3) break;
-				}
-
-				this.ppTop3 = tiers;
-
-				let m0 = null;
-				const xs = {};
-
-				zs.forEach((m) => {
-					if (m0 === null) m0 = m[0];
-					else if (this.team() && m[0] > m0) m0 = m[0];
-					else if (!this.team() && turnColor === "white" && m[0] > m0) m0 = m[0];
-					else if (!this.team() && turnColor === "black" && m[0] < m0) m0 = m[0];
-				});
-
-				zs.forEach((m) => {
-					if (m[0] === m0) {
-						Object.keys(m[1]).forEach((y) => {
-							xs[y] = 1;
-						});
-					}
-				});
-
-				this.pp = [m0, xs];
-				this.pp2 = {};
-				Object.keys(this.pp[1]).forEach((p) => {
-					this.pp2[p.split(",").slice(0, 2).join(",")] = 1;
-				});
-
-				if (document.getElementById(this.cvID + "0")) {
-					document.getElementById(this.cvID + "0").innerHTML = "turn(" + this.board.color + ")";
-				}
-
-				this.progress = null;
-				this.thinking = false;
-				this.render();
-			}
 		};
 
-		window.setTimeout(step, 0);
+		try {
+			const depth = Math.max(0, parseInt(n, 10) || 0);
+			const board = this.board;
+			const turnColor = board.color || "white";
+			const isCoop = this.team();
+			const hasEndFilter = typeof this.endFilter === "function";
+			const shapeMap = { pawn: 1, knight: 2, bishop: 3, rook: 4, queen: 5, king: 6 };
+			const weightsByCode = [
+				0,
+				this.ps["pawn"] ?? 1,
+				this.ps["knight"] ?? 10,
+				this.ps["bishop"] ?? 10,
+				this.ps["rook"] ?? 100,
+				this.ps["queen"] ?? 1000,
+				this.ps["king"] ?? 10000
+			];
+
+			const encodeBoard = (b) => {
+				const arr = new Float32Array(64);
+				for (let idx = 0; idx < 64; ++idx) {
+					const p = b[idx];
+					arr[idx] = (p && p.shape)
+						? ((p.color === "white" ? 1 : -1) * (shapeMap[p.shape] || 0))
+						: 0;
+				}
+				return arr;
+			};
+
+			const collectLegalMoves = (b) => {
+				const col = b.color || "white";
+				const moves = [];
+				for (let i = 0; i < 8; ++i) {
+					for (let j = 0; j < 8; ++j) {
+						const pc = b[i + 8 * j];
+						if (pc && (pc.color === col || isCoop)) {
+							let ms = this.moveFilter(b, i, j, this.getMoves(b, i, j));
+							if (hasEndFilter) {
+								ms = this.endFilter(b, 1, i, j, ms);
+							}
+							for (let k = 0; k < ms.length; ++k) {
+								const tx = ms[k][0];
+								const ty = ms[k][1];
+								if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8) {
+									moves.push({
+										fx: i,
+										fy: j,
+										tx,
+										ty,
+										mv: ms[k],
+										key: `${i},${j},${tx},${ty}`
+									});
+								}
+							}
+						}
+					}
+				}
+				return moves;
+			};
+
+			const GPUCtor = typeof GPU !== "undefined" ? GPU : (typeof window !== "undefined" ? window.GPU : null);
+			let measureResult = null;
+			let measureKernel = null;
+
+			if (typeof GPUCtor === "function" && !this._measure4096Disabled) {
+				try {
+					if (!this._gpu) this._gpu = new GPUCtor();
+					let measure = this._gpu
+						.createKernel(function (board64) {
+							const idx = this.thread.x;
+							const fromIdx = Math.floor(idx / 64);
+							const toIdx = idx - fromIdx * 64;
+
+							const fx = fromIdx - Math.floor(fromIdx / 8) * 8;
+							const fy = Math.floor(fromIdx / 8);
+							const tx = toIdx - Math.floor(toIdx / 8) * 8;
+							const ty = Math.floor(toIdx / 8);
+
+							if (fromIdx == toIdx) {
+								return -1e9;
+							}
+
+							const fCode = board64[fromIdx];
+							if (fCode == 0) {
+								return -1e9;
+							}
+
+							const tCode = board64[toIdx];
+							const sameSide = (fCode > 0 && tCode > 0) || (fCode < 0 && tCode < 0);
+							if (sameSide) {
+								return -1e9;
+							}
+
+							const fAbs = fCode > 0 ? fCode : -fCode;
+							let fVal = 0;
+							if (fAbs == 1) fVal = 1;
+							else if (fAbs == 2) fVal = 10;
+							else if (fAbs == 3) fVal = 10;
+							else if (fAbs == 4) fVal = 100;
+							else if (fAbs == 5) fVal = 1000;
+							else if (fAbs == 6) fVal = 10000;
+
+							const tAbs = tCode > 0 ? tCode : -tCode;
+							let tVal = 0;
+							if (tAbs == 1) tVal = 1;
+							else if (tAbs == 2) tVal = 10;
+							else if (tAbs == 3) tVal = 10;
+							else if (tAbs == 4) tVal = 100;
+							else if (tAbs == 5) tVal = 1000;
+							else if (tAbs == 6) tVal = 10000;
+
+							const captureScore = tCode != 0 ? tVal * 10 : 0;
+							const centerFrom = Math.abs(fx - 3.5) + Math.abs(fy - 3.5);
+							const centerTo = Math.abs(tx - 3.5) + Math.abs(ty - 3.5);
+							const centerScore = (centerFrom - centerTo) * 0.5;
+							const advanceScore = fCode > 0 ? (fy - ty) * 0.25 : (ty - fy) * 0.25;
+
+							return captureScore + centerScore + advanceScore - fVal * 0.01;
+						})
+						.setOutput([4096]);
+
+					measureKernel = measure;
+					measureResult = measure(encodeBoard(board));
+				} catch (e) {
+					this._measure4096Disabled = true;
+					measureResult = null;
+				}
+			}
+
+			const scoreMoveHeuristic = (b, mvObj, playerColor) => {
+				const fromIdx = mvObj.fx + (mvObj.fy << 3);
+				const toIdx = mvObj.tx + (mvObj.ty << 3);
+				const fPiece = b[fromIdx];
+				const tPiece = b[toIdx];
+				if (!fPiece) return -1e9;
+
+				const perspectiveSign = isCoop ? 1 : (fPiece.color === playerColor ? 1 : -1);
+				const fW = weightsByCode[shapeMap[fPiece.shape] || 0] || 0;
+				const tW = tPiece ? (weightsByCode[shapeMap[tPiece.shape] || 0] || 0) : 0;
+
+				if (b === board && measureResult && typeof measureResult[fromIdx * 64 + toIdx] !== "undefined") {
+					const mVal = Number(measureResult[fromIdx * 64 + toIdx]);
+					if (Number.isFinite(mVal) && mVal > -1e8) {
+						return mVal * perspectiveSign;
+					}
+				}
+
+				const captureScore = tPiece ? tW * 10 : 0;
+				const centerFrom = Math.abs(mvObj.fx - 3.5) + Math.abs(mvObj.fy - 3.5);
+				const centerTo = Math.abs(mvObj.tx - 3.5) + Math.abs(mvObj.ty - 3.5);
+				const centerScore = (centerFrom - centerTo) * 0.5;
+				const advanceScore = fPiece.color === "white" ? (mvObj.fy - mvObj.ty) * 0.25 : (mvObj.ty - mvObj.fy) * 0.25;
+
+				return (captureScore + centerScore + advanceScore - fW * 0.01) * perspectiveSign;
+			};
+
+			const rootMoves = collectLegalMoves(board);
+			if (rootMoves.length === 0) {
+				if (measureKernel && typeof measureKernel.destroy === "function") {
+					measureKernel.destroy();
+				}
+				finish();
+				return;
+			}
+
+			const maxOf = (a, b) => (a === null ? b : (b > a ? b : a));
+
+			// Iterative Tiefensuche bis Tiefe `depth` mit Maximalwert fuer die Spielerfarbe pro Return-Eintrag
+			const evaluateRootMoveIterative = (startBoard, rootMv, maxDepth) => {
+				const rootVal = scoreMoveHeuristic(startBoard, rootMv, turnColor);
+				const afterRootBoard = this.doMove(startBoard, rootMv.fx, rootMv.fy, rootMv.mv);
+
+				if (maxDepth <= 1) {
+					return rootVal;
+				}
+
+				let bestForPlayer = rootVal;
+
+				const stack = [{
+					b: afterRootBoard,
+					curDepth: 2,
+					moves: null,
+					mIdx: 0,
+					maxInSubtree: null,
+					parent: null,
+					isTopBranch: true
+				}];
+
+				while (stack.length > 0) {
+					const frame = stack[stack.length - 1];
+					const fMoves = frame.moves !== null ? frame.moves : collectLegalMoves(frame.b);
+					if (frame.moves === null) {
+						frame.moves = fMoves;
+					}
+
+					let localBest = null;
+					for (let i = 0; i < fMoves.length; ++i) {
+						const sc = scoreMoveHeuristic(frame.b, fMoves[i], turnColor);
+						localBest = maxOf(localBest, sc);
+					}
+					if (localBest !== null) {
+						frame.maxInSubtree = maxOf(frame.maxInSubtree, localBest);
+					}
+
+					if (frame.curDepth >= maxDepth || fMoves.length === 0) {
+						const branchMax = maxOf(frame.maxInSubtree, localBest !== null ? localBest : 0);
+						stack.pop();
+						if (frame.isTopBranch) {
+							bestForPlayer = maxOf(bestForPlayer, branchMax);
+						} else if (frame.parent) {
+							frame.parent.maxInSubtree = maxOf(frame.parent.maxInSubtree, branchMax);
+						}
+						continue;
+					}
+
+					if (frame.mIdx < fMoves.length) {
+						const nextMv = fMoves[frame.mIdx];
+						frame.mIdx += 1;
+						const childBoard = this.doMove(frame.b, nextMv.fx, nextMv.fy, nextMv.mv);
+						stack.push({
+							b: childBoard,
+							curDepth: frame.curDepth + 1,
+							moves: null,
+							mIdx: 0,
+							maxInSubtree: frame.maxInSubtree,
+							parent: frame,
+							isTopBranch: false
+						});
+					} else {
+						const branchMax = frame.maxInSubtree !== null ? frame.maxInSubtree : 0;
+						stack.pop();
+						if (frame.isTopBranch) {
+							bestForPlayer = maxOf(bestForPlayer, branchMax);
+						} else if (frame.parent) {
+							frame.parent.maxInSubtree = maxOf(frame.parent.maxInSubtree, branchMax);
+						}
+					}
+				}
+
+				return bestForPlayer;
+			};
+
+			const zs = [];
+			for (let r = 0; r < rootMoves.length; ++r) {
+				if (rootMoves.length > 0) {
+					this.progress = 20 + Math.round(((r + 1) / rootMoves.length) * 70);
+				}
+				const sc = evaluateRootMoveIterative(board, rootMoves[r], depth);
+				zs.push([sc, { [rootMoves[r].key]: 1 }]);
+			}
+
+			if (measureKernel && typeof measureKernel.destroy === "function") {
+				measureKernel.destroy();
+			}
+
+			const sorted = zs.slice().sort((a, b) => b[0] - a[0]);
+
+			const tiers = [];
+			for (const entry of sorted) {
+				if (tiers.length === 0 || tiers[tiers.length - 1].score !== entry[0]) {
+					tiers.push({ score: entry[0], moves: {} });
+				}
+				Object.assign(tiers[tiers.length - 1].moves, entry[1]);
+				if (tiers.length >= 3) break;
+			}
+
+			this.ppTop3 = tiers;
+
+			let m0 = null;
+			const xs = {};
+
+			zs.forEach((m) => {
+				if (m0 === null || m[0] > m0) m0 = m[0];
+			});
+
+			zs.forEach((m) => {
+				if (m[0] === m0) {
+					Object.keys(m[1]).forEach((y) => {
+						xs[y] = 1;
+					});
+				}
+			});
+
+			this.pp = [m0, xs];
+			this.pp2 = {};
+			Object.keys(this.pp[1]).forEach((p) => {
+				this.pp2[p.split(",").slice(0, 2).join(",")] = 1;
+			});
+
+			if (document.getElementById(this.cvID + "0")) {
+				document.getElementById(this.cvID + "0").innerHTML = "turn(" + this.board.color + ")";
+			}
+
+			finish();
+		} catch (e) {
+			if (typeof console !== "undefined" && console.error) {
+				console.error("Fehler in propose(n):", e);
+			}
+			finish();
+		}
 	}
 }
 
@@ -968,6 +1006,3 @@ class ClassicChess extends Chess {
 		return brd;
 	}
 }
-
-
-
