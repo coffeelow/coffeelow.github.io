@@ -22,7 +22,7 @@ class Chess {
 			"  (<input type='checkbox' id='" + this.cvID + "3'> Coop)  "
 			+ "</legend>");
 		document.write("<canvas width=300 height=300 id='" + this.cvID + "'></canvas>");
-		document.write("<br><table><tr><td><select id='" + this.cvID + "1'><option value=0>0</option><option value=1>1</option><option value=2>2</option><option value=3 >3</option><option value=4 selected>4</option><option value=5>5</option></select>");
+		document.write("<br><table><tr><td>");
 		document.write("<button id='" + this.cvID + "2'>Vorschlag</button>");
 		document.write("</td><td id='" + this.cvID + "0'></td></tr></table>");
 
@@ -36,7 +36,7 @@ class Chess {
 
 		document.getElementById(this.cvID + "2").addEventListener("click", ((evt) => {
 			if (this.thinking) return;
-			this.propose(parseInt(document.getElementById(this.cvID + '1').value));
+			this.propose();
 		}).bind(this));
 
 		document.getElementById(this.cvID).addEventListener("mousemove", ((evt) => {
@@ -519,10 +519,10 @@ class Chess {
 		return this.getMoves(board, i, j);
 	}
 
-	// 1. Material ;; 2. Verteidigung pro Feld (leer == 1) ;; 3. Angriff pro Feld (leer == 1)
+// Garantiert: |Material| (Schritte >= 1) > |Verteidigung| (< 0.25) > |Angriff| (< 1e-7 * 0.25)
 	evaluateBoardForPlayer(board, color = "white") {
-		const defPerSquare = new Float64Array(64);
-		const atkPerSquare = new Float64Array(64);
+		const protectionValuePerField = new Float64Array(64);
+		const attackValuePerField = new Float64Array(64);
 		let matScore = 0;
 
 		for (let c = 0; c < 64; c++) {
@@ -534,10 +534,10 @@ class Chess {
 			const rel = p.color === color ? 1 : -1;
 			const sv = this.ps[p.shape] ?? 0;
 
-			// 1. Material
+			// 1. Material (dominanter Term)
 			matScore += rel * sv;
 
-			// 2. Verteidigung & 3. Angriff pro Feld einzeln
+			// 2. Verteidigung & 3. Angriff pro Feld ("billig" = hoher Zielwert tv, niedriger Startwert sv)
 			const sqs = this.getAttackSquares(board, x, y);
 			for (let idx = 0; idx < sqs.length; idx++) {
 				const [nx, ny] = sqs[idx];
@@ -547,35 +547,99 @@ class Chess {
 				const t = board[tIdx];
 
 				if (!t) {
-					defPerSquare[tIdx] += rel * 1;
-					atkPerSquare[tIdx] += rel * 1;
+					const emptyCheap = Math.max(0, 1 - sv + 10000);
+					protectionValuePerField[tIdx] += rel * emptyCheap;
+					attackValuePerField[tIdx] += rel * emptyCheap;
 				} else if (t.color === p.color) {
-					defPerSquare[tIdx] += rel * sv;
+					const tv = this.ps[t.shape] ?? 0;
+					const defCheap = Math.max(0, tv - sv + 10000);
+					protectionValuePerField[tIdx] += rel * defCheap;
 				} else {
 					const tv = this.ps[t.shape] ?? 0;
-					atkPerSquare[tIdx] += rel * tv;
+					const atkCheap = Math.max(0, tv - sv + 10000);
+					attackValuePerField[tIdx] += rel * atkCheap;
 				}
 			}
 		}
 
-		let defTotal = 0;
-		let atkTotal = 0;
+		let defRaw = 0;
+		let atkRaw = 0;
 		for (let sq = 0; sq < 64; sq++) {
-			defTotal += defPerSquare[sq];
-			atkTotal += atkPerSquare[sq];
+			defRaw += protectionValuePerField[sq];
+			atkRaw += attackValuePerField[sq];
 		}
 
-		return matScore + 0.00001 * defTotal + 0.000000001 * atkTotal;
+		// Strikte Begrenzung in (-0.25, +0.25) via tanh, damit Verteidigung nie >= 0.5 wird
+		const defTerm = 0.25 * Math.tanh(defRaw / 1e6);
+		// Angriff strikt unterhalb der Verteidigungsskala halten
+		const atkTerm = 1e-7 * (0.25 * Math.tanh(atkRaw / 1e6));
+
+		return matScore + defTerm + atkTerm;
 	}
 
 	measureWhite(board) {
 		return this.evaluateBoardForPlayer(board, "white");
 	}
+	
+	
+	
+	
+	_collectLegalMovesForBoard(board, color) {
+		const moves = [];
+		for (let fy = 0; fy < 8; fy++) {
+			for (let fx = 0; fx < 8; fx++) {
+				const p = board[fx + 8 * fy];
+				if (!p || p.color !== color) continue;
+				const raw = this.getMoves(board, fx, fy);
+				const filtered = typeof this.moveFilter === "function"
+					? this.moveFilter(board, fx, fy, raw)
+					: raw;
+				const legal = typeof this.endFilter === "function"
+					? this.endFilter(board, 1, fx, fy, filtered)
+					: filtered;
+				for (let k = 0; k < legal.length; k++) {
+					moves.push([fx, fy, legal[k][0], legal[k][1]]);
+				}
+			}
+		}
+		return moves;
+	}
 
-	propose(n) {
+	_evalLeaf(board, rootColor) {
+		const w = this.measureWhite(board);
+		return rootColor === "white" ? w : -w;
+	}
+
+	_searchRecursive(board, depthLeft, rootColor) {
+		const leafVal = this._evalLeaf(board, rootColor);
+		if (depthLeft <= 0) return leafVal;
+
+		const moves = this._collectLegalMovesForBoard(board, board.color);
+		if (moves.length === 0) return leafVal;
+
+		const isMaximizing = board.color === rootColor;
+		let best = isMaximizing ? -Infinity : Infinity;
+
+		for (let i = 0; i < moves.length; i++) {
+			const [fx, fy, tx, ty] = moves[i];
+			const nextBoard = this.doMove(board, fx, fy, [tx, ty]);
+			const val = this._searchRecursive(nextBoard, depthLeft - 1, rootColor);
+			if (isMaximizing) {
+				if (val > best) best = val;
+			} else {
+				if (val < best) best = val;
+			}
+		}
+
+		return best;
+	}
+
+	propose(n = 4) {
 		if (this.thinking) return;
+		const depth = Math.max(1, Math.floor(Number(n) || 4));
+
 		this.thinking = true;
-		this.progress = 15;
+		this.progress = 0;
 		this.ppTop3 = null;
 		this.render();
 
@@ -586,264 +650,72 @@ class Chess {
 		};
 
 		try {
-			const depth = Math.max(0, parseInt(n, 10) || 0);
-			const board = this.board;
-			const turnColor = board.color || "white";
-			const isCoop = this.team();
-			const hasMoveFilter = typeof this.moveFilter === "function";
-			const hasEndFilter = typeof this.endFilter === "function";
-			const shapeMap = { pawn: 1, knight: 2, bishop: 3, rook: 4, queen: 5, king: 6 };
+			const rootColor = this.board.color || "white";
+			const rootBoard = this.cloneBoard(this.board);
+			rootBoard.color = rootColor;
 
-			const encodeBoard = (b) => {
-				const arr = new Float32Array(64);
-				for (let idx = 0; idx < 64; ++idx) {
-					const p = b[idx];
-					arr[idx] = (p && p.shape)
-						? ((p.color === "white" ? 1 : -1) * (shapeMap[p.shape] || 0))
-						: 0;
-				}
-				return arr;
-			};
-
-			const collectLegalMoves = (b) => {
-				const col = b.color || "white";
-				const moves = [];
-				for (let i = 0; i < 8; ++i) {
-					for (let j = 0; j < 8; ++j) {
-						const pc = b[i + 8 * j];
-						if (pc && (pc.color === col || isCoop)) {
-							let ms = hasMoveFilter
-								? this.moveFilter(b, i, j, this.getMoves(b, i, j))
-								: this.getMoves(b, i, j);
-							if (hasEndFilter) {
-								ms = this.endFilter(b, 1, i, j, ms);
-							}
-							for (let k = 0; k < ms.length; ++k) {
-								const tx = ms[k][0];
-								const ty = ms[k][1];
-								if (tx >= 0 && tx < 8 && ty >= 0 && ty < 8) {
-									moves.push({
-										fx: i,
-										fy: j,
-										tx,
-										ty,
-										mv: ms[k],
-										key: `${i},${j},${tx},${ty}`
-									});
-								}
-							}
-						}
-					}
-				}
-				return moves;
-			};
-
-			const GPUCtor = typeof GPU !== "undefined" ? GPU : (typeof window !== "undefined" ? window.GPU : null);
-			let measureKernel = null;
-
-			if (typeof GPUCtor === "function" && !this._measure4096Disabled) {
-				try {
-					if (!this._gpu) this._gpu = new GPUCtor();
-					measureKernel = this._gpu
-						.createKernel(function (board64) {
-							const idx = this.thread.x;
-							const fromIdx = Math.floor(idx / 64);
-							const toIdx = idx - fromIdx * 64;
-
-							const fx = fromIdx - Math.floor(fromIdx / 8) * 8;
-							const fy = Math.floor(fromIdx / 8);
-							const tx = toIdx - Math.floor(toIdx / 8) * 8;
-							const ty = Math.floor(toIdx / 8);
-
-							if (fromIdx == toIdx) {
-								return -1e9;
-							}
-
-							const fCode = board64[fromIdx];
-							if (fCode == 0) {
-								return -1e9;
-							}
-
-							const tCode = board64[toIdx];
-							const sameSide = (fCode > 0 && tCode > 0) || (fCode < 0 && tCode < 0);
-							if (sameSide) {
-								return -1e9;
-							}
-
-							const fAbs = fCode > 0 ? fCode : -fCode;
-							let fVal = 0;
-							if (fAbs == 1) fVal = 1;
-							else if (fAbs == 2) fVal = 10;
-							else if (fAbs == 3) fVal = 10;
-							else if (fAbs == 4) fVal = 100;
-							else if (fAbs == 5) fVal = 1000;
-							else if (fAbs == 6) fVal = 10000;
-
-							const tAbs = tCode > 0 ? tCode : -tCode;
-							let tVal = 0;
-							if (tAbs == 1) tVal = 1;
-							else if (tAbs == 2) tVal = 10;
-							else if (tAbs == 3) tVal = 10;
-							else if (tAbs == 4) tVal = 100;
-							else if (tAbs == 5) tVal = 1000;
-							else if (tAbs == 6) tVal = 10000;
-
-							const captureScore = tCode != 0 ? tVal * 10 : 0;
-							const centerFrom = Math.abs(fx - 3.5) + Math.abs(fy - 3.5);
-							const centerTo = Math.abs(tx - 3.5) + Math.abs(ty - 3.5);
-							const centerScore = (centerFrom - centerTo) * 0.5;
-							const advanceScore = fCode > 0 ? (fy - ty) * 0.25 : (ty - fy) * 0.25;
-
-							return captureScore + centerScore + advanceScore - fVal * 0.01;
-						})
-						.setOutput([4096]);
-
-					measureKernel(encodeBoard(board));
-				} catch (e) {
-					this._measure4096Disabled = true;
-				}
-			}
-
-			const rootMoves = collectLegalMoves(board);
+			const rootMoves = this._collectLegalMovesForBoard(rootBoard, rootColor);
 			if (rootMoves.length === 0) {
-				if (measureKernel && typeof measureKernel.destroy === "function") {
-					measureKernel.destroy();
-				}
 				finish();
 				return;
 			}
 
-			const evaluateRootMoveIterative = (startBoard, rootMv, maxDepth) => {
-				const afterRootBoard = this.doMove(startBoard, rootMv.fx, rootMv.fy, rootMv.mv);
-				const baseScore = this.evaluateBoardForPlayer(afterRootBoard, turnColor);
+			const zs = [];
+			let idx = 0;
 
-				if (maxDepth <= 1) {
-					return baseScore;
+			const step = () => {
+				if (idx < rootMoves.length) {
+					const [fx, fy, tx, ty] = rootMoves[idx];
+					const nextBoard = this.doMove(rootBoard, fx, fy, [tx, ty]);
+					const score = this._searchRecursive(nextBoard, depth - 1, rootColor);
+					zs.push([score, { [`${fx},${fy},${tx},${ty}`]: 1 }]);
+
+					idx++;
+					this.progress = Math.min(99, Math.round((idx / rootMoves.length) * 100));
+					this.render();
+					setTimeout(step, 0);
+					return;
 				}
 
-				const combineForNode = (boardObj, acc, val) => {
-					if (val === null || val === undefined) return acc;
-					if (acc === null || acc === undefined) return val;
-					const side = boardObj.color || "white";
-					const isMyTurn = isCoop || (side === turnColor);
-					return isMyTurn ? (val > acc ? val : acc) : (val < acc ? val : acc);
-				};
+				zs.sort((a, b) => b[0] - a[0]);
 
-				const stack = [{
-					b: afterRootBoard,
-					curDepth: 2,
-					moves: null,
-					mIdx: 0,
-					aggScore: null,
-					parent: null
-				}];
-
-				let rootAgg = null;
-
-				while (stack.length > 0) {
-					const frame = stack[stack.length - 1];
-					const fMoves = frame.moves !== null
-						? frame.moves
-						: collectLegalMoves(frame.b);
-
-					if (frame.moves === null) {
-						frame.moves = fMoves;
+				const tiers = [];
+				for (const entry of zs) {
+					if (tiers.length === 0 || tiers[tiers.length - 1].score !== entry[0]) {
+						tiers.push({ score: entry[0], moves: {} });
 					}
+					Object.assign(tiers[tiers.length - 1].moves, entry[1]);
+					if (tiers.length >= 3) break;
+				}
 
-					if (frame.curDepth >= maxDepth || fMoves.length === 0) {
-						const leafScore = this.evaluateBoardForPlayer(frame.b, turnColor);
-						stack.pop();
-						if (frame.parent) {
-							frame.parent.aggScore = combineForNode(frame.parent.b, frame.parent.aggScore, leafScore);
-						} else {
-							rootAgg = combineForNode(afterRootBoard, rootAgg, leafScore);
-						}
-						continue;
-					}
+				this.ppTop3 = tiers;
 
-					if (frame.mIdx < fMoves.length) {
-						const nextMv = fMoves[frame.mIdx];
-						frame.mIdx += 1;
-						const childBoard = this.doMove(frame.b, nextMv.fx, nextMv.fy, nextMv.mv);
-						stack.push({
-							b: childBoard,
-							curDepth: frame.curDepth + 1,
-							moves: null,
-							mIdx: 0,
-							aggScore: null,
-							parent: frame
-						});
-					} else {
-						const propagated = frame.aggScore !== null
-							? frame.aggScore
-							: this.evaluateBoardForPlayer(frame.b, turnColor);
-						stack.pop();
-						if (frame.parent) {
-							frame.parent.aggScore = combineForNode(frame.parent.b, frame.parent.aggScore, propagated);
-						} else {
-							rootAgg = combineForNode(afterRootBoard, rootAgg, propagated);
+				let m0 = zs.length > 0 ? zs[0][0] : null;
+				const xs = {};
+				if (m0 !== null) {
+					for (const entry of zs) {
+						if (entry[0] === m0) {
+							Object.assign(xs, entry[1]);
 						}
 					}
 				}
+				this.pp = [m0, xs];
+				this.pp2 = {};
+				Object.keys(xs).forEach((k) => {
+					this.pp2[k.split(",").slice(0, 2).join(",")] = 1;
+				});
 
-				return rootAgg !== null ? rootAgg : baseScore;
+				if (document.getElementById(this.cvID + "0")) {
+					document.getElementById(this.cvID + "0").innerHTML = "turn(" + rootColor + ") <br> points(" + this.measureWhite(this.board) + ")";
+				}
+
+				finish();
 			};
 
-			const zs = [];
-			for (let r = 0; r < rootMoves.length; ++r) {
-				if (rootMoves.length > 0) {
-					this.progress = 20 + Math.round(((r + 1) / rootMoves.length) * 70);
-				}
-				const sc = evaluateRootMoveIterative(board, rootMoves[r], depth);
-				zs.push([sc, { [rootMoves[r].key]: 1 }]);
-			}
-
-			if (measureKernel && typeof measureKernel.destroy === "function") {
-				measureKernel.destroy();
-			}
-
-			const sorted = zs.slice().sort((a, b) => b[0] - a[0]);
-
-			const tiers = [];
-			for (const entry of sorted) {
-				if (tiers.length === 0 || tiers[tiers.length - 1].score !== entry[0]) {
-					tiers.push({ score: entry[0], moves: {} });
-				}
-				Object.assign(tiers[tiers.length - 1].moves, entry[1]);
-				if (tiers.length >= 3) break;
-			}
-
-			this.ppTop3 = tiers;
-
-			let m0 = null;
-			const xs = {};
-
-			zs.forEach((m) => {
-				if (m0 === null || m[0] > m0) m0 = m[0];
-			});
-
-			zs.forEach((m) => {
-				if (m[0] === m0) {
-					Object.keys(m[1]).forEach((y) => {
-						xs[y] = 1;
-					});
-				}
-			});
-
-			this.pp = [m0, xs];
-			this.pp2 = {};
-			Object.keys(this.pp[1]).forEach((p) => {
-				this.pp2[p.split(",").slice(0, 2).join(",")] = 1;
-			});
-
-			if (document.getElementById(this.cvID + "0")) {
-				document.getElementById(this.cvID + "0").innerHTML = "turn(" + this.board.color + ")";
-			}
-
-			finish();
+			setTimeout(step, 0);
 		} catch (e) {
 			if (typeof console !== "undefined" && console.error) {
-				console.error("Fehler in propose(n):", e);
+				console.error("Fehler in propose():", e);
 			}
 			finish();
 		}
