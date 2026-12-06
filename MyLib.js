@@ -24,6 +24,13 @@ class Chess {
 		document.write("<canvas width=300 height=300 id='" + this.cvID + "'></canvas>");
 		document.write("<br><table><tr><td>");
 		document.write("<button id='" + this.cvID + "2'>Vorschlag</button>");
+		document.write("<select id='" + this.cvID + "1'>" +
+			"<option value='1'>Tiefe 1</option>" +
+			"<option value='2'>Tiefe 2</option>" +
+			"<option value='3'>Tiefe 3</option>" +
+			"<option value='4' selected>Tiefe 4</option>" +
+			"<option value='5'>Tiefe 5</option>" +
+			"</select>");
 		document.write("</td><td id='" + this.cvID + "0'></td></tr></table>");
 
 		this.render();
@@ -36,7 +43,8 @@ class Chess {
 
 		document.getElementById(this.cvID + "2").addEventListener("click", ((evt) => {
 			if (this.thinking) return;
-			this.propose();
+			const sel = document.getElementById(this.cvID + "1");
+			this.propose(sel ? sel.value : 4);
 		}).bind(this));
 
 		document.getElementById(this.cvID).addEventListener("mousemove", ((evt) => {
@@ -519,7 +527,6 @@ class Chess {
 		return this.getMoves(board, i, j);
 	}
 
-// Garantiert: |Material| (Schritte >= 1) > |Verteidigung| (< 0.25) > |Angriff| (< 1e-7 * 0.25)
 	evaluateBoardForPlayer(board, color = "white") {
 		const protectionValuePerField = new Float64Array(64);
 		const attackValuePerField = new Float64Array(64);
@@ -534,10 +541,8 @@ class Chess {
 			const rel = p.color === color ? 1 : -1;
 			const sv = this.ps[p.shape] ?? 0;
 
-			// 1. Material (dominanter Term)
 			matScore += rel * sv;
 
-			// 2. Verteidigung & 3. Angriff pro Feld ("billig" = hoher Zielwert tv, niedriger Startwert sv)
 			const sqs = this.getAttackSquares(board, x, y);
 			for (let idx = 0; idx < sqs.length; idx++) {
 				const [nx, ny] = sqs[idx];
@@ -569,9 +574,7 @@ class Chess {
 			atkRaw += attackValuePerField[sq];
 		}
 
-		// Strikte Begrenzung in (-0.25, +0.25) via tanh, damit Verteidigung nie >= 0.5 wird
 		const defTerm = 0.25 * Math.tanh(defRaw / 1e6);
-		// Angriff strikt unterhalb der Verteidigungsskala halten
 		const atkTerm = 1e-7 * (0.25 * Math.tanh(atkRaw / 1e6));
 
 		return matScore + defTerm + atkTerm;
@@ -580,10 +583,7 @@ class Chess {
 	measureWhite(board) {
 		return this.evaluateBoardForPlayer(board, "white");
 	}
-	
-	
-	
-	
+
 	_collectLegalMovesForBoard(board, color) {
 		const moves = [];
 		for (let fy = 0; fy < 8; fy++) {
@@ -637,46 +637,15 @@ class Chess {
 	propose(n = 4) {
 		if (this.thinking) return;
 		const depth = Math.max(1, Math.floor(Number(n) || 4));
+		const WORKER_COUNT = 10;
 
 		this.thinking = true;
 		this.progress = 0;
 		this.ppTop3 = null;
 		this.render();
 
-		const finish = () => {
-			this.progress = null;
-			this.thinking = false;
-			this.render();
-		};
-
-		try {
-			const rootColor = this.board.color || "white";
-			const rootBoard = this.cloneBoard(this.board);
-			rootBoard.color = rootColor;
-
-			const rootMoves = this._collectLegalMovesForBoard(rootBoard, rootColor);
-			if (rootMoves.length === 0) {
-				finish();
-				return;
-			}
-
-			const zs = [];
-			let idx = 0;
-
-			const step = () => {
-				if (idx < rootMoves.length) {
-					const [fx, fy, tx, ty] = rootMoves[idx];
-					const nextBoard = this.doMove(rootBoard, fx, fy, [tx, ty]);
-					const score = this._searchRecursive(nextBoard, depth - 1, rootColor);
-					zs.push([score, { [`${fx},${fy},${tx},${ty}`]: 1 }]);
-
-					idx++;
-					this.progress = Math.min(99, Math.round((idx / rootMoves.length) * 100));
-					this.render();
-					setTimeout(step, 0);
-					return;
-				}
-
+		const finish = (zs) => {
+			if (Array.isArray(zs)) {
 				zs.sort((a, b) => b[0] - a[0]);
 
 				const tiers = [];
@@ -705,19 +674,188 @@ class Chess {
 					this.pp2[k.split(",").slice(0, 2).join(",")] = 1;
 				});
 
+				const turnColor = this.board.color || "white";
 				if (document.getElementById(this.cvID + "0")) {
-					document.getElementById(this.cvID + "0").innerHTML = "turn(" + rootColor + ") <br> points(" + this.measureWhite(this.board) + ")";
+					document.getElementById(this.cvID + "0").innerHTML =
+						"turn(" + turnColor + ") <br> points(" + this.measureWhite(this.board) + ")";
 				}
+			}
 
-				finish();
+			this.progress = null;
+			this.thinking = false;
+			this.render();
+		};
+
+		const runSingleThreadFallback = () => {
+			const rootColor = this.board.color || "white";
+			const rootBoard = this.cloneBoard(this.board);
+			rootBoard.color = rootColor;
+
+			const rootMoves = this._collectLegalMovesForBoard(rootBoard, rootColor);
+			if (rootMoves.length === 0) {
+				finish([]);
+				return;
+			}
+
+			const zs = [];
+			let idx = 0;
+
+			const step = () => {
+				if (idx < rootMoves.length) {
+					const [fx, fy, tx, ty] = rootMoves[idx];
+					const nextBoard = this.doMove(rootBoard, fx, fy, [tx, ty]);
+					const score = this._searchRecursive(nextBoard, depth - 1, rootColor);
+					zs.push([score, { [`${fx},${fy},${tx},${ty}`]: 1 }]);
+
+					idx++;
+					this.progress = Math.min(99, Math.round((idx / rootMoves.length) * 100));
+					this.render();
+					setTimeout(step, 0);
+					return;
+				}
+				finish(zs);
 			};
 
 			setTimeout(step, 0);
+		};
+
+		try {
+			if (typeof Worker === "undefined" || typeof Blob === "undefined" || typeof URL === "undefined") {
+				runSingleThreadFallback();
+				return;
+			}
+
+			const rootColor = this.board.color || "white";
+			const boardData = {
+				cells: Array.from({ length: 64 }, (_, i) => {
+					const p = this.board[i];
+					return p ? { color: p.color, shape: p.shape } : null;
+				}),
+				color: rootColor,
+				counter: this.board.counter || 0
+			};
+
+			const boardForMoves = boardData.cells.map((c) => (c ? { color: c.color, shape: c.shape } : null));
+			boardForMoves.color = boardData.color;
+			boardForMoves.counter = boardData.counter;
+
+			const rootMoves = this._collectLegalMovesForBoard(boardForMoves, rootColor);
+			if (rootMoves.length === 0) {
+				finish([]);
+				return;
+			}
+
+			const myLibUrl = new URL("./MyLib.js", typeof location !== "undefined" ? location.href : "").href;
+			const useClassic = typeof ClassicChess !== "undefined" && this instanceof ClassicChess;
+
+			const workerScript = `
+				var libLoaded = false;
+				var useClassic = ${JSON.stringify(useClassic)};
+
+				function getEngine(url) {
+					if (!libLoaded) {
+						importScripts(url);
+						libLoaded = true;
+					}
+					var EngineClass = (useClassic && typeof ClassicChess !== "undefined") ? ClassicChess : Chess;
+					var game = Object.create(EngineClass.prototype);
+					game.ps = {
+						queen: 1000,
+						rook: 100,
+						knight: 10,
+						bishop: 10,
+						pawn: 1,
+						king: 10000
+					};
+					return game;
+				}
+
+				onmessage = function (ev) {
+					var data = ev.data;
+					var game = getEngine(data.url);
+
+					var board = data.boardData.cells.map(function (c) {
+						return c ? { color: c.color, shape: c.shape } : null;
+					});
+					board.color = data.boardData.color;
+					board.counter = data.boardData.counter;
+
+					var results = [];
+					for (var i = 0; i < data.moves.length; i++) {
+						var m = data.moves[i];
+						var nextBoard = game.doMove(board, m[0], m[1], [m[2], m[3]]);
+						var score = game._searchRecursive(nextBoard, data.depth - 1, data.rootColor);
+						results.push([score, m[0] + "," + m[1] + "," + m[2] + "," + m[3]]);
+						postMessage({ type: "step" });
+					}
+
+					postMessage({ type: "done", results: results });
+				};
+			`;
+
+			const chunks = Array.from({ length: WORKER_COUNT }, () => []);
+			for (let i = 0; i < rootMoves.length; i++) {
+				chunks[i % WORKER_COUNT].push(rootMoves[i]);
+			}
+			const activeChunks = chunks.filter((c) => c.length > 0);
+
+			const blob = new Blob([workerScript], { type: "application/javascript" });
+			const blobUrl = URL.createObjectURL(blob);
+
+			const workers = [];
+			const allResults = [];
+			let completedMoves = 0;
+			let finishedWorkers = 0;
+			let aborted = false;
+
+			const cleanup = () => {
+				for (const w of workers) w.terminate();
+				URL.revokeObjectURL(blobUrl);
+			};
+
+			for (let i = 0; i < activeChunks.length; i++) {
+				const worker = new Worker(blobUrl);
+				workers.push(worker);
+
+				worker.onmessage = (ev) => {
+					if (aborted) return;
+					const msg = ev.data;
+					if (msg && msg.type === "step") {
+						completedMoves++;
+						this.progress = Math.min(99, Math.round((completedMoves / rootMoves.length) * 100));
+						this.render();
+					} else if (msg && msg.type === "done") {
+						for (const [sc, key] of msg.results) {
+							allResults.push([sc, { [key]: 1 }]);
+						}
+						finishedWorkers++;
+						if (finishedWorkers >= activeChunks.length) {
+							cleanup();
+							finish(allResults);
+						}
+					}
+				};
+
+				worker.onerror = () => {
+					if (aborted) return;
+					aborted = true;
+					cleanup();
+					runSingleThreadFallback();
+				};
+
+				worker.postMessage({
+					url: myLibUrl,
+					boardData,
+					moves: activeChunks[i],
+					depth,
+					rootColor
+				});
+			}
 		} catch (e) {
 			if (typeof console !== "undefined" && console.error) {
 				console.error("Fehler in propose():", e);
 			}
-			finish();
+			runSingleThreadFallback();
 		}
 	}
 }
@@ -909,3 +1047,4 @@ class ClassicChess extends Chess {
 		return brd;
 	}
 }
+
