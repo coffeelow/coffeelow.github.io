@@ -610,7 +610,7 @@ class Chess {
 		return rootColor === "white" ? w : -w;
 	}
 
-	_searchRecursive(board, depthLeft, rootColor) {
+	_searchRecursive(board, depthLeft, rootColor, alpha = -Infinity, beta = Infinity) {
 		const leafVal = this._evalLeaf(board, rootColor);
 		if (depthLeft <= 0) return leafVal;
 
@@ -623,12 +623,17 @@ class Chess {
 		for (let i = 0; i < moves.length; i++) {
 			const [fx, fy, tx, ty] = moves[i];
 			const nextBoard = this.doMove(board, fx, fy, [tx, ty]);
-			const val = this._searchRecursive(nextBoard, depthLeft - 1, rootColor);
+			const val = this._searchRecursive(nextBoard, depthLeft - 1, rootColor, alpha, beta);
+
 			if (isMaximizing) {
 				if (val > best) best = val;
+				if (best > alpha) alpha = best;
 			} else {
 				if (val < best) best = val;
+				if (best < beta) beta = best;
 			}
+
+			if (beta <= alpha) break;
 		}
 
 		return best;
@@ -704,7 +709,7 @@ class Chess {
 				if (idx < rootMoves.length) {
 					const [fx, fy, tx, ty] = rootMoves[idx];
 					const nextBoard = this.doMove(rootBoard, fx, fy, [tx, ty]);
-					const score = this._searchRecursive(nextBoard, depth - 1, rootColor);
+					const score = this._searchRecursive(nextBoard, depth - 1, rootColor, -Infinity, Infinity);
 					zs.push([score, { [`${fx},${fy},${tx},${ty}`]: 1 }]);
 
 					idx++;
@@ -745,7 +750,7 @@ class Chess {
 				return;
 			}
 
-			const myLibUrl = new URL("./MyLib.js", typeof location !== "undefined" ? location.href : "").href;
+			const myLibUrl = new URL("./MyLib_2.js", typeof location !== "undefined" ? location.href : "").href;
 			const useClassic = typeof ClassicChess !== "undefined" && this instanceof ClassicChess;
 
 			const workerScript = `
@@ -784,7 +789,7 @@ class Chess {
 					for (var i = 0; i < data.moves.length; i++) {
 						var m = data.moves[i];
 						var nextBoard = game.doMove(board, m[0], m[1], [m[2], m[3]]);
-						var score = game._searchRecursive(nextBoard, data.depth - 1, data.rootColor);
+						var score = game._searchRecursive(nextBoard, data.depth - 1, data.rootColor, -Infinity, Infinity);
 						results.push([score, m[0] + "," + m[1] + "," + m[2] + "," + m[3]]);
 						postMessage({ type: "step" });
 					}
