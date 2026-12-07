@@ -44,7 +44,7 @@
 <body>
 
   <div class="witze-box">
-    <div class="witze-titel">Markov-Kette x = f(f):</div>
+    <div class="witze-titel">x = f(f) — As above, so below:</div>
     <div id="witze-liste"></div>
   </div>
 
@@ -97,75 +97,21 @@ i € O(< 0)</pre>
 
   <script>
     (function () {
-      const markovPool = [
-        'Die Klingel sagt zum Postboten: "Nein nicht hier, hier auch nicht, nein, ja hier!"',
-        'Der Cursor sagt zum Bildschirm: "Nein hier ist nichts, da auch nicht, fast, noch ein f(f), ja genau dieses Pixel!"',
-        'Der Schlüssel sagt zum Schloss: "Nein zu tief, hier auch nicht, ein Stück zurück, ja genau hier!"',
-        'Die Funktion f sagt zu f(f): "Nein noch nicht konvergiert, hier auch nicht, noch eine Iteration, ja Fixpunkt!"',
-        'Der Pointer sagt zum Speicher: "Nein Segfault, hier auch nicht, ein Byte weiter, ja hier!"',
-        'Die Null sagt zur Kontext-Eins: "Nein noch warten, hier auch nicht, jetzt RL, ja Zustand!"',
-        'Rootkit 1 sagt zu Rootkit 2: "Nein falscher Port, hier auch nicht, close your backdoor, ja hier!"',
-        'Die USB-Buchse sagt zum Stecker: "Nein falschrum, hier auch nicht, umdrehen, nein wieder falschrum, ja hier!"',
-        'Das Semikolon sagt zum Compiler: "Nein Zeile 12 nicht, hier auch nicht, Zeile 13 auch nicht, ja hier – mitten im Nichts!"',
-        'Der Regex sagt zum String: "Nein Match fehlgeschlagen, hier auch nicht, Backtracking läuft, ja hier – katastrophal!"',
-        'Aus Schnee wird Schnee in einer Glaskugel – nur dass er diesmal ein kleines Stück schräger fällt.',
-        'Aus einem Gedanken wird ein Gedanke im Kopf – und am Ende sitzt er genau an derselben Stelle, nur mit einem Fragezeichen mehr.',
-        'Aus einer Null wird eine Null – außer man dreht sie um 90 Grad, dann heißt sie kurz i und tut so, als wär sie wer.',
-        'Die Schneekugel wird geschüttelt: Schneeflocke raus, Schneeflocke rein, und am Boden liegt wieder dieselbe Schneeflocke.',
-        'Der Kreislauf dreht sich einmal um sich selbst, dreht sich noch mal um sich selbst – und nennt die Wiederholung Kurs.',
-        'Aus Kaffee wird Kaffee in der Tasse, nur ein paar Grad kälter und mit einem dünnen Ring am Rand.',
-        'Die Schleife läuft los, kommt am Startpunkt an, läuft noch mal los – und behauptet, sie sei gereist.',
-        'Der Zeiger springt auf x, rechnet f(x), springt auf das Ergebnis, rechnet f(x) – und landet wieder bei x, nur müder.',
-        'Aus einer Frage wird eine Frage, sobald man sie laut genug wiederholt, bis niemand mehr weiß, warum.',
-        'Das Echo kommt zurück, klingt fast wie vorher, hat aber unterwegs ein Komma verloren.',
-        'Aus dem Morgen wird der Abend und aus dem Abend wieder der Morgen – zwischendurch kurz ein flackernder Cursor.',
-        'Der Wirbel dreht sich nach links, dann nach rechts, dann wieder nach links – und das Wasser bleibt im selben Glas.',
-        'Die Markov-Kette schaut in die Zukunft und sieht nur ihre eigene Vergangenheit mit anderen Satzzeichen.',
-        'Aus einer Idee wird eine Idee auf dem Zettel – durchgestrichen, neu geschrieben, genau an derselben Zeile.',
-        'Der Zähler zählt hoch, fällt auf null, zählt wieder hoch – und nennt das Fortschritt, weil die Uhr weitergelaufen ist.',
-        'Die Rekursion sagt zur Abbruchbedingung: "Nein noch nicht null, hier auch nicht, noch tiefer, ja Stack-Overflow!"',
-        'Der Sinus sagt zum Polynom: "Nein Welle zu flach, hier auch nicht, höherer Grad, ja hier – periodischer Knotenpunkt!"',
-        'Die imaginäre Einheit i sagt zur reellen Achse: "Nein nicht hier, hier auch nicht, 90 Grad gedreht, ja hier – unter null!"',
-        'Der Zustand wartet auf den nächsten Zustand – und merkt, dass er selbst gemeint war.',
-        'Das System sucht nach einer Ausnahme – und findet sich selbst im catch-Block.',
-        'Der Knotenpunkt sagt zum Baum: "Nein nicht dieser Ast, hier auch nicht, noch ein Level, ja hier – Speicher voll!"',
-        'Die Schleife sagt zum Zähler: "Nein i ist noch klein, hier auch nicht, i++ , ja hier – Endlosschleife!"',
-        'Der Cache sagt zur Festplatte: "Nein Cache-Miss, hier auch nicht, noch mal nachladen, ja hier – veraltet!"',
-        'Die Funktion f(f) fragt f: "Und was machen wir jetzt?" – f antwortet: "Dasselbe wie eben, nur noch mal."',
-        'Ein Bit kippt von 0 auf 1, schaut sich kurz um und kippt wieder auf 0 – unäre Ruhe.',
-        'Der Scheduler sagt zum Prozess: "Nein noch nicht dran, hier auch nicht, gleich, ja hier – Zeitscheibe abgelaufen!"',
-        'Das Polynom wächst und wächst, bis der Sinus sagt: "Genug geschwungen, jetzt wird es periodisch."',
-        'Die Backdoor sagt zum Rootkit: "Bin geschlossen." – Das Rootkit sagt: "Super, dann nehme ich die andere."',
-        'Der Fixpunkt wartet geduldig, bis f(x) endlich x trifft – und sagt dann: "Na endlich, hat ja nur gedauert."',
-        'Der Zufall sagt zur Markov-Kette: "Nein nicht dieser Zustand, hier auch nicht, nächster Übergang, ja hier!"',
-        'Der Wecker sagt zum müden Gehirn: "Nein noch fünf Minuten, hier auch nicht, Snooze gedrückt, ja hier – jetzt aber wirklich!"',
-        'Die Brille sagt zur Nase: "Nein zu weit vorn, hier auch nicht, auf dem Kopf auch nicht, ja hier!"',
-        'Der Schlüsselbund sagt zur Tasche: "Nein linkes Fach nicht, hier auch nicht, Jackentasche auch nicht, ja hier – ganz unten!"',
-        'Die Hausnummer sagt zum Lieferwagen: "Nein 4A nicht, hier auch nicht, Hinterhof links, ja hier – Paket beim Nachbarn!"',
-        'Der Schatten sagt zur Laterne: "Nein zu lang, hier auch nicht, mittags auch nicht, ja hier – direkt unter den Füßen!"',
-        'Der Akku sagt zum Ladegerät: "Nein Wackelkontakt, hier auch nicht, Kabel leicht biegen, ja hier – 1 Prozent!"',
-        'Die Schublade sagt zum Löffel: "Nein ganz hinten nicht, hier auch nicht, quer gelegt, ja hier – klemmt!"',
-        'Der Ping sagt zum Server: "Nein Timeout, hier auch nicht, Paket verloren, ja hier – 4200 ms!"',
-        'Der Gedanke sagt zur Tastatur: "Nein schon wieder vergessen, hier auch nicht, tipp schneller, ja hier – falscher Tab!"',
-        'Die Glaskugel sagt zur Flocke: "Nein noch nicht unten, hier auch nicht, noch eine Runde, ja hier – wieder oben!"'
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+      // 1. Classic RL / Trial-and-Error ("no, no, no, yes")
+      const agents = [
+        "The doorbell", "The cursor", "Function f", "The pointer",
+        "Rootkit one", "The USB plug", "The semicolon", "The packet",
+        "The key", "The scheduler", "The cache line", "The regex",
+        "The neuron", "The binary search", "The snowflake", "The thread"
       ];
-
-      for (let i = markovPool.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [markovPool[i], markovPool[j]] = [markovPool[j], markovPool[i]];
-      }
-
-      const container = document.getElementById("witze-liste");
-      const anzahl = 10;
-
-      for (let i = 0; i < anzahl; i++) {
-        const div = document.createElement("div");
-        div.className = "witz";
-        div.textContent = (i + 1) + ". " + markovPool[i];
-        container.appendChild(div);
-      }
-    })();
-  </script>
-
-</body>
-</html>
+      const targets = [
+        "the mailman", "the screen", "f of f", "the heap",
+        "rootkit two", "the port", "the compiler", "the gateway",
+        "the lock", "the CPU core", "main memory", "the input string",
+        "the reward signal", "the middle index", "the glass wall", "the mutex"
+      ];
+      const misses = [
+        "no not here", "not here either", "still no", "missed by one bit",
+        "wrong branch", "too early", "almost
