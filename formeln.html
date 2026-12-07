@@ -44,7 +44,7 @@
 <body>
 
   <div class="witze-box">
-    <div class="witze-titel">x = f(f) — As above, so below:</div>
+    <div class="witze-titel">x = f(f) — Dynamic loops only:</div>
     <div id="witze-liste"></div>
   </div>
 
@@ -99,7 +99,6 @@ i € O(< 0)</pre>
     (function () {
       const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-      // 1. Classic RL / Trial-and-Error ("no, no, no, yes")
       const agents = [
         "The doorbell", "The cursor", "Function f", "The pointer",
         "Rootkit one", "The USB plug", "The semicolon", "The packet",
@@ -114,4 +113,110 @@ i € O(< 0)</pre>
       ];
       const misses = [
         "no not here", "not here either", "still no", "missed by one bit",
-        "wrong branch", "too early", "almost
+        "wrong branch", "too early", "almost", "one more iteration",
+        "off by one", "too far left", "wrong port", "not converged yet",
+        "one step back", "cold", "warmer"
+      ];
+      const hits = [
+        "yes here!", "yes fixed point!", "yes right on the node!",
+        "yes state!", "yes backdoor closed!", "yes this exact pixel!",
+        "yes segmentation fault!", "yes infinite loop!"
+      ];
+
+      const macros = [
+        "A spiral galaxy", "An entire operating system", "A hundred-year climate cycle",
+        "The whole cloud cluster", "A theory of everything", "The night sky",
+        "A global financial market", "An ocean current", "A neural network with a trillion weights",
+        "The entire history of mathematics", "A continental tectonic plate", "The cosmic microwave background"
+      ];
+      const macroActs = [
+        "collapses under its own gravity", "reboots for three hours",
+        "builds up enormous pressure", "routes petabytes across oceans",
+        "expands across twelve blackboards", "rotates in majestic silence",
+        "oscillates with dramatic polynomial peaks", "burns through megawatts of power",
+        "converges after ten thousand epochs", "splits into two competing branches"
+      ];
+      const micros = [
+        "a spoon stirring cold coffee", "a single bit flipping from zero to zero",
+        "a snow globe shaken once on a desk", "one blinking cursor waiting for Enter",
+        "a sticky note saying check again later", "a dust mote orbiting a lamp",
+        "a coin spinning on a kitchen table", "a kettle clicking off in an empty room",
+        "a single comma dropped from a sentence", "a pocket watch ticking inside a drawer"
+      ];
+
+      const systems = [
+        "The firewall", "The spam filter", "The debugger", "The compressor",
+        "The garbage collector", "The audit script", "The polynomial",
+        "The linter", "The sandbox", "The serializer", "The hash function",
+        "The optimizer", "The type checker", "The Markov generator"
+      ];
+      const actions = [
+        "runs itself through f of f", "pushes itself through its own wringer",
+        "feeds its own output back as input", "steps through its own logic",
+        "compresses its own state", "audits its own rules"
+      ];
+      const outcomes = [
+        "until only one blank line survives",
+        "until the archive outweighs the original thought",
+        "until it files a bug report against itself",
+        "until it realizes it is the only edge case left",
+        "until it comes out wearing the exact same hat",
+        "until the only valid result is a single zero"
+      ];
+
+      const things = [
+        "snow", "a thought", "zero", "coffee",
+        "an echo", "a bit", "a node", "a shadow"
+      ];
+      const spaces = [
+        "inside a snow globe", "inside the head", "inside the register",
+        "inside the cup", "across the room", "on the clock",
+        "in the tree", "at high noon"
+      ];
+      const shifts = [
+        "it falls one millimeter to the left",
+        "it returns with one extra question mark",
+        "it pretends to be imaginary i",
+        "it arrives three degrees colder",
+        "it comes back missing a comma",
+        "it lands right back on its own start"
+      ];
+
+      function generateOne(mode) {
+        if (mode === 0) {
+          return `${pick(agents)} says to ${pick(targets)}: ${pick(misses)}, ${pick(misses)}, ${pick(misses)}, ${pick(hits)}`;
+        }
+        if (mode === 1) {
+          return `${pick(macros)} ${pick(macroActs)}, only to behave exactly like ${pick(micros)}.`;
+        }
+        if (mode === 2) {
+          return `${pick(systems)} ${pick(actions)} ${pick(outcomes)}.`;
+        }
+        return `From ${pick(things)} comes ${pick(things)} ${pick(spaces)}, until this time ${pick(shifts)}.`;
+      }
+
+      const chosen = new Set();
+      let step = 0;
+      while (chosen.size < 10) {
+        chosen.add(generateOne(step % 4));
+        step++;
+      }
+
+      const jokes = Array.from(chosen);
+      for (let i = jokes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [jokes[i], jokes[j]] = [jokes[j], jokes[i]];
+      }
+
+      const container = document.getElementById("witze-liste");
+      jokes.forEach((text, idx) => {
+        const div = document.createElement("div");
+        div.className = "witz";
+        div.textContent = `${idx + 1}. ${text}`;
+        container.appendChild(div);
+      });
+    })();
+  </script>
+
+</body>
+</html>
