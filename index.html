@@ -1,44 +1,302 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Frameset//EN" "http://www.w3.org/TR/html4/frameset.dtd">
-<html>
+<!DOCTYPE html>
+<html lang="de">
 <head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
-  <script>
-    window.addEventListener("DOMContentLoaded", function () {
-      const routes = {
-        "formeln": "formeln.html",
-        "fractal": "fractal.html",
-        "baukasten": "baukasten.html",
-        "shader": "complex_fractal_shader(1).html",
-        "complex_fractal_shader(1)": "complex_fractal_shader(1).html",
-        "chat": "chat.html",
-        "labersack": "labersack.html",
-        "gossip": "labersack.html",
-        "music": "music.html",
-        "komödie": "komödie.html",
-        "komoedie": "komödie.html",
-        "chess": "chess.html",
-        "youtubecollage": "YoutubeCollage.html",
-        "youtubecollage2": "YoutubeCollage2.html"
-      };
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Startseite</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-      const params = new URLSearchParams(window.location.search);
-      const rawLink = (params.get("link") || "")
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    /* Burger-Button oben links */
+    .burger-btn {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 1100;
+      width: 44px;
+      height: 44px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .burger-btn:hover {
+      background: #ffffff;
+      transform: scale(1.03);
+    }
+
+    .burger-line {
+      width: 22px;
+      height: 2.5px;
+      background-color: #222;
+      border-radius: 2px;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .burger-btn.is-open .burger-line:nth-child(1) {
+      transform: translateY(7.5px) rotate(45deg);
+    }
+
+    .burger-btn.is-open .burger-line:nth-child(2) {
+      opacity: 0;
+    }
+
+    .burger-btn.is-open .burger-line:nth-child(3) {
+      transform: translateY(-7.5px) rotate(-45deg);
+    }
+
+    /* Abdunkelung im Hintergrund bei geöffnetem Menü */
+    .nav-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 1040;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .nav-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Ausklappbares Navigations-Drawer-Menü */
+    .drawer-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: min(320px, 85vw);
+      height: 100%;
+      background: #ffffff;
+      z-index: 1050;
+      transform: translateX(-100%);
+      transition: transform 0.28s ease;
+      overflow-y: auto;
+      padding: 72px 20px 28px 20px;
+      box-shadow: 4px 0 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .drawer-nav.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-nav ol {
+      padding-left: 20px;
+      margin: 0 0 20px 0;
+    }
+
+    .drawer-nav li {
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    .drawer-nav a {
+      color: #0b57d0;
+      text-decoration: none;
+    }
+
+    .drawer-nav a:hover,
+    .drawer-nav a.active {
+      text-decoration: underline;
+      font-weight: 600;
+    }
+
+    /* Hauptbereich mit Inhalt */
+    .main-content {
+      width: 100%;
+      height: 100%;
+    }
+
+    #content-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <button
+    id="burger-btn"
+    class="burger-btn"
+    type="button"
+    aria-label="Menü öffnen oder schließen"
+    aria-expanded="false"
+    aria-controls="drawer-nav"
+  >
+    <span class="burger-line"></span>
+    <span class="burger-line"></span>
+    <span class="burger-line"></span>
+  </button>
+
+  <div id="nav-backdrop" class="nav-backdrop"></div>
+
+  <nav id="drawer-nav" class="drawer-nav" aria-label="Hauptnavigation">
+    <ol id="profile-info">
+      <li>Thorsten Kiefer</li>
+      <li>Gellertstraße 26</li>
+      <li>72760 Reutlingen</li>
+      <li>Germany</li>
+      <li>markovwuerfel@gmail.com</li>
+      <li>++49 (0)1521 350 15 43</li>
+      <li><img src="me.jpeg" alt="Thorsten Kiefer" style="width: 90%; margin-top: 6px; border-radius: 4px;"></li>
+    </ol>
+    <ol id="nav-list"></ol>
+  </nav>
+
+  <main class="main-content">
+    <iframe id="content-frame" name="in" src="formeln.txt" title="Inhalt"></iframe>
+  </main>
+
+  <script>
+    const ROUTES = {
+      "formeln": "formeln.txt",
+      "satzbaugenerator": "satzbaugenerator.html",
+      "fractal": "fractal.html",
+      "baukasten": "baukasten.html",
+      "shader": "complex_fractal_shader(1).html",
+      "complex_fractal_shader(1)": "complex_fractal_shader(1).html",
+      "chat": "chat.html",
+      "labersack": "labersack.html",
+      "gossip": "labersack.html",
+      "music": "music.html",
+      "komödie": "komödie.html",
+      "komoedie": "komödie.html",
+      "chess": "chess.html",
+      "youtubecollage": "YoutubeCollage.html",
+      "youtubecollage2": "YoutubeCollage2.html"
+    };
+
+    const NAV_ITEMS = [
+      { key: "formeln", label: "formeln.txt", file: "formeln.txt" },
+      { key: "satzbaugenerator", label: "Satzbau Generator", file: "satzbaugenerator.html" },
+      { key: "fractal", label: "Fractal", file: "fractal.html" },
+      { key: "baukasten", label: "Baukasten", file: "baukasten.html" },
+      { key: "shader", label: "complex_fractal_shader(1).html", file: "complex_fractal_shader(1).html" },
+      { key: "chat", label: "Chat", file: "chat.html" },
+      { key: "labersack", label: "Mrs. Gossip", file: "labersack.html" },
+      { key: "music", label: "music", file: "music.html" },
+      { key: "komödie", label: "komödie", file: "komödie.html" },
+      { key: "chess", label: "chess", file: "chess.html" },
+      { key: "youtubecollage", label: "Youtube Collage", file: "YoutubeCollage.html" },
+      { key: "youtubecollage2", label: "Youtube Collage 2", file: "YoutubeCollage2.html" }
+    ];
+
+    const burgerBtn = document.getElementById("burger-btn");
+    const drawerNav = document.getElementById("drawer-nav");
+    const backdrop = document.getElementById("nav-backdrop");
+    const frame = document.getElementById("content-frame");
+    const listEl = document.getElementById("nav-list");
+
+    function setMenuOpen(isOpen) {
+      burgerBtn.classList.toggle("is-open", isOpen);
+      drawerNav.classList.toggle("is-open", isOpen);
+      backdrop.classList.toggle("is-open", isOpen);
+      burgerBtn.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    burgerBtn.addEventListener("click", function () {
+      const isOpen = !drawerNav.classList.contains("is-open");
+      setMenuOpen(isOpen);
+    });
+
+    backdrop.addEventListener("click", function () {
+      setMenuOpen(false);
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && drawerNav.classList.contains("is-open")) {
+        setMenuOpen(false);
+      }
+    });
+
+    function resolveTargetPage(rawLink) {
+      const normalized = (rawLink || "")
         .trim()
         .toLowerCase()
         .replace(/\.(html|txt)$/, "");
-      const targetPage = routes[rawLink] || "formeln.txt";
+      return {
+        normalized,
+        page: ROUTES[normalized] || "formeln.txt"
+      };
+    }
 
-      const frame = document.querySelector('frame[name="in"]');
-      if (frame) {
-        frame.src = targetPage;
+    function updateActiveLink(activeKey) {
+      const links = listEl.querySelectorAll("a[data-key]");
+      for (const link of links) {
+        link.classList.toggle("active", link.dataset.key === activeKey);
       }
+    }
+
+    function navigateToKey(key, updateHistory = true) {
+      const { normalized, page } = resolveTargetPage(key);
+      frame.src = page;
+      updateActiveLink(normalized);
+
+      if (updateHistory) {
+        const url = new URL(window.location.href);
+        if (normalized) {
+          url.searchParams.set("link", key);
+        } else {
+          url.searchParams.delete("link");
+        }
+        window.history.pushState({ key }, "", url.toString());
+      }
+    }
+
+    for (const item of NAV_ITEMS) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("link", item.key);
+
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = url.toString();
+      a.dataset.key = item.key;
+      a.textContent = item.label;
+
+      a.addEventListener("click", function (event) {
+        event.preventDefault();
+        navigateToKey(item.key, true);
+        setMenuOpen(false);
+      });
+
+      li.appendChild(a);
+      listEl.appendChild(li);
+    }
+
+    const initialParams = new URLSearchParams(window.location.search);
+    const initialLink = initialParams.get("link") || "";
+    const { normalized: initialKey, page: initialPage } = resolveTargetPage(initialLink);
+    frame.src = initialPage;
+    updateActiveLink(initialKey);
+
+    window.addEventListener("popstate", function () {
+      const params = new URLSearchParams(window.location.search);
+      const { normalized, page } = resolveTargetPage(params.get("link") || "");
+      frame.src = page;
+      updateActiveLink(normalized);
     });
   </script>
-</head>
-
-  <frameset cols="100, *">
-    <frame src="navigation.html" name="navigation">
-    <frame src="formeln.html" name="in">
-  </frameset>
+</body>
 </html>
