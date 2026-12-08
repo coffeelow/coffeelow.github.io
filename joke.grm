@@ -1,9 +1,6 @@
-
 I ::=
-  "5-mode procedural joke grammar"
+  "10-mode procedural joke grammar"
 ;
-
-
 
 S ::=
   Mode1
@@ -11,6 +8,11 @@ S ::=
   | Mode3
   | Mode4
   | Mode5
+  | Mode6
+  | Mode7
+  | Mode8
+  | Mode9
+  | Mode10
 ;
 
 Mode1 ::=
@@ -38,6 +40,14 @@ Agent ::=
   | "The daemon"
   | "The clock"
   | "The socket"
+  | "The patrol car"
+  | "The ambulance"
+  | "The street musician"
+  | "The German commuter"
+  | "The newcomer"
+  | "The night-shift nurse"
+  | "The clerk at the ministry"
+  | "The bakery apprentice"
 ;
 
 Target ::=
@@ -61,6 +71,14 @@ Target ::=
   | "the background job"
   | "the midnight tick"
   | "the open stream"
+  | "the double-parked van"
+  | "the emergency room desk"
+  | "the tuning peg"
+  | "the late regional train"
+  | "the translated form"
+  | "the press speaker"
+  | "the neighbor on the stairs"
+  | "the sourdough starter"
 ;
 
 Miss ::=
@@ -84,6 +102,10 @@ Miss ::=
   | "try again"
   | "still searching"
   | "almost there"
+  | "wrong district"
+  | "still in committee"
+  | "flat by a quarter tone"
+  | "missing a stamp"
 ;
 
 Hit ::=
@@ -107,6 +129,10 @@ Hit ::=
   | "yes right there!"
   | "yes full circle!"
   | "yes done!"
+  | "yes siren on!"
+  | "yes in tune!"
+  | "yes approved in triplicate!"
+  | "yes right on schedule!"
 ;
 
 Mode2 ::=
@@ -134,6 +160,10 @@ Macro ::=
   | "A monsoon season"
   | "A distributed ledger"
   | "The observable universe"
+  | "A national coalition government"
+  | "A city hospital emergency wing"
+  | "A symphony orchestra in full rehearsal"
+  | "A cross-border migration story"
 ;
 
 MacroAct ::=
@@ -157,6 +187,10 @@ MacroAct ::=
   | "stretches toward infinity"
   | "spirals inward without a sound"
   | "peaks and resets on schedule"
+  | "debates a footnote until dawn"
+  | "wails through three intersections with blue lights"
+  | "builds a crescendo for forty brass players"
+  | "crosses four time zones with one suitcase"
 ;
 
 Micro ::=
@@ -180,6 +214,10 @@ Micro ::=
   | "a drop hanging from a faucet"
   | "a shadow shifting one inch"
   | "a single zero sitting alone"
+  | "a parking ticket tucked under a wiper"
+  | "a band-aid placed on a paper cut"
+  | "a guitar pick dropped inside an acoustic body"
+  | "a polite 'Entschuldigung' in a narrow aisle"
 ;
 
 Mode3 ::=
@@ -207,6 +245,10 @@ System ::=
   | "The scheduler"
   | "The parser"
   | "The checksum"
+  | "The municipal precinct"
+  | "The hospital triage board"
+  | "The touring musician"
+  | "The residency office"
 ;
 
 Action ::=
@@ -230,6 +272,10 @@ Action ::=
   | "compiles its own assumptions"
   | "verifies its own proof"
   | "iterates on its own output"
+  | "files a report on its own traffic stop"
+  | "re-checks its own blood pressure"
+  | "transposes its own chorus into minor"
+  | "translates its own bureaucracy into plain speech"
 ;
 
 Outcome ::=
@@ -253,6 +299,10 @@ Outcome ::=
   | "until the loop has nowhere left to go"
   | "until the sign flips to imaginary i"
   | "until the whole thing reduces to one"
+  | "until the precinct issues a warning to itself"
+  | "until every bed has a clipboard"
+  | "until the encore sounds like the soundcheck"
+  | "until the German rulebook agrees with the newcomer"
 ;
 
 Mode4 ::=
@@ -280,6 +330,10 @@ Thing ::=
   | "a click"
   | "a draft"
   | "a fraction"
+  | "a siren"
+  | "a chord"
+  | "a passport stamp"
+  | "a hospital slip"
 ;
 
 Space ::=
@@ -303,6 +357,10 @@ Space ::=
   | "by the door"
   | "in the wind"
   | "on the scale"
+  | "outside the police station"
+  | "down the hospital corridor"
+  | "inside the rehearsal cellar"
+  | "across the border bridge"
 ;
 
 Shift ::=
@@ -326,6 +384,10 @@ Shift ::=
   | "it turns into the same question"
   | "it drifts back to the center"
   | "it closes on the same zero"
+  | "it resolves to a major seventh"
+  | "it gets stamped with yesterday's date"
+  | "it turns left at the flashing light"
+  | "it arrives with an extra thermos of tea"
 ;
 
 Mode5 ::=
@@ -353,6 +415,10 @@ Tool ::=
   | "The filter"
   | "The pointer"
   | "The metronome"
+  | "The breathalyzer"
+  | "The fever chart"
+  | "The chord sheet"
+  | "The official decree"
 ;
 
 Reversal ::=
@@ -376,6 +442,408 @@ Reversal ::=
   | "sifts the noise out of the silence"
   | "points back at the hand holding the mouse"
   | "sets the tempo for the heartbeat"
+  | "asks the officer how the night shift feels"
+  | "tells the doctor to get some sleep"
+  | "improvises a solo over the sheet music"
+  | "asks the minister what the law actually means"
+;
+
+Mode6 ::=
+  Trigger ", so " Overreaction "."
+;
+
+Trigger ::=
+  "One spacebar is pressed twice"
+  | "A coffee cup cools by half a degree"
+  | "The cursor blinks one beat out of sync"
+  | "A single semicolon goes missing"
+  | "One leaf touches the windowsill"
+  | "A packet arrives three nanoseconds late"
+  | "The kettle clicks before boiling"
+  | "A variable is named temp2"
+  | "One snowflake lands on the router"
+  | "The clock shifts by a leap second"
+  | "A footnote loses its asterisk"
+  | "One fan spins five RPM faster"
+  | "A shadow crosses the keyboard"
+  | "The voltage dips by one millivolt"
+  | "A bookmark slips out of page twelve"
+  | "One bit flips in unused memory"
+  | "The room goes quiet for four seconds"
+  | "A comment gets deleted from line one"
+  | "One drop hits the empty sink"
+  | "The mouse moves a single pixel left"
+  | "A bassist plucks an open E string"
+  | "An ambulance parks two houses down"
+  | "A foreigner asks for directions in fluent German"
+  | "A German corrects a timetable by three minutes"
+;
+
+Overreaction ::=
+  "the entire cluster elects a new leader"
+  | "three satellites recalculate their orbit"
+  | "the compiler writes an apology letter"
+  | "winter arrives forty minutes early"
+  | "the kernel panics in classical Latin"
+  | "every clock in the house resets to midnight"
+  | "the database normalizes itself into dust"
+  | "the horizon tilts by two arcseconds"
+  | "the garbage collector sweeps up the desk"
+  | "a fresh theorem proves the room is empty"
+  | "the router opens a portal to localhost"
+  | "all open tabs file for early retirement"
+  | "the barometer predicts yesterday"
+  | "the stack unwinds back to 1970"
+  | "the algorithm declares a local holiday"
+  | "gravity takes a brief coffee break"
+  | "the linter rewrites the whole alphabet"
+  | "the tide reverses in the teacup"
+  | "the scheduler postpones Tuesday"
+  | "the checksum demands a recount"
+  | "parliament forms an emergency subcommittee"
+  | "the whole street clears a lane with applause"
+  | "the entire subway car hums the bassline"
+  | "the registry office prints a commemorative certificate"
+;
+
+Mode7 ::=
+  "When " Condition ", " Paradox "."
+;
+
+Condition ::=
+  "the cache is completely empty"
+  | "every test passes on the first run"
+  | "the coffee is finally hot"
+  | "the proof fits in the margin"
+  | "the network latency hits zero"
+  | "the clock strikes thirteen"
+  | "the silence becomes measurable"
+  | "the map matches the territory"
+  | "the recursion reaches depth zero"
+  | "the snow stops mid-air"
+  | "the buffer is both full and empty"
+  | "the pointer points to itself"
+  | "the equation balances on both sides"
+  | "the server has nothing left to serve"
+  | "the shadow outruns the lamp"
+  | "the index starts at minus one"
+  | "the pendulum pauses at the peak"
+  | "the log file contains only truth"
+  | "the key turns without a lock"
+  | "the simulation finishes early"
+  | "the siren stops right outside the ward"
+  | "a government announces a short form"
+  | "a musician plays the exact same note twice"
+  | "a newcomer knows every shortcut in town"
+;
+
+Paradox ::=
+  "it takes twice as long to find nothing"
+  | "the bug hides inside the test suite"
+  | "the mug turns out to be imaginary"
+  | "nobody remembers what the theorem asked"
+  | "the reply arrives before the question"
+  | "yesterday refuses to check out"
+  | "the microphone clips on pure quiet"
+  | "there is nowhere left to walk"
+  | "the base case calls the function again"
+  | "winter has to wait for permission"
+  | "reading it changes the count"
+  | "dereferencing it returns the room"
+  | "zero quietly equals one"
+  | "it requests a status update from itself"
+  | "noon arrives from the wrong direction"
+  | "the first item is already behind you"
+  | "time forgets which way to swing"
+  | "nobody believes a single line of it"
+  | "the door opens from the inside out"
+  | "it restarts just to double-check"
+  | "the emergency call is about a quiet hallway"
+  | "the form requires proof that you filled it out"
+  | "the local still sounds like a foreign accent"
+  | "the German warning ends with 'vielleicht'"
+;
+
+Mode8 ::=
+  Observer " measures " Phenomenon ", and gets " Result "."
+;
+
+Observer ::=
+  "The oscilloscope"
+  | "The sundial"
+  | "The profiler"
+  | "The Geiger counter"
+  | "The barometer"
+  | "The spectrograph"
+  | "The compass"
+  | "The seismograph"
+  | "The logic analyzer"
+  | "The hourglass"
+  | "The altimeter"
+  | "The voltmeter"
+  | "The rain gauge"
+  | "The caliper"
+  | "The tachometer"
+  | "The chronometer"
+  | "The interferogram"
+  | "The packet sniffer"
+  | "The plumb line"
+  | "The thermal camera"
+  | "The hospital monitor"
+  | "The police radar"
+  | "The studio tuner"
+  | "The census ledger"
+;
+
+Phenomenon ::=
+  "an empty coffee mug"
+  | "a sleeping background thread"
+  | "the gap between two heartbeats"
+  | "a frozen progress bar"
+  | "the hum of an idle transformer"
+  | "a dead pixel at the edge"
+  | "the echo inside an empty hall"
+  | "a zero-byte file"
+  | "the drift of a continent"
+  | "an uninitialized variable"
+  | "the reflection in dark glass"
+  | "a loop with no exit condition"
+  | "the weight of an unsent draft"
+  | "a standing wave in a cup"
+  | "the pause before an answer"
+  | "a stray cosmic ray"
+  | "the static between two stations"
+  | "a half-open socket"
+  | "the dust on a closed lid"
+  | "an asymptote approaching zero"
+  | "an ambulance idling at a red light"
+  | "a drummer counting in five-four"
+  | "a government press conference"
+  | "a newcomer unpacking two boxes"
+;
+
+Result ::=
+  "pi to four decimal places"
+  | "a gentle hum in B-flat"
+  | "exactly one polite shrug"
+  | "forty-two milliseconds of pure doubt"
+  | "a straight line with a tiny wink"
+  | "three degrees west of nowhere"
+  | "the exact temperature of nostalgia"
+  | "a spike shaped like a question mark"
+  | "zero plus a rounding error"
+  | "the resonance frequency of a spoon"
+  | "a negative voltage of mild surprise"
+  | "half a wavelength of silence"
+  | "an integer that refuses to round"
+  | "the precise mass of a rumor"
+  | "a clean sine wave with cold feet"
+  | "one bit of unexplained optimism"
+  | "the barometric pressure of Monday"
+  | "a flatline that occasionally blinks"
+  | "nine-tenths of a miracle"
+  | "the square root of a sigh"
+  | "440 hertz with a hint of espresso"
+  | "a calm pulse and a loud opinion"
+  | "zero kilometers per hour in first gear"
+  | "sixteen pages of calm clarification"
+;
+
+Mode9 ::=
+  "At " Moment ", " Subject " " QuietAct " " Detail "."
+;
+
+Moment ::=
+  "03:14 in the morning"
+  | "the end of the last iteration"
+  | "the exact second the power flickers"
+  | "the bottom of the fourth cup"
+  | "the edge of the floating-point range"
+  | "the last tick before midnight"
+  | "the pause between two keystrokes"
+  | "the final frame of the render"
+  | "the moment the fan spins down"
+  | "the border of the Mandelbrot set"
+  | "the top of the stack"
+  | "the tail end of a long uptime"
+  | "the first frost on the window"
+  | "the quietest millisecond of the cycle"
+  | "the turn of the fiscal second"
+  | "the last line of the log"
+  | "the exact middle of nowhere"
+  | "the threshold of convergence"
+  | "the fading tail of an echo"
+  | "the instant before the prompt returns"
+  | "the shift change at the hospital"
+  | "the last tram back to the depot"
+  | "the quiet hour before the ministry opens"
+  | "the end of a late-night jam session"
+;
+
+Subject ::=
+  "the daemon"
+  | "the cursor"
+  | "the old router"
+  | "the stray pointer"
+  | "the idle core"
+  | "the pocket watch"
+  | "the forgotten cron job"
+  | "the cold radiator"
+  | "the last packet"
+  | "the lonely pixel"
+  | "the coffee spoon"
+  | "the sleeping thread"
+  | "the compiler"
+  | "the weather vane"
+  | "the root node"
+  | "the checksum"
+  | "the night train"
+  | "the static charge"
+  | "the index finger"
+  | "the open bracket"
+  | "the duty officer"
+  | "the hospital pharmacist"
+  | "the jazz saxophonist"
+  | "the foreign correspondent"
+;
+
+QuietAct ::=
+  "waits patiently for"
+  | "trades places with"
+  | "quietly rounds off"
+  | "leans slightly toward"
+  | "keeps watch over"
+  | "folds itself into"
+  | "whispers a zero to"
+  | "counts the breaths of"
+  | "balances on top of"
+  | "borrows a bit from"
+  | "casts a long shadow across"
+  | "shares a warm register with"
+  | "leaves a tiny footprint on"
+  | "hums a lullaby to"
+  | "mirrors the posture of"
+  | "hands the baton to"
+  | "settles right beside"
+  | "tucks a comma under"
+  | "listens closely to"
+  | "nods once at"
+  | "pours lukewarm tea for"
+  | "checks the pulse of"
+  | "tunes a spare string for"
+  | "translates a joke for"
+;
+
+Detail ::=
+  "its own closing parenthesis"
+  | "the steam rising off the mug"
+  | "the next unallocated byte"
+  | "a sleeping garbage collector"
+  | "the dust motes in the monitor glow"
+  | "an empty array of length zero"
+  | "the ghost of a previous session"
+  | "a half-finished thought in RAM"
+  | "the hum of the refrigerator"
+  | "one stubbornly unaligned address"
+  | "the faintest ripple in the glass"
+  | "a forgotten TODO from last winter"
+  | "the reflection of a blinking LED"
+  | "the quietest branch of the tree"
+  | "a single snowflake on the sill"
+  | "the remainder after division by one"
+  | "an unplugged Ethernet cable"
+  | "the space after the final period"
+  | "a dream about linear time"
+  | "the stillness before Enter"
+  | "the blue light reflecting on wet asphalt"
+  | "a hospital curtain stirring in a draft"
+  | "a guitar case resting by the radiator"
+  | "a German dictionary dog-eared at 'Ordnung'"
+;
+
+Mode10 ::=
+  "Instead of " Expected ", " Entity " " Twist "."
+;
+
+Expected ::=
+  "throwing an exception"
+  | "converging to zero"
+  | "finishing the compile"
+  | "returning a boolean"
+  | "cooling down properly"
+  | "closing the socket"
+  | "halting on schedule"
+  | "sorting the array"
+  | "flushing the buffer"
+  | "answering the ping"
+  | "freeing the memory"
+  | "breaking out of the loop"
+  | "printing the summary"
+  | "resolving the hostname"
+  | "validating the token"
+  | "reaching equilibrium"
+  | "saving the state"
+  | "dropping the packet"
+  | "clearing the screen"
+  | "ending the recursion"
+  | "writing a parking fine"
+  | "admitting a patient"
+  | "passing a new bill"
+  | "playing the bridge"
+;
+
+Entity ::=
+  "the kernel"
+  | "the solver"
+  | "the parser"
+  | "the espresso machine"
+  | "the neural net"
+  | "the watchmaker"
+  | "the binary tree"
+  | "the load balancer"
+  | "the physicist"
+  | "the state machine"
+  | "the refrigerator"
+  | "the theorem prover"
+  | "the shell script"
+  | "the pendulum"
+  | "the memory manager"
+  | "the cartographer"
+  | "the daemon"
+  | "the synthesizer"
+  | "the hash table"
+  | "the night shift"
+  | "the police inspector"
+  | "the government spokesperson"
+  | "the ambulance crew"
+  | "the touring cellist"
+;
+
+Twist ::=
+  "simply brews another pot"
+  | "starts humming in three-four time"
+  | "leaves a polite note on the heap"
+  | "promotes the warning to a lifestyle"
+  | "folds the timeline into a paper crane"
+  | "adopts the off-by-one error as a pet"
+  | "declares the whole matrix diagonal"
+  | "stares out the window at the snow"
+  | "wraps the silence in valid JSON"
+  | "returns a postcard from infinity"
+  | "turns the stack into a spiral staircase"
+  | "asks the user how their day went"
+  | "caches the doubt for later reuse"
+  | "splits the difference into imaginary parts"
+  | "gives the CPU core five minutes off"
+  | "labels the chaos as a feature"
+  | "counts backwards from minus zero"
+  | "sends a thank-you packet to nobody"
+  | "balances a spoon on the nose of the curve"
+  | "goes to sleep with one eye on the clock"
+  | "gives the stray cat a safety vest"
+  | "prescribes twenty minutes of walking in the rain"
+  | "turns the press briefing into a folk song"
+  | "greets the newcomer like an old school friend"
 ;
 
 
