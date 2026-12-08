@@ -47,6 +47,52 @@
     .reload-btn:hover {
       background: #3f3f46;
     }
+    .grammar-toggle-btn {
+      background: #1f2937;
+      color: #f9fafb;
+      border: 1px solid #4b5563;
+      font-family: inherit;
+      font-size: 0.85em;
+      padding: 4px 10px;
+      cursor: pointer;
+      animation: blink-prompt 1.1s steps(2, start) infinite;
+    }
+    .grammar-toggle-btn.is-open {
+      animation: none;
+      background: #374151;
+      color: #fde68a;
+    }
+    .grammar-toggle-btn:hover {
+      background: #374151;
+    }
+    @keyframes blink-prompt {
+      0%, 49% {
+        opacity: 1;
+        border-color: #fbbf24;
+        color: #fef08a;
+      }
+      50%, 100% {
+        opacity: 0.25;
+        border-color: #52525b;
+        color: #9ca3af;
+      }
+    }
+    .grammar-panel {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #444;
+    }
+    .grammar-panel.open {
+      display: block;
+    }
+    .grammar-source {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #d1d5db;
+      font-size: 0.88em;
+    }
     .eintrag {
       color: #a7f3d0;
       margin-bottom: 6px;
@@ -77,12 +123,44 @@
     <div id="witze-liste"></div>
   </div>
 
+  <div class="box">
+    <div class="box-header">
+      <div class="box-titel">Grammatik 1 — joke.grm</div>
+      <button
+        type="button"
+        class="grammar-toggle-btn"
+        data-target="panel-joke-grm"
+        data-src="joke.grm"
+        aria-expanded="false"
+      >Grammatik einblenden</button>
+    </div>
+    <div id="panel-joke-grm" class="grammar-panel">
+      <pre class="grammar-source">Noch nicht geladen.</pre>
+    </div>
+  </div>
+
   <div class="box vietnam-box">
     <div class="box-header">
       <div class="box-titel">Rainbow Six in Vietnam — 10 dynamische Taktik-Modi:</div>
       <button class="reload-btn" id="btn-vietnam">Neu würfeln</button>
     </div>
     <div id="vietnam-liste"></div>
+  </div>
+
+  <div class="box vietnam-box">
+    <div class="box-header">
+      <div class="box-titel">Grammatik 2 — vietnam.grm</div>
+      <button
+        type="button"
+        class="grammar-toggle-btn"
+        data-target="panel-vietnam-grm"
+        data-src="vietnam.grm"
+        aria-expanded="false"
+      >Grammatik einblenden</button>
+    </div>
+    <div id="panel-vietnam-grm" class="grammar-panel">
+      <pre class="grammar-source">Noch nicht geladen.</pre>
+    </div>
   </div>
 
   <pre class="formeln-content">O(x = f(f)) = sin(poly(mksa))
@@ -120,7 +198,7 @@ O(O) = 1
 	- die Kontext-Eins
 	- man wartet einen Zustand ab und RLt (Reinforcement Learing) zB real
 
-O(i) &lt; 0
+O(i) < 0
 	- weil imaginäar
 	- Berechnung nur mit Formelsammlung
 
@@ -130,7 +208,7 @@ rootkid 1 to rootkit 2 to n :
 
 x = f(f) € O(sin(poly(mksa)))
 O € O(1)
-i € O(&lt; 0)</pre>
+i € O(< 0)</pre>
 
   <script>
     (function () {
@@ -1109,6 +1187,41 @@ i € O(&lt; 0)</pre>
       function renderVietnam() {
         renderBatch("vietnam-liste", generateVietnam, 10);
       }
+
+      async function loadGrammarFile(panel, src) {
+        const pre = panel.querySelector(".grammar-source");
+        if (!pre || panel.dataset.loaded === "true") return;
+
+        pre.textContent = `Lade ${src}...`;
+        try {
+          const res = await fetch(src, { cache: "no-store" });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          pre.textContent = await res.text();
+          panel.dataset.loaded = "true";
+        } catch (err) {
+          pre.textContent = `Fehler beim Laden von ${src}: ${err.message}`;
+        }
+      }
+
+      document.querySelectorAll(".grammar-toggle-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.getAttribute("data-target");
+          const src = btn.getAttribute("data-src");
+          const panel = document.getElementById(targetId);
+          if (!panel) return;
+
+          const isOpen = panel.classList.toggle("open");
+          btn.classList.toggle("is-open", isOpen);
+          btn.setAttribute("aria-expanded", String(isOpen));
+          btn.textContent = isOpen ? "Grammatik ausblenden" : "Grammatik einblenden";
+
+          if (isOpen && src) {
+            await loadGrammarFile(panel, src);
+          }
+        });
+      });
 
       document.getElementById("btn-witze").addEventListener("click", renderJokes);
       document.getElementById("btn-vietnam").addEventListener("click", renderVietnam);
