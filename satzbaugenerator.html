@@ -1248,12 +1248,6 @@
         });
       });
 
-      document.getElementById("btn-witze").addEventListener("click", renderJokes);
-      document.getElementById("btn-vietnam").addEventListener("click", renderVietnam);
-
-      renderJokes();
-      renderVietnam();
-
       // =========================================================================
       // VORLESE-FUNKTION + HINTERGRUND-WORKAROUND (Silent Audio Loop + Media Session)
       // =========================================================================
@@ -1269,6 +1263,50 @@
       let nextSpeakAt = 0;
       let isSpeaking = false;
       let lastSpokenText = "";
+      let turnId = 0;
+
+      // Shuffle-Bag ohne Zurücklegen pro Durchlauf + Vermeidung direkter Wiederholung
+      let sentenceQueue = [];
+      let queueMode = null;
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(myrandom() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function resetSentenceQueue() {
+        sentenceQueue = [];
+        queueMode = null;
+      }
+
+      function getNextSentence(mode, sentences) {
+        if (queueMode !== mode || sentenceQueue.length === 0) {
+          queueMode = mode;
+          let nextBatch = shuffleArray(sentences);
+          if (nextBatch.length > 1 && nextBatch[0] === lastSpokenText) {
+            [nextBatch[0], nextBatch[1]] = [nextBatch[1], nextBatch[0]];
+          }
+          sentenceQueue = nextBatch;
+        }
+        return sentenceQueue.shift();
+      }
+
+      document.getElementById("btn-witze").addEventListener("click", () => {
+        renderJokes();
+        if (activeMode === "witze") resetSentenceQueue();
+      });
+
+      document.getElementById("btn-vietnam").addEventListener("click", () => {
+        renderVietnam();
+        if (activeMode === "vietnam") resetSentenceQueue();
+      });
+
+      renderJokes();
+      renderVietnam();
 
       function createSilentWavUrl(durationSec = 1, sampleRate = 8000) {
         const numSamples = durationSec * sampleRate;
@@ -1339,6 +1377,9 @@
               startReading("witze");
             } else {
               silentAudio.play().catch(() => {});
+              if ("speechSynthesis" in window && window.speechSynthesis.paused) {
+                window.speechSynthesis.resume();
+              }
               navigator.mediaSession.playbackState = "playing";
             }
           });
@@ -1350,11 +1391,8 @@
           });
           navigator.mediaSession.setActionHandler("nexttrack", () => {
             if (activeMode) {
-              if (nextTimer) {
-                clearTimeout(nextTimer);
-                nextTimer = null;
-              }
-              nextSpeakAt = 0;
+              clearAllTimers();
+              isSpeaking = false;
               speakRandomSentence();
             }
           });
@@ -1410,8 +1448,10 @@
       }
 
       function stopReading(updateStatus = true) {
+        turnId++;
         activeMode = null;
         isSpeaking = false;
+        resetSentenceQueue();
         clearAllTimers();
         stopKeepAliveAudio();
         if ("speechSynthesis" in window) {
@@ -1423,8 +1463,9 @@
         }
       }
 
-      function scheduleNext() {
-        if (!activeMode) return;
+      function scheduleNext(expectedTurn) {
+        if (!activeMode || expectedTurn !== turnId) return;
+        clearAllTimers();
         isSpeaking = false;
         const delayMs = Math.floor(myrandom() * 10001) + 10000; // 10 bis 20 Sek.
         nextSpeakAt = Date.now() + delayMs;
@@ -1432,9 +1473,8 @@
         const label = activeMode === "witze" ? "Witz" : "Vietnam-Satz";
         statusEl.textContent = `Warte ${seconds} Sek. bis zum nächsten ${label}...`;
 
-        if (nextTimer) clearTimeout(nextTimer);
         nextTimer = setTimeout(() => {
-          if (activeMode && !isSpeaking) {
+          if (activeMode && !isSpeaking && expectedTurn === turnId) {
             nextSpeakAt = 0;
             speakRandomSentence();
           }
@@ -1445,13 +1485,14 @@
         if (!activeMode) return;
 
         const currentMode = activeMode;
+        const currentTurn = ++turnId;
         const sentences = getSentencesForMode(currentMode);
         if (sentences.length === 0) {
           statusEl.textContent = "Keine Sätze gefunden.";
           return;
         }
 
-        const text = pick(sentences);
+        const text = getNextSentence(currentMode, sentences);
         lastSpokenText = text;
         isSpeaking = true;
         clearAllTimers();
@@ -1462,38 +1503,24 @@
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = "de-DE";
 
-        const estimatedDurationMs = Math.max(6000, text.length * 90 + 3000);
-        fallbackTimer = setTimeout(() => {
-          if (activeMode === currentMode && isSpeaking) {
-            scheduleNext();
-          }
-        }, estimatedDurationMs);
+        let settled = false;
+        const finishTurn = () => {
+          if (settled || currentTurn !== turnId || activeMode !== currentMode) return;
+          settled = true;
+          scheduleNext(currentTurn);
+        };
+
+        const estimatedDurationMs = Math.max(6000, text.length * 95 + 3500);
+        fallbackTimer = setTimeout(finishTurn, estimatedDurationMs);
 
         utterance.onstart = () => {
-          if (activeMode === currentMode) {
+          if (currentTurn === turnId && activeMode === currentMode) {
             statusEl.textContent = currentMode === "witze" ? "Liest Witz vor..." : "Liest Vietnam vor...";
           }
         };
 
-        utterance.onend = () => {
-          if (fallbackTimer) {
-            clearTimeout(fallbackTimer);
-            fallbackTimer = null;
-          }
-          if (activeMode === currentMode) {
-            scheduleNext();
-          }
-        };
-
-        utterance.onerror = () => {
-          if (fallbackTimer) {
-            clearTimeout(fallbackTimer);
-            fallbackTimer = null;
-          }
-          if (activeMode === currentMode) {
-            scheduleNext();
-          }
-        };
+        utterance.onend = finishTurn;
+        utterance.onerror = finishTurn;
 
         window.speechSynthesis.speak(utterance);
       }
@@ -1514,6 +1541,9 @@
         if (!activeMode) return;
         if (silentAudio.paused) {
           silentAudio.play().catch(() => {});
+        }
+        if ("speechSynthesis" in window && window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
         }
         if (!isSpeaking && nextSpeakAt > 0 && Date.now() >= nextSpeakAt) {
           clearAllTimers();
