@@ -227,14 +227,66 @@
 
   <script>
     // Eigener PRNG (Mulberry32) mit frischem Seed bei jedem Aufruf
-    let seed = (Date.now() ^ Math.floor(performance.now() * 1000) ^ ((Math.random() * 0x100000000) >>> 0)) >>> 0;
+function createXoshiro128StarStar(a, b, c, d) {
+  let s0 = a >>> 0, s1 = b >>> 0, s2 = c >>> 0, s3 = d >>> 0;
+  const rotl = (x, k) => ((x << k) | (x >>> (32 - k))) >>> 0;
+
+  return function next() {
+    const result = Math.imul(rotl(Math.imul(s1, 5) >>> 0, 7) >>> 0, 9) >>> 0;
+    const t = (s1 << 9) >>> 0;
+
+    s2 ^= s0;
+    s3 ^= s1;
+    s1 ^= s2;
+    s0 ^= s3;
+
+    s2 ^= t;
+    s3 = rotl(s3, 11);
+
+    return (result >>> 0) / 4294967296;
+  };
+}
+
+function seedWordsFromDate(now = new Date()) {
+  const ms = now.getTime();
+  const hi = Math.floor(ms / 0x100000000) >>> 0;
+  const lo = ms >>> 0;
+
+  const mix32 = (x) => {
+    x >>>= 0;
+    x = ((x >>> 16) ^ x) >>> 0;
+    x = Math.imul(x, 0x85ebca6b) >>> 0;
+    x = ((x >>> 13) ^ x) >>> 0;
+    x = Math.imul(x, 0xc2b2ae35) >>> 0;
+    return ((x >>> 16) ^ x) >>> 0;
+  };
+
+  return new Uint32Array([
+    mix32(lo ^ 0x9e3779b9),
+    mix32(hi ^ 0x243f6a88),
+    mix32((lo ^ hi) ^ 0xb7e15162),
+    mix32(Math.imul(lo, 0x27d4eb2d) ^ 0x165667b1)
+  ]);
+}
+
+// Wird genau einmal beim Laden der Seite ausgeführt:
+const seedWords = seedWordsFromDate(new Date());
+const myrandom = createXoshiro128StarStar(
+  seedWords[0],
+  seedWords[1],
+  seedWords[2],
+  seedWords[3]
+);
+
+
+/*    let seed = (Date.now() ^ Math.floor(performance.now() * 1000) ^ ((Math.random() * 0x100000000) >>> 0)) >>> 0;
 
     function myrandom() {
       seed = (seed + 0x6D2B79F5) >>> 0;
       let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    }
+    }*/
 
     (function () {
       const pick = (arr) => arr[Math.floor(myrandom() * arr.length)];
