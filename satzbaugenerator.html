@@ -1245,7 +1245,7 @@
       renderVietnam();
 
       // =========================================================================
-      // VORLESE-FUNKTION (Getrennt für Witze und Vietnam, 10–20 Sek. Intervall)
+      // VORLESE-FUNKTION + HINTERGRUND-WORKAROUND (Silent Audio Loop + Media Session)
       // =========================================================================
       const btnWitzeStart = document.getElementById("btn-witze-start");
       const btnWitzeStop = document.getElementById("btn-witze-stop");
@@ -1255,6 +1255,126 @@
 
       let activeMode = null; // 'witze' | 'vietnam' | null
       let nextTimer = null;
+      let fallbackTimer = null;
+      let nextSpeakAt = 0;
+      let isSpeaking = false;
+      let lastSpokenText = "";
+
+      // Erzeugt dynamisch eine gültige stille 1-Sekunden-WAV-Datei (8 kHz, 8-Bit Mono)
+      function createSilentWavUrl(durationSec = 1, sampleRate = 8000) {
+        const numSamples = durationSec * sampleRate;
+        const dataSize = numSamples;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        };
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, 1, true); // Mono
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate, true);
+        view.setUint16(32, 1, true); // BlockAlign
+        view.setUint16(34, 8, true); // BitsPerSample
+        writeStr(36, "data");
+        view.setUint32(40, dataSize, true);
+
+        // 128 entspricht Stille bei unsigned 8-Bit PCM
+        new Uint8Array(buffer, 44).fill(128);
+        return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+      }
+
+      const silentAudio = document.createElement("audio");
+      silentAudio.src = createSilentWavUrl(1, 8000);
+      silentAudio.loop = true;
+      silentAudio.preload = "auto";
+      silentAudio.setAttribute("playsinline", "");
+
+      // Zusätzlicher Taktgeber über das Audio-Element (läuft weiter, falls setTimeout im Hintergrund gedrosselt wird)
+      silentAudio.addEventListener("timeupdate", () => {
+        if (!activeMode || isSpeaking) return;
+        if (nextSpeakAt > 0 && Date.now() >= nextSpeakAt) {
+          nextSpeakAt = 0;
+          if (nextTimer) {
+            clearTimeout(nextTimer);
+            nextTimer = null;
+          }
+          speakRandomSentence();
+        }
+      });
+
+      function updateMediaSession(mode, sentenceText) {
+        if (!("mediaSession" in navigator)) return;
+        const title = mode === "witze"
+          ? "Witze-Generator (x = f(f))"
+          : "Rainbow Six in Vietnam";
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: sentenceText || title,
+          artist: title,
+          album: "Satzbaugenerator"
+        });
+        navigator.mediaSession.playbackState = "playing";
+      }
+
+      function setupMediaSessionHandlers() {
+        if (!("mediaSession" in navigator)) return;
+        try {
+          navigator.mediaSession.setActionHandler("play", () => {
+            if (!activeMode) {
+              startReading("witze");
+            } else {
+              silentAudio.play().catch(() => {});
+              navigator.mediaSession.playbackState = "playing";
+            }
+          });
+          navigator.mediaSession.setActionHandler("pause", () => {
+            stopReading(true);
+          });
+          navigator.mediaSession.setActionHandler("stop", () => {
+            stopReading(true);
+          });
+          navigator.mediaSession.setActionHandler("nexttrack", () => {
+            if (activeMode) {
+              if (nextTimer) {
+                clearTimeout(nextTimer);
+                nextTimer = null;
+              }
+              nextSpeakAt = 0;
+              speakRandomSentence();
+            }
+          });
+        } catch (_) {
+          // Einzelne MediaSession-Actions werden nicht von jedem Browser unterstützt
+        }
+      }
+
+      setupMediaSessionHandlers();
+
+      async function startKeepAliveAudio(mode) {
+        try {
+          silentAudio.volume = 0.01;
+          await silentAudio.play();
+          updateMediaSession(mode, lastSpokenText);
+        } catch (err) {
+          statusEl.textContent = "Hinweis: Hintergrund-Audio vom Browser blockiert (" + err.name + ").";
+        }
+      }
+
+      function stopKeepAliveAudio() {
+        silentAudio.pause();
+        silentAudio.currentTime = 0;
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "none";
+        }
+      }
 
       function getSentencesForMode(mode) {
         const selector = mode === "witze" ? "#witze-liste .eintrag" : "#vietnam-liste .eintrag";
@@ -1272,12 +1392,23 @@
         btnVietnamStop.disabled = activeMode !== "vietnam";
       }
 
-      function stopReading(updateStatus = true) {
-        activeMode = null;
+      function clearAllTimers() {
         if (nextTimer) {
           clearTimeout(nextTimer);
           nextTimer = null;
         }
+        if (fallbackTimer) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        nextSpeakAt = 0;
+      }
+
+      function stopReading(updateStatus = true) {
+        activeMode = null;
+        isSpeaking = false;
+        clearAllTimers();
+        stopKeepAliveAudio();
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
         }
@@ -1289,13 +1420,19 @@
 
       function scheduleNext() {
         if (!activeMode) return;
+        isSpeaking = false;
         const delayMs = Math.floor(Math.random() * 10001) + 10000; // 10 bis 20 Sek.
+        nextSpeakAt = Date.now() + delayMs;
         const seconds = (delayMs / 1000).toFixed(1);
         const label = activeMode === "witze" ? "Witz" : "Vietnam-Satz";
         statusEl.textContent = `Warte ${seconds} Sek. bis zum nächsten ${label}...`;
 
+        if (nextTimer) clearTimeout(nextTimer);
         nextTimer = setTimeout(() => {
-          speakRandomSentence();
+          if (activeMode && !isSpeaking) {
+            nextSpeakAt = 0;
+            speakRandomSentence();
+          }
         }, delayMs);
       }
 
@@ -1310,10 +1447,23 @@
         }
 
         const text = pick(sentences);
+        lastSpokenText = text;
+        isSpeaking = true;
+        clearAllTimers();
+
+        updateMediaSession(currentMode, text);
         window.speechSynthesis.cancel();
 
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = "de-DE";
+
+        // Sicherheits-Timer, falls onend im gesperrten Zustand vom Browser verschluckt wird
+        const estimatedDurationMs = Math.max(6000, text.length * 90 + 3000);
+        fallbackTimer = setTimeout(() => {
+          if (activeMode === currentMode && isSpeaking) {
+            scheduleNext();
+          }
+        }, estimatedDurationMs);
 
         utterance.onstart = () => {
           if (activeMode === currentMode) {
@@ -1322,12 +1472,20 @@
         };
 
         utterance.onend = () => {
+          if (fallbackTimer) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+          }
           if (activeMode === currentMode) {
             scheduleNext();
           }
         };
 
         utterance.onerror = () => {
+          if (fallbackTimer) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+          }
           if (activeMode === currentMode) {
             scheduleNext();
           }
@@ -1344,8 +1502,21 @@
         stopReading(false);
         activeMode = mode;
         updateButtons();
+        startKeepAliveAudio(mode);
         speakRandomSentence();
       }
+
+      // Falls das Display wieder entsperrt wird, prüfen ob noch eine Sprachausgabe oder ein Timer hängt
+      document.addEventListener("visibilitychange", () => {
+        if (!activeMode) return;
+        if (silentAudio.paused) {
+          silentAudio.play().catch(() => {});
+        }
+        if (!isSpeaking && nextSpeakAt > 0 && Date.now() >= nextSpeakAt) {
+          clearAllTimers();
+          speakRandomSentence();
+        }
+      });
 
       btnWitzeStart.addEventListener("click", () => startReading("witze"));
       btnWitzeStop.addEventListener("click", () => stopReading(true));
