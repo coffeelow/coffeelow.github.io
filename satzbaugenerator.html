@@ -13,6 +13,55 @@
       padding: 16px;
       line-height: 1.5;
     }
+    .tts-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      background: #181818;
+      border: 1px solid #333;
+      flex-wrap: wrap;
+    }
+    .tts-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tts-btn {
+      background: #27272a;
+      color: #e4e4e7;
+      border: 1px solid #52525b;
+      font-family: inherit;
+      font-size: 0.88em;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .tts-btn:hover:not(:disabled) {
+      background: #3f3f46;
+    }
+    .tts-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .tts-btn.witze-active {
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+    .tts-btn.vietnam-active {
+      border-color: #fbbf24;
+      color: #fde68a;
+    }
+    .tts-btn.stop-btn:hover:not(:disabled) {
+      border-color: #f87171;
+      color: #fca5a5;
+    }
+    .tts-status {
+      color: #a1a1aa;
+      font-size: 0.85em;
+      margin-left: auto;
+    }
     .box {
       background: #181818;
       border: 1px solid #333;
@@ -115,6 +164,19 @@
 </head>
 <body>
 
+  <!-- Steuerung für Sprachausgabe ganz oben -->
+  <div class="tts-controls">
+    <div class="tts-group">
+      <button type="button" class="tts-btn" id="btn-witze-start">▶ Witze vorlesen Start</button>
+      <button type="button" class="tts-btn stop-btn" id="btn-witze-stop" disabled>■ Witze vorlesen Stopp</button>
+    </div>
+    <div class="tts-group">
+      <button type="button" class="tts-btn" id="btn-vietnam-start">▶ Vietnam vorlesen Start</button>
+      <button type="button" class="tts-btn stop-btn" id="btn-vietnam-stop" disabled>■ Vietnam vorlesen Stopp</button>
+    </div>
+    <span class="tts-status" id="tts-status">Bereit (Pause: 10–20 Sek.)</span>
+  </div>
+
   <div class="box">
     <div class="box-header">
       <div class="box-titel">x = f(f) — 10 dynamische Witze-Modi (inkl. weltlicher Elemente):</div>
@@ -162,8 +224,6 @@
       <pre class="grammar-source">Noch nicht geladen.</pre>
     </div>
   </div>
-
-
 
   <script>
     (function () {
@@ -1183,6 +1243,115 @@
 
       renderJokes();
       renderVietnam();
+
+      // =========================================================================
+      // VORLESE-FUNKTION (Getrennt für Witze und Vietnam, 10–20 Sek. Intervall)
+      // =========================================================================
+      const btnWitzeStart = document.getElementById("btn-witze-start");
+      const btnWitzeStop = document.getElementById("btn-witze-stop");
+      const btnVietnamStart = document.getElementById("btn-vietnam-start");
+      const btnVietnamStop = document.getElementById("btn-vietnam-stop");
+      const statusEl = document.getElementById("tts-status");
+
+      let activeMode = null; // 'witze' | 'vietnam' | null
+      let nextTimer = null;
+
+      function getSentencesForMode(mode) {
+        const selector = mode === "witze" ? "#witze-liste .eintrag" : "#vietnam-liste .eintrag";
+        const nodes = document.querySelectorAll(selector);
+        return Array.from(nodes).map((el) => el.textContent.replace(/^\d+\.\s*/, "").trim());
+      }
+
+      function updateButtons() {
+        btnWitzeStart.disabled = activeMode === "witze";
+        btnWitzeStart.classList.toggle("witze-active", activeMode === "witze");
+        btnWitzeStop.disabled = activeMode !== "witze";
+
+        btnVietnamStart.disabled = activeMode === "vietnam";
+        btnVietnamStart.classList.toggle("vietnam-active", activeMode === "vietnam");
+        btnVietnamStop.disabled = activeMode !== "vietnam";
+      }
+
+      function stopReading(updateStatus = true) {
+        activeMode = null;
+        if (nextTimer) {
+          clearTimeout(nextTimer);
+          nextTimer = null;
+        }
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
+        updateButtons();
+        if (updateStatus) {
+          statusEl.textContent = "Gestoppt.";
+        }
+      }
+
+      function scheduleNext() {
+        if (!activeMode) return;
+        const delayMs = Math.floor(Math.random() * 10001) + 10000; // 10 bis 20 Sek.
+        const seconds = (delayMs / 1000).toFixed(1);
+        const label = activeMode === "witze" ? "Witz" : "Vietnam-Satz";
+        statusEl.textContent = `Warte ${seconds} Sek. bis zum nächsten ${label}...`;
+
+        nextTimer = setTimeout(() => {
+          speakRandomSentence();
+        }, delayMs);
+      }
+
+      function speakRandomSentence() {
+        if (!activeMode) return;
+
+        const currentMode = activeMode;
+        const sentences = getSentencesForMode(currentMode);
+        if (sentences.length === 0) {
+          statusEl.textContent = "Keine Sätze gefunden.";
+          return;
+        }
+
+        const text = pick(sentences);
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = "de-DE";
+
+        utterance.onstart = () => {
+          if (activeMode === currentMode) {
+            statusEl.textContent = currentMode === "witze" ? "Liest Witz vor..." : "Liest Vietnam vor...";
+          }
+        };
+
+        utterance.onend = () => {
+          if (activeMode === currentMode) {
+            scheduleNext();
+          }
+        };
+
+        utterance.onerror = () => {
+          if (activeMode === currentMode) {
+            scheduleNext();
+          }
+        };
+
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function startReading(mode) {
+        if (!("speechSynthesis" in window)) {
+          statusEl.textContent = "Sprachausgabe wird von diesem Browser nicht unterstützt.";
+          return;
+        }
+        stopReading(false);
+        activeMode = mode;
+        updateButtons();
+        speakRandomSentence();
+      }
+
+      btnWitzeStart.addEventListener("click", () => startReading("witze"));
+      btnWitzeStop.addEventListener("click", () => stopReading(true));
+
+      btnVietnamStart.addEventListener("click", () => startReading("vietnam"));
+      btnVietnamStop.addEventListener("click", () => stopReading(true));
     })();
   </script>
 
