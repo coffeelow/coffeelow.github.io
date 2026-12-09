@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schreibtisch Sport</title>
+  <script src="gpu-browser.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0f0f12;
+      color: #f4f4f5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: hidden;
+    }
+
+    /* Zentrierter Start- & Ladebildschirm */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #0f0f12;
+      z-index: 10;
+    }
+
+    #start-btn {
+      font-family: inherit;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: bold;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 28px 64px;
+      color: #f4f4f5;
+      background: #18181b;
+      border: 2px solid #52525b;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    #start-btn:hover {
+      background: #27272a;
+      border-color: #a1a1aa;
+    }
+
+    #start-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Große Progressbar */
+    #progress-container {
+      display: none;
+      width: min(860px, 90vw);
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    #progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+      color: #d4d4d8;
+    }
+
+    #progress-track {
+      width: 100%;
+      height: 44px;
+      background: #18181b;
+      border: 2px solid #3f3f46;
+      border-radius: 10px;
+      overflow: hidden;
+      padding: 4px;
+    }
+
+    #progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      border-radius: 6px;
+      transition: width 0.08s linear;
+    }
+
+    /* Textarea nach 100% */
+    #editor {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 28px 32px;
+      background: #0f0f12;
+      color: #e4e4e7;
+      font-family: inherit;
+      font-size: clamp(1.1rem, 2vw, 1.4rem);
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="overlay">
+    <button id="start-btn" type="button">start</button>
+
+    <div id="progress-container">
+      <div id="progress-label">
+        <span>Berechne Musik...</span>
+        <span id="progress-percent">0 %</span>
+      </div>
+      <div id="progress-track">
+        <div id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
+
+  <script>
+    // =========================================================================
+    // 1. POOL AUS 100 DEUTSCHEN WÖRTERN & TEXTAREA-LOGIK
+    // =========================================================================
+    const WORD_POOL = [
+      "verzweigung", "umbau", "anker", "schatten", "brücke", "echo", "knoten", "spiegel", "nebel", "kompass",
+      "schleife", "funke", "grenze", "flügel", "wurzel", "strömung", "kristall", "labyrinth", "horizont", "impuls",
+      "resonanz", "schwelle", "muster", "gleis", "kammer", "ventil", "kuppel", "faden", "welle", "stempel",
+      "kante", "lichtung", "turm", "rahmen", "pendel", "feder", "schacht", "insel", "rinde", "glocke",
+      "pfad", "mauer", "quelle", "filter", "hebel", "bogen", "staub", "kern", "raster", "schleier",
+      "takt", "ufer", "zahnrad", "flamme", "kapsel", "gitter", "stille", "sprung", "bahn", "säule",
+      "trichter", "wolke", "rille", "zeichen", "kreis", "klinge", "boden", "tor", "schlüssel", "kette",
+      "asche", "glas", "sturm", "hafen", "blatt", "kreisverkehr", "sanduhr", "waage", "fernrohr", "netz",
+      "gleiter", "schalter", "mulde", "gipfel", "rinne", "zweig", "pfeil", "decke", "keller", "fenster",
+      "draht", "magnet", "scherbe", "wirbel", "linie", "punkt", "raum", "zeit", "richtung", "anfang"
+    ];
+
+    let wordBag = [];
+    let lastWord = "";
+
+    function getNextRandomWord() {
+      if (wordBag.length === 0) {
+        wordBag = WORD_POOL.slice();
+        for (let i = wordBag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [wordBag[i], wordBag[j]] = [wordBag[j], wordBag[i]];
+        }
+        if (wordBag.length > 1 && wordBag[0] === lastWord) {
+          [wordBag[0], wordBag[1]] = [wordBag[1], wordBag[0]];
+        }
+      }
+      const w = wordBag.shift();
+      lastWord = w;
+      return w;
+    }
+
+    const editor = document.getElementById("editor");
+
+    editor.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const nextPrompt = "\n" + getNextRandomWord() + " ==> ";
+        const start = editor.selectionStart;
+        const end = editor.selectionEnd;
+        const val = editor.value;
+
+        editor.value = val.substring(0, start) + nextPrompt + val.substring(end);
+        const newPos = start + nextPrompt.length;
+        editor.selectionStart = newPos;
+        editor.selectionEnd = newPos;
+        editor.scrollTop = editor.scrollHeight;
+      }
+    });
+
+    // =========================================================================
+    // 2. MUSIK-SYNTHESE (GPU-KERNELS & ENDLOS-GENERATOR AUS music.html)
+    // =========================================================================
+    function initGPU() {
+      try {
+        return new window.GPU.GPU();
+      } catch (e) {
+        return new GPU();
+      }
+    }
+
+    function mypow(x, y) {
+      return Math.sign(x) * Math.pow(Math.abs(x), y);
+    }
+
+    function rand(n) {
+      return Math.floor(n * Math.random() * 0.99);
+    }
+
+    function selectrandom(xs) {
+      return xs[Math.floor(Math.random() * xs.length)];
+    }
+
+    var scale = new Array(18);
+    let sc = [2, 2, 1, 2, 2, 2, 1];
+
+    function sc2scale(sc, x0) {
+      let s = [x0];
+      for (let i = 0; i < sc.length; ++i) s.push(s[i] + sc[i]);
+      return s;
+    }
+
+    function makeScale() {
+      sc = [2, 2, 1, 2, 2, 2, 1];
+      let n = rand(sc.length);
+      for (let i = 0; i < n; ++i) sc.unshift(sc.pop());
+      sc = sc.concat(sc);
+
+      let scale0 = sc2scale(sc, rand(12) - 12 - 5);
+      scale = [];
+      for (let i = 0; i < scale0.length; ++i) {
+        if (scale0[i] < 12) scale.push(scale0[i]);
+      }
+    }
+
+    class Instrument {
+      constructor(tone, waveFunction, waveGPU) {
+        this.tone = tone;
+        let leftVol = Math.random();
+        this.chVols = [leftVol, 1.0 - leftVol];
+
+        this.rands = new Float32Array(19);
+        for (let i = 0; i < 19; ++i) {
+          this.rands[i] = Math.random();
+        }
+        this.rands[0] = 0.1 + Math.random() * 0.9;
+        this.rands[1] = Math.random();
+        this.rands[2] = Math.random();
+        this.rands[4] = 0.15 + Math.random() * 0.85;
+        this.rands[5] = 0.1 + Math.random() * 0.9;
+
+        this.wave = waveFunction;
+        this.waveGPU = waveGPU;
+      }
+
+      render(buffer, offset, tone, duration, vol) {
+        const n = rand(128);
+        const channels = 2;
+        const gainScale = (this.waveGPU === percussionGPU) ? 0.35 : 0.1;
+        for (let channel = 0; channel < channels; channel++) {
+          const nowBuffering = buffer.getChannelData(channel);
+          const xs = this.wave(audioCtx.sampleRate, this.tone + tone, this.rands, duration, this.waveGPU);
+          for (let i = 0; i < xs.length; ++i) {
+            if (i + offset + n < nowBuffering.length) {
+              nowBuffering[i + offset + n] += xs[i] * gainScale * vol * this.chVols[channel];
+            }
+          }
+        }
+      }
+    }
+
+    class Melody {
+      constructor(stepSize, instrument) {
+        this.stepSize = stepSize;
+        this.instrument = instrument;
+        this.index = 0;
+        this.i = 0;
+        this.min = rand(scale.length);
+        this.max = rand(scale.length);
+        this.r = Math.random();
+        this.r2 = Math.random();
+        this.note = 0;
+        this.makeMelodyI = 0;
+        this.makeMelody();
+      }
+
+      makeMelody() {
+        this.pauseProb = Math.random();
+        this.randomProb = Math.random();
+        this.repeatProb = Math.random();
+        this.toneUpProb = Math.random();
+        this.toneDownProb = Math.random();
+        this.min = rand(scale.length);
+        this.max = rand(scale.length);
+        if (this.min > this.max) {
+          let swp = this.min;
+          this.min = this.max;
+          this.max = swp;
+        }
+        this.vs = [];
+        for (let i = 0; i < 8; ++i) this.vs.push(1);
+        this.makeMelodyI += 1;
+        this.duration = 0.25 + 0.75 * Math.random();
+      }
+
+      play(buffer, offset) {
+        let i = this.i % this.vs.length;
+        if (this.i % (this.vs.length * 4) == 0) this.makeMelody();
+
+        let duration = (0.25 + 0.75 * Math.random()) * this.duration;
+        let prob = (this.pauseProb + this.randomProb + this.repeatProb + this.toneUpProb + this.toneDownProb) * Math.random();
+
+        if (prob > 0 && prob < this.pauseProb) {
+        }
+        prob -= this.pauseProb;
+
+        if (prob > 0 && prob < this.randomProb) {
+          this.note = this.min + rand(this.max - this.min);
+          this.instrument.render(buffer, offset, scale[this.note], duration, this.vs[i]);
+        }
+        prob -= this.randomProb;
+
+        if (prob > 0 && prob < this.repeatProb) {
+          this.instrument.render(buffer, offset, scale[this.note], duration, this.vs[i]);
+        }
+        prob -= this.repeatProb;
+
+        if (prob > 0 && prob < this.toneUpProb) {
+          this.note += 1;
+          if (this.note > this.max) this.note = this.min + rand(this.max - this.min);
+          this.instrument.render(buffer, offset, scale[this.note], duration, this.vs[i]);
+        }
+        prob -= this.toneUpProb;
+
+        if (prob > 0 && prob < this.toneDownProb) {
+          this.note -= 1;
+          if (this.note < this.min) this.note = this.min + rand(this.max - this.min);
+          this.instrument.render(buffer, offset, scale[this.note], duration, this.vs[i]);
+        }
+        prob -= this.toneDownProb;
+
+        this.i += 1;
+      }
+    }
+
+    function addStereoReverb(buffer, options = {}) {
+      const wet = options.wet ?? 0.22;
+      const decay = options.decay ?? 0.45;
+      const taps = options.taps ?? 5;
+      const sr = buffer.sampleRate;
+      const numChannels = buffer.numberOfChannels;
+      const baseDelaysSec = [0.068, 0.089];
+
+      for (let ch = 0; ch < numChannels; ch++) {
+        const data = buffer.getChannelData(ch);
+        const original = new Float32Array(data);
+        const baseDelay = baseDelaysSec[ch % baseDelaysSec.length];
+
+        for (let t = 1; t <= taps; t++) {
+          const delaySec = baseDelay * t * (0.92 + 0.16 * ((t * 37) % 11) / 10);
+          const delaySamples = Math.floor(delaySec * sr);
+          const gain = wet * Math.pow(decay, t - 1);
+
+          for (let i = delaySamples; i < data.length; i++) {
+            data[i] += original[i - delaySamples] * gain;
+          }
+        }
+
+        for (let i = 0; i < data.length; i++) {
+          if (data[i] > 1.0) data[i] = 1.0;
+          else if (data[i] < -1.0) data[i] = -1.0;
+        }
+      }
+    }
+
+    const gpu = initGPU();
+    gpu.addFunction(mypow);
+    gpu.addFunction(function sawtooth(x) {
+      let y = x / Math.PI / 2;
+      return 2 * (y - Math.floor(y)) - 1;
+    });
+    gpu.addFunction(function rectangle(x) {
+      return Math.sign(Math.sin(x));
+    });
+
+    let normalize = function(xs) {
+      var min = 1000000;
+      var max = -1000000;
+      for (let i = 0; i < xs.length; ++i) {
+        if (xs[i] > max) max = xs[i];
+        else if (xs[i] < min) min = xs[i];
+      }
+      var a = Math.max(Math.abs(max), Math.abs(min));
+      if (a > 0) {
+        for (let i = 0; i < xs.length; ++i) xs[i] /= a;
+      }
+      return xs;
+    };
+
+    let wave = function(len, tone, rands, duration, waveGPU) {
+      let xs = waveGPU(len, tone, rands, duration);
+      return normalize(xs);
+    };
+
+    function instrument(sampleRate, tone, rands, duration) {
+      let xs = instrumentGPU(sampleRate, tone, rands, duration);
+      return normalize(xs);
+    }
+
+    function percussion(sampleRate, tone, rands, duration) {
+      let xs = percussionGPU(sampleRate, tone, rands, duration);
+      xs = normalize(xs);
+      for (let i = 0; i < xs.length; ++i) xs[i] *= 1.5;
+      return xs;
+    }
+
+    var audioCtx;
+    var channels = 2;
+    var seconds = 120;
+    var frameCount;
+    var myArrayBuffer;
+    var ms;
+    var source;
+    var playing = false;
+    var computing = true;
+    var taken = true;
+    var gainNode;
+    var speed;
+    let instrumentGPU;
+    let percussionGPU;
+    let reverbApplied = false;
+    let initialReadyTriggered = false;
+
+    const progressFill = document.getElementById("progress-fill");
+    const progressPercent = document.getElementById("progress-percent");
+
+    function onFirstTrackReady() {
+      if (initialReadyTriggered) return;
+      initialReadyTriggered = true;
+
+      // Progressbar & Start-Overlay ausblenden, Textarea einblenden
+      document.getElementById("overlay").style.display = "none";
+      editor.style.display = "block";
+      editor.value = getNextRandomWord() + " ==> ";
+      editor.focus();
+      editor.setSelectionRange(editor.value.length, editor.value.length);
+
+      // Vietnam-Vorleser starten
+      startVietnamReading();
+    }
+
+    async function playMusicLoop() {
+      if (!computing && !playing) {
+        source = audioCtx.createBufferSource();
+        source.buffer = myArrayBuffer;
+        source.onended = () => {
+          playing = false;
+        };
+        gainNode = audioCtx.createGain();
+        gainNode.connect(audioCtx.destination);
+        gainNode.gain.value = 0.25;
+        source.connect(gainNode);
+        source.start();
+        playing = true;
+        taken = true;
+
+        onFirstTrackReady();
+      }
+      window.setTimeout(playMusicLoop, 100);
+    }
+
+    function make() {
+      if (taken) {
+        reverbApplied = false;
+        frameCount = audioCtx.sampleRate * seconds;
+        myArrayBuffer = audioCtx.createBuffer(channels, frameCount, audioCtx.sampleRate);
+        speed = 0.175 + Math.random() * 0.11;
+        makeScale();
+        ms = [];
+        let waves = [instrument];
+
+        for (let i = 0; i < 5; ++i) {
+          let ins = new Instrument(-12, wave, selectrandom(waves));
+          ms.push(new Melody(2, ins));
+        }
+
+        for (let i = 0; i < 5; ++i) {
+          let ins = new Instrument(0, wave, selectrandom(waves));
+          ms.push(new Melody(1, ins));
+        }
+
+        for (let i = 0; i < 5; ++i) {
+          let ins = new Instrument(0, wave, percussion);
+          let bongoMelody = new Melody(1, ins);
+          bongoMelody.pauseProb *= 0.25;
+          bongoMelody.randomProb = Math.max(bongoMelody.randomProb, 0.5);
+          ms.push(bongoMelody);
+        }
+
+        taken = false;
+      }
+
+      var sum = 0;
+      ms.forEach((m) => { sum += m.i; });
+      var perc = Math.min(100, (sum * 100) / frameCount / ms.length);
+
+      if (!initialReadyTriggered) {
+        const rounded = Math.floor(perc);
+        progressFill.style.width = perc.toFixed(1) + "%";
+        progressPercent.textContent = rounded + " %";
+      }
+
+      if (perc < 100) {
+        computing = true;
+
+        for (let j = 0; j < 4; ++j) {
+          ms.forEach((m) => {
+            let cnt = 2;
+            for (let k = 0; k < cnt; ++k) {
+              if (m.i < frameCount) {
+                const playChance = (m.instrument.waveGPU === percussionGPU) ? 0.85 : 0.5;
+                if (Math.random() < playChance) m.play(myArrayBuffer, m.i);
+                m.i += Math.round(2 * speed * m.stepSize * audioCtx.sampleRate / cnt);
+              } else {
+                m.i = frameCount;
+              }
+            }
+          });
+        }
+      } else {
+        if (!reverbApplied && myArrayBuffer) {
+          addStereoReverb(myArrayBuffer, {
+            wet: 0.22,
+            decay: 0.45,
+            taps: 5
+          });
+          reverbApplied = true;
+        }
+        computing = false;
+      }
+
+      window.setTimeout(make, 1);
+    }
+
+    async function initSound() {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await audioCtx.resume();
+
+      instrumentGPU = gpu.createKernel(function(sampleRate, tone, rands, duration) {
+        const t = this.thread.x / sampleRate;
+        const idx = this.thread.x;
+        const pi2 = 6.283185307179586;
+        const n = Math.floor(6 * rands[1]) + 1;
+
+        const baseCutoff = 400.0 + rands[0] * 4500.0;
+        const releaseRate = 40.0 * (0.9 * rands[4] + 0.1);
+        const attackRate = 40.0 * (0.9 * rands[5] + 0.1);
+
+        const overTime = Math.max(0.0, t - duration);
+        const releaseTail = Math.exp(-overTime * (4.0 + rands[4] * 12.0));
+        const releaseEnv = ((-Math.atan((t - duration) * releaseRate) + Math.PI / 2.0) / Math.PI) * releaseTail;
+        const attackEnv = (Math.atan((t - 0.01) * attackRate) + Math.PI / 2.0) / Math.PI;
+        const env = releaseEnv * attackEnv;
+
+        const vibratoDepth = rands[15] * 0.25;
+        const vibratoDelay = 0.12 + (1.0 - rands[16]) * 0.45;
+        const vibratoRate = 4.5 + rands[16] * 1.4;
+        const vibratoFade = Math.max(0.0, Math.min(1.0, (t - vibratoDelay) / 0.25));
+        const vibratoPhase = vibratoDepth * vibratoFade * Math.sin(t * vibratoRate * pi2);
+
+        const baseFreq = 440.0 * Math.pow(2.0, tone / 12.0);
+        const dynamicCutoff = baseCutoff * (0.35 + 0.65 * env);
+
+        let y = 0.0;
+        let a = 1.0;
+
+        for (let i = 0; i < 6; i++) {
+          if (i < n) {
+            const harmonic = i + 1;
+            const freq = baseFreq * harmonic;
+            const phase = freq * t * pi2 + vibratoPhase * harmonic;
+
+            const sineWave = Math.sin(phase);
+            const softSquare = Math.tanh(2.5 * sineWave);
+            const mix = rands[2];
+            const wave = mix * sineWave + (1.0 - mix) * softSquare;
+
+            const ratio = freq / dynamicCutoff;
+            const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+            const harmonicDecay = Math.exp(-t * (0.5 + i * 1.2) * (1.0 - rands[3 + i * 2]));
+
+            y += a * wave * lowpassGain * harmonicDecay;
+            a *= 0.45 + 0.45 * rands[3 + i * 2 + 1];
+          }
+        }
+
+        const noiseAmount = rands[17] * 0.06;
+        const burstDuration = 0.04 + rands[18] * 0.22;
+
+        const s1 = idx * 0.7548776662 + tone * 0.137;
+        const s2 = idx * 0.5698402910 + tone * 0.293;
+        const h1 = s1 - Math.floor(s1);
+        const h2 = s2 - Math.floor(s2);
+        const rawNoise = (h1 + h2) - 1.0;
+
+        const noiseRise = Math.max(0.0, Math.min(1.0, (t - 0.005) / 0.02));
+        const noiseFall = Math.exp(-Math.max(0.0, t - 0.01) / (burstDuration * 0.45));
+        const noiseCutoffRatio = (2200.0 + rands[0] * 3000.0) / dynamicCutoff;
+        const noiseFilterGain = 1.0 / (1.0 + noiseCutoffRatio * noiseCutoffRatio * 0.25);
+        const onsetNoise = rawNoise * noiseRise * noiseFall * noiseAmount * noiseFilterGain;
+
+        return (y * env + onsetNoise) * 0.4;
+      }).setOutput([audioCtx.sampleRate]);
+
+      percussionGPU = gpu.createKernel(function(sampleRate, tone, rands, duration) {
+        const t = this.thread.x / sampleRate;
+        const idx = this.thread.x;
+        const pi2 = 6.283185307179586;
+
+        const timeSquash = 0.75 + rands[6] * 1.45;
+        const envSquash = 0.65 + rands[7] * 1.75;
+        const tSquashed = t * timeSquash;
+
+        const n = Math.floor(4.0 * rands[1]) + 1;
+
+        const pitchDropAmount = rands[0] * 1.4;
+        const dropSpeed = 12.0 + rands[4] * 35.0;
+        const pitchMultiplier = 1.0 + pitchDropAmount * Math.exp(-tSquashed * dropSpeed);
+
+        const bodyDecayRate = 6.0 + rands[5] * 22.0;
+        const rawBodyEnv = Math.exp(-tSquashed * bodyDecayRate);
+        const bodyEnv = Math.pow(Math.max(0.0001, rawBodyEnv), envSquash);
+        const tailFade = Math.exp(-Math.max(0.0, t * timeSquash - duration * 0.5) * 25.0);
+
+        let y = 0.0;
+        let a = 1.0;
+
+        for (let i = 0; i < 4; i++) {
+          if (i < n) {
+            const tn = (tone + 12.0 * i + 36.0) % 12.0 - 12.0;
+            const baseFreq = 440.0 * Math.pow(2.0, tn / 12.0);
+            const freq = baseFreq * pitchMultiplier;
+
+            const sineWave = Math.sin(freq * t * pi2);
+            const softBody = Math.tanh(2.0 * sineWave);
+            const mix = rands[2];
+            const wave = mix * sineWave + (1.0 - mix) * softBody;
+
+            const partialDecay = Math.exp(-tSquashed * (4.0 + i * 7.0) * (1.2 - 0.5 * rands[3 + i * 4]));
+            y += a * wave * partialDecay;
+            a *= 0.35 + 0.5 * rands[3 + i * 4 + 1];
+          }
+        }
+
+        const transientAmount = rands[17] * 0.35;
+        const transientDecay = Math.exp(-tSquashed * (25.0 + rands[18] * 60.0));
+
+        const s1 = idx * 0.7548776662 + tone * 0.173;
+        const s2 = idx * 0.5698402910 + tone * 0.311;
+        const h1 = s1 - Math.floor(s1);
+        const h2 = s2 - Math.floor(s2);
+        const rawNoise = (h1 + h2) - 1.0;
+
+        const transientNoise = rawNoise * transientDecay * transientAmount;
+
+        const clickAmount = rands[8] * 0.28;
+        const clickFreq = 1800.0 + rands[9] * 3200.0;
+        const clickEnv = Math.exp(-t * (180.0 + rands[9] * 220.0));
+        const clickWave = Math.sin(t * clickFreq * pi2) * 0.7 + rawNoise * 0.3;
+        const attackClick = clickWave * clickEnv * clickAmount;
+
+        return (y * bodyEnv * tailFade + transientNoise + attackClick) * 0.6;
+      }).setOutput([audioCtx.sampleRate / 2]);
+
+      make();
+      playMusicLoop();
+    }
+
+    // =========================================================================
+    // 3. VIETNAM-GENERATOR & SPRACHAUSGABE (AUS satzbaugenerator.html)
+    // =========================================================================
+    function createXoshiro128StarStar(a, b, c, d) {
+      let s0 = a >>> 0, s1 = b >>> 0, s2 = c >>> 0, s3 = d >>> 0;
+      const rotl = (x, k) => ((x << k) | (x >>> (32 - k))) >>> 0;
+
+      return function next() {
+        const result = Math.imul(rotl(Math.imul(s1, 5) >>> 0, 7) >>> 0, 9) >>> 0;
+        const t = (s1 << 9) >>> 0;
+
+        s2 ^= s0;
+        s3 ^= s1;
+        s1 ^= s2;
+        s0 ^= s3;
+
+        s2 ^= t;
+        s3 = rotl(s3, 11);
+
+        return (result >>> 0) / 4294967296;
+      };
+    }
+
+    function seedWordsFromDate(now = new Date()) {
+      const msNow = now.getTime();
+      const hi = Math.floor(msNow / 0x100000000) >>> 0;
+      const lo = msNow >>> 0;
+
+      const mix32 = (x) => {
+        x >>>= 0;
+        x = ((x >>> 16) ^ x) >>> 0;
+        x = Math.imul(x, 0x85ebca6b) >>> 0;
+        x = ((x >>> 13) ^ x) >>> 0;
+        x = Math.imul(x, 0xc2b2ae35) >>> 0;
+        return ((x >>> 16) ^ x) >>> 0;
+      };
+
+      return new Uint32Array([
+        mix32(lo ^ 0x9e3779b9),
+        mix32(hi ^ 0x243f6a88),
+        mix32((lo ^ hi) ^ 0xb7e15162),
+        mix32(Math.imul(lo, 0x27d4eb2d) ^ 0x165667b1)
+      ]);
+    }
+
+    const seedWords = seedWordsFromDate(new Date());
+    const myrandom = createXoshiro128StarStar(seedWords[0], seedWords[1], seedWords[2], seedWords[3]);
+    const pick = (arr) => arr[Math.floor(myrandom() * arr.length)];
+
+    const vietnamData = {
+      Operator: [
+        "Späher Bravo", "Der Breacher", "Six-Actual", "Der Herzschlagsensor",
+        "Scharfschütze Zwei", "Der Drohnenpilot", "Der Funker", "Overwatch",
+        "Der Pionier", "Der Spitzenmann", "Der Nachtsicht-Schütze", "Die Einsatzleitung",
+        "Der Sanitäter", "Die Flankensicherung", "Der Aufklärungsoffizier", "Aufklärer Eins",
+        "Der Abseilspezialist", "Der Truppführer", "Der Thermit-Spezialist", "Der Funkabhörer"
+      ],
+      Contact: [
+        "dem Huey-Piloten", "dem Tunneleingang", "Feuerteam Alpha", "dem Bambus-Perimeter",
+        "der Flusspatrouille", "dem verschlüsselten Headset", "dem Monsun-Blätterdach", "dem Claymore-Stolperdraht",
+        "dem vorgeschobenen Beobachter", "der unbefestigten Landepiste", "dem Pagoden-Innenhof", "dem Satelliten-Uplink",
+        "der Bunkerklappe", "dem Monsunregen", "der Hinterhaltlinie", "der Extraktionszone",
+        "dem Funkrelais", "dem Scharfschützennest", "dem Reisfeld-Damm", "dem Feldkommandanten"
+      ],
+      Callout: [
+        "keine Sicht", "nur ein Wasserbüffel", "Rauschen auf der Frequenz", "zu dichtes Blattwerk",
+        "falsches Planquadrat", "Stolperdraht frei", "Feuer halten", "Wärmesignatur verblasst",
+        "toter Winkel", "Schlamm auf der Linse", "einen Klick nach Osten", "Fehlecho auf dem Radar",
+        "auf den Donner warten", "noch im blinden Fleck", "die hohen Äste prüfen", "Signal verschlüsselt",
+        "zu nah am Draht", "noch keine Bewegung", "Seitenwind korrigieren", "fast im Ziel"
+      ],
+      Breached: [
+        "Sichtkontakt bestätigt, Zugriff!", "grünes Licht, jetzt sprengen!", "Ziel im Nebel erfasst!",
+        "Tunnelklappe offen!", "freie Schusslinie!", "Abholhubschrauber im Anflug!",
+        "Laserpunkt auf dem Riegel!", "Perimeter gesichert!", "feindlicher Funk gestört!",
+        "sauberer Zugriff, null Geräusche!", "Rauch raus, jetzt überqueren!", "Augen auf dem Zielobjekt!",
+        "Sektor grün!", "Sprengladung platziert!", "Frequenz abgefangen!",
+        "Brückenkopf gehalten!", "alles frei auf Wärmebild!", "Blendgranate raus!",
+        "Treffpunkt erreicht!", "Missionsparameter erfüllt!"
+      ],
+      HighTech: [
+        "Eine millionenteure Wärmebildoptik", "Ein verschlüsselter Satelliten-Burst",
+        "Eine lasergesteuerte Sprengladung", "Ein Vollspektrum-Funkscanner",
+        "Eine kevlarverstärkte Taktikweste", "Ein Nachtsicht-Monokular",
+        "Ein akustisches Scharfschützen-Ortungssystem", "Ein auf einen Millimeter kalibrierter Herzschlagsensor",
+        "Ein zweimotoriger Kampfhubschrauber auf Position", "Ein wasserdichtes ballistisches Tablet",
+        "Eine faseroptische Unter-Tür-Kamera", "Ein synchronisierter Vier-Mann-Trupp",
+        "Eine schallgedämpfte Maschinenpistole", "Ein Laser-Entfernungsmesser",
+        "Ein frequenzspringendes Feldfunkgerät", "Ein Kevlar-Abseilgeschirr",
+        "Ein GPS-gesteuerter Versorgungsabwurf", "Ein bewegungsgesteuerter Perimetersensor",
+        "Eine taktische Lagekarte auf Acetatfolie", "Eine lautlose Aufklärungsdrohne"
+      ],
+      HighTechAct: [
+        "scannt den dreistöckigen Dschungelkamm vierzig Minuten lang",
+        "berechnet die Windabdrift auf drei Nachkommastellen genau",
+        "filtert neunundneunzig Prozent aller Umgebungsgeräusche heraus",
+        "kartiert jede Wärmequelle im Umkreis von zweihundert Metern",
+        "trianguliert ein Flüstern quer durch das Tal",
+        "erfasst ein Ziel hinter Stahlbeton",
+        "synchronisiert jede Armbanduhr auf die Millisekunde genau",
+        "erhellt die Lichtung in gestochen scharfem Phosphorgrün",
+        "funkt Live-Telemetrie zurück ins Hauptquartier",
+        "durchdringt zwei Lagen Sandsäcke",
+        "führt bei strömendem Regen eine vollständige Selbstdiagnose durch",
+        "verfolgt drei sich bewegende Silhouetten durch den Nebel",
+        "dämpft jeden Schritt auf nassem Kies",
+        "kompensiert Luftfeuchtigkeit und Luftdruckabfall",
+        "isoliert eine einzelne Trägerwelle",
+        "berechnet eine optimale Flankierungsroute",
+        "überprüft die biometrische Freigabe zweimal",
+        "stabilisiert das Fadenkreuz während starker Turbulenzen",
+        "verstärkt das Sternenlicht zehntausendfach",
+        "reduziert das Mündungsfeuer auf einen schwachen Funken"
+      ],
+      JungleDetail: [
+        "einem hartnäckigen Blutegel im Stiefel",
+        "einer Wand aus warmem Monsunregen",
+        "einer Bambusstange, die mit Hanfseil vertäut ist",
+        "einem beschlagenen Okular im Morgengrauen",
+        "rotem Lateritschlamm, der den Feuerwahlhebel blockiert",
+        "zehntausend Zikaden, die im Chor kreischen",
+        "einem einzelnen Bananenblatt direkt vor der Linse",
+        "einer rostigen Fahrradklingel auf dem Dschungelpfad",
+        "der Luftfeuchtigkeit, die die Ecken der Karte einrollt",
+        "einem Wasserbüffel, der sich weigert, den Weg zu räumen",
+        "einem hohlen Schilfrohr in einem schlammigen Graben",
+        "Moskitos, die direkt im Headset summen",
+        "einem Strohdach, das jedes Radarecho schluckt",
+        "warmem Flussnebel, der den Laserstrahl verschluckt",
+        "einem Sandalenabdruck, der im Schlick verschwindet",
+        "einem einzigen feuchten Streichholz in einer Blechdose",
+        "einem verirrten Hahn, der um 04:00 Uhr kräht",
+        "Lianenwurzeln, die sich im Enterhaken verheddern",
+        "einer dampfenden Schüssel Pho, die auf einem Holzhocker abkühlt",
+        "der Stille unmittelbar nach einem tropischen Wolkenbruch"
+      ],
+      Squad: [
+        "Feuerteam Rainbow", "Die Vorhut", "Das Aufklärungskommando",
+        "Das Breaching-Paar", "Das Scharfschützen-Spotter-Team", "Nachtwache Bravo",
+        "Die Flusseinsatzeinheit", "Der vorgeschobene Fliegerleitoffizier", "Das Sprengkommando",
+        "Der Dschungel-Spurenleser", "Das Funkrelais-Team", "Sturmtrupp Eins",
+        "Die Perimetersicherung", "Die Extraktionswache", "Das Tunnelräumungs-Paar",
+        "Der Mörserbeobachter", "Die Luftlandepioniere", "Das Häuserkampf-Element",
+        "Die Hinterhaltpatrouille", "Die Nachhut"
+      ],
+      TacticalMove: [
+        "stellt sich lautlos neben dem Bambus-Türrahmen auf",
+        "sichert den Innenhof in überlappenden Sektoren",
+        "durchtrennt das Vorhängeschloss mit einer Hydraulikschere",
+        "robbt zwanzig Meter durch hohes Elefantengras",
+        "lässt eine Blendgranate vom hölzernen Fensterladen abprallen",
+        "seilt sich an der Felswand hinab in den Nebel",
+        "ortet das Mörserrohr allein nach dem Abschussknall",
+        "legt eine Wand aus grünem Tarnnebel",
+        "prüft jedes Bodenbrett auf Druckplatten",
+        "durchwatet den hüfttiefen Bach mit erhobenen Gewehren",
+        "zapft die Feldtelefonleitung an",
+        "richtet am Banyanbaum einen L-förmigen Hinterhalt ein",
+        "räumt die strohgedeckte Hütte Raum für Raum",
+        "markiert die Landezone mit einem Infrarot-Stroboskop",
+        "tastet sich am terrassierten Reisfeld-Damm entlang",
+        "schiebt ein Glasfaser-Endoskop unter der Bunkertür hindurch",
+        "wechselt alle neunzig Sekunden die Sicherungssektoren",
+        "entschlüsselt die Burst-Übertragung auf dem Kniebrett",
+        "bringt eine Hohlladung am Stahlgitter an",
+        "hält den Atem an, bis die Patrouille drei Schritte entfernt vorbeizieht"
+      ],
+      TacticalResult: [
+        "nur um eine leere Teekanne vorzufinden, die noch warm ist",
+        "und entdeckt, dass der Tunnel direkt hinter der eigenen Flanke endet",
+        "genau in dem Moment, als der Monsun jeden Fußabdruck wegwäscht",
+        "während ein Gecko laut von den Dachbalken klickt",
+        "bevor sie merken, dass der Bunker gar keine Rückwand hat",
+        "and fängt nichts außer drei aufgeschreckten Fledermäusen",
+        "während die Huey-Rotoren die Sprengladung komplett übertönen",
+        "nur um einen handgeschriebenen Zettel an einem Baum zu finden",
+        "und secures eine Kiste voller trockener Nudeln",
+        "genau als the Nebel die Lichtung in Milchglas verwandelt",
+        "während im Funkgerät ein lokaler Wetterbericht knistert",
+        "und findet den Stolperdraht an einer leeren Konservendose",
+        "bevor sich der Dschungel wieder über dem Pfad schließt",
+        "während die Kompassnadel wegen Eisenerz im Boden rotiert",
+        "und taucht blitzsauber auf der anderen Seite des Sumpfes wieder auf",
+        "genau als die Morgendämmerung den Fluss kupferrot färbt",
+        "während in der Ferne ein Generator hustet und ausgeht",
+        "und merkt, dass sie ihren eigenen Köder flankiert haben",
+        "bevor der erste Regentropfen auf den Helm prasselt",
+        "und wartet in völliger Reglosigkeit auf die Leuchtkugel zur Abholung"
+      ],
+      Terrain: [
+        "den dreistöckigen Regenwald", "die überfluteten Reisfelder",
+        "die Kalkstein-Karsthöhlen", "den Seitenarm des Mekong",
+        "den rotlehmigen Höhenzug", "die nebelverhangene Kautschukplantage",
+        "die schmale Bambusbrücke", "den verlassenen französischen Wachturm",
+        "den terrassierten Berghang", "den verflochtenen Mangrovensumpf",
+        "die monsundurchtränkte Landepiste", "den überwucherten Holzfällerpfad",
+        "das Tal aus Elefantengras", "den mit Laternen beleuchteten Dorfrand",
+        "das versunkene Bunkernetzwerk", "den Kaffeehain im Hochland",
+        "den nebelverstopften Gebirgspass", "das schlammige Flussufer",
+        "den stillen Tempelhof", "das regenverschmierte Rollfeld"
+      ],
+      Signal: [
+        "ein grüner Laserstrahl", "ein Flüstern im Taktikfunk",
+        "das Wummern ferner Rotorblätter", "eine dünne Spur violetten Rauchs",
+        "das Schwenken eines Infrarotscheinwerfers", "ein einzelner schallgedämpfter Schuss",
+        "das Brummen eines Feldgenerators", "ein gemorstes Klopfzeichen an einem Rohr",
+        "das Kräuseln watender Stiefel", "eine Leuchtkugel am Fallschirm",
+        "das Klicken eines Sicherungshebels", "ein Rauschimpuls aus dem Hauptquartier",
+        "der Schatten eines tief fliegenden Kampfhubschraubers", "ein Stolperdraht, der im Mondlicht glitzert",
+        "der Geruch nach Kordit und feuchter Erde", "ein Strahl phosphorgrünen Lichts",
+        "das tiefe Grollen eines aufziehenden Gewitters", "das Zwei-Finger-Handzeichen eines Spähers",
+        "das Echo eines metallichen Riegels", "ein dünnes Band aus Funktelemetrie"
+      ],
+      JungleTwist: [
+        "der Regen jede Spur davon verschluckt",
+        "ein Schwarm Silberreiher auffliegt und die Flanke verrät",
+        "die Luftfeuchtigkeit den Strahl zu einem Heiligenschein bricht",
+        "das Tal ihn aus vier Richtungen gleichzeitig zurückwirft",
+        "ein Froschkonzert den Funkcheck übertönt",
+        "der Nebel einen Busch in eine Drei-Mann-Patrouille verwandelt",
+        "der Kompass schnurstracks zum Fluss zeigt",
+        "der Rotorabwind die gesamte Lichtung plattdrückt",
+        "auf der anderen Seite des Wassers eine einzelne Laterne aufflackert",
+        "der Schlamm den Stiefelabdruck wie nasser Gips festhält",
+        "das Blätterdach den Mittag in Dämmerung verwandelt",
+        "ein Bambusrohr wie ein Gewehrschuss knackt",
+        "die Leuchtkugel nichts beleuchtet außer fallendem Regen",
+        "sich der Pfad in drei identische Wege gabelt",
+        "die Batterieanzeige im kalten Nebel auf Rot springt",
+        "sich im Dunkeln ein Wasserrad weiterdreht",
+        "das Funkgerät Jazz von einem Flugzeugträger vor der Küste empfängt",
+        "der Rauch direkt zurück in den eigenen Trupp zieht",
+        "der Fluss innerhalb von zehn Minuten um fünf Zentimeter steigt",
+        "vor dem Sturm alles totenstill wird"
+      ],
+      Gear: [
+        "Der Herzschlagsensor", "Das Nachtsichtvisier", "Die Claymore-Mine",
+        "Das verschlüsselte Funkgerät", "Die Taktikkarte", "Der Enterhaken",
+        "Die Blendgranate", "Der Entfernungsmesser", "Der Feldkompass",
+        "Der schallgedämpfte Karabiner", "Das Wärmebildzielfernrohr", "Die Sprengladung",
+        "Die Rauchgranate", "Die Leuchtpistole", "Die Feldflasche",
+        "Der Tarnponcho", "Die Aufklärungsdrohne", "Der Stahlhelm",
+        "Der Drahtschneider", "Die Höhenmesser-Uhr"
+      ],
+      GearReversal: [
+        "erfasst den eigenen Puls des Bedieners statt des Dschungels",
+        "verwandelt jedes Glühwürmchen in eine anfliegende Mörsergranate",
+        "zeigt in die falsche Richtung und bewacht das Mittagessen des Trupps",
+        "spielt lokale Volksmusik lauter ab als die Einsatzleitung",
+        "löst sich noch vor dem zweiten Planquadrat in Pappmaché auf",
+        "verfängt sich in einem tiefen Ast und zieht stattdessen den Rucksack hoch",
+        "blendet die Eule, die vom Banyanbaum aus zusieht",
+        "misst die Entfernung bis zum nächsten Regentropfen",
+        "beharrt darauf, dass Norden senkrecht nach unten in den Schlamm zeigt",
+        "klickt höflich wie ein leerer Tacker",
+        "zeigt an, dass das wärmste Objekt in the Sektor die Thermoskanne des Trupps ist",
+        "sprengt die Tür aus den Angeln direkt dem Breacher auf den Schoß",
+        "erzeugt eine ordentliche grüne Wolke um niemanden im Besonderen",
+        "beleuchtet den Rettungshubschrauber statt der Landezone",
+        "gluckert laut genug, um das gesamte Tal aufzuwecken",
+        "sammelt innerhalb von drei Minuten acht Liter Regenwasser",
+        "schwebt vor einem Spinnennetz und weigert sich weiterzufliegen",
+        "dient während der Monsunpause als Suppenschüssel",
+        "durchtrennt eine Liane, die einen Eimer kaltes Wasser auskippt",
+        "behauptet, das Flusstal liege hundert Meter unter Wasser"
+      ],
+      SmallMistake: [
+        "Ein Zweig knackt unter einem Stiefelabsatz",
+        "Ein Feldflaschendeckel quietscht eine halbe Umdrehung",
+        "Die Rauschsperre des Funkgeräts klickt einmal",
+        "Eine Taschenlampe flackert für eine Zehntelsekunde auf",
+        "Jemand niest in einer Gasmaske",
+        "Ein Kieselstein rollt die Böschung hinunter",
+        "Der Sicherungshebel klickt zu früh",
+        "Ein nasser Stiefel schmatzt im Schlamm",
+        "Ein Zippo-Feuerzeug funkt in der Dunkelheit",
+        "Eine Messinghülse fällt auf einen Stein",
+        "Der Drohnenpropeller streift ein Palmblatt",
+        "Eine Kletttasche reißt in der Stille auf",
+        "Jemand lässt ein Ersatzmagazin ins Wasser fallen",
+        "Ein Kompassdeckel schnappt zu laut zu",
+        "Ein Regentropfen trifft auf ein hohles Stahlfass",
+        "Ein Wecker piept um Mitternacht",
+        "Der Enterhaken klimpert gegen einen Stein",
+        "Eine Mücke wird auf einem Helm erschlagen",
+        "Die Karte raschelt in einer plötzlichen Windböe",
+        "Eine Rationsverpackung knistert im Gebüsch"
+      ],
+      TacticalOverreaction: [
+        "kreisen vier Kampfhubschrauber eine Stunde lang über der Lichtung",
+        "zündet der gesamte Zug gleichzeitig violetten Rauch",
+        "zeichnet Six-Actual den Schlachtplan in drei Farben neu",
+        "erhellt die Artillerie den Fluss taghell",
+        "erstarren alle wie Statuen im knietiefen Schlamm",
+        "alarmiert das Kommando sofort eine schnelle Eingreiftruppe",
+        "fliegen zwölf Blendgranaten durch ein einziges Bambusfenster",
+        "wechselt das Funknetz auf Ausweichfrequenz Gamma",
+        "verfolgen zwei Scharfschützen vierzig Minuten lang einen Gecko",
+        "bricht der Huey die Landung ab und steigt auf fünftausend Fuß",
+        "stürmt Feuerteam Bravo einen leeren Hühnerstall",
+        "stuft das Hauptquartier den Busch als befestigten Bunker ein",
+        "vermint der Pionier jeden Baum im Umkreis von fünfzig Metern",
+        "fordert Overwatch eine Wetterballon-Überprüfung an",
+        "prüfen alle gleichzeitig ihren Herzschlagsensor",
+        "robbt der Spitzenmann zweihundert Meter rückwärts",
+        "bildet der Trupp einen 360-Grad-Perimeter um eine Pfütze",
+        "öffnet die Aufklärung eine neue Akte mit dem Vermerk ‚Anomalie‘",
+        "verteilt der Sanitäter trockene Socken an das gesamte Team",
+        "befiehlt die Einsatzleitung totale Funkstille bis Dienstag"
+      ],
+      TacticalCondition: [
+        "die Tarnung zu gut funktioniert",
+        "die Funkverschlüsselung ihre maximale Stärke erreicht",
+        "der Dschungel völlig verstummt",
+        "der Hinterhalt exakt an der Wegkreuzung liegt",
+        "der Nachtsicht-Akku hundert Prozent erreicht",
+        "der Abholhubschrauber fünf Minuten zu früh eintrifft",
+        "jeder Sektor durch überlappendes Feuer abgedeckt ist",
+        "die Lagekarte jeden einzelnen Baum verzeichnet",
+        "der Schalldämpfer den Schuss auf ein Flüstern reduziert",
+        "der Monsunregen um Mitternacht aufhört",
+        "die Aufklärungsdrohne unter dem Blätterdach fliegt",
+        "alle sechs Einsatzkräfte an derselben Tür aufschließen",
+        "die Leuchtkugel heller brennt als die Sonne",
+        "die Flusspatrouille die Grenze erreicht",
+        "der Missionstimer auf Null springt",
+        "sich der Tunnel in zwei identische Schächte teilt",
+        "der Scharfschütze die Corioliskraft einberechnet",
+        "der vorgeschobene Stützpunkt keinen Kaffee mehr hat",
+        "der Stolperdraht quer über den Pfad gespannt ist",
+        "der Taktikplan den ersten Feindkontakt übersteht"
+      ],
+      TacticalParadox: [
+        "findet niemand im Trupp mehr den Spitzenmann",
+        "kann nicht einmal das Hauptquartier seine eigenen Befehle lesen",
+        "hört jeder Operator seinen eigenen Herzschlag in doppelter Lautstärke",
+        "laufen beide Patrouillen in entgegengesetzter Richtung aneinander vorbei",
+        "schaltet das grelle Licht eines fernen Glühwürmchens das Visier ab",
+        "ist der Trupp noch zwei Höhenzüge von der Landezone entfernt",
+        "liegt der einzige tote Winkel genau in der Mitte",
+        "erkennt niemand den echten Dschungel ohne Planquadratlinien wieder",
+        "klingt das Klicken des Verschlusses lauter als Donner",
+        "klingen die tropfenden Blätter exakt wie Schritte",
+        "verbringt sie den gesamten Flug damit, Hängelianen auszuweichen",
+        "hat niemand genug Platz gelassen, um die Tür aufzuschwingen",
+        "müssen mitten in der Nacht alle ihre Sonnenbrillen aufsetzen",
+        "endet die Karte und geht in leeres weißes Papier über",
+        "bittet der Briefing-Offizier um weitere zwanzig Minuten",
+        "führen beide Abzweigungen irgendwie zurück zu derselben Leiter",
+        "tritt das Ziel zur Seite, um seine Sandale zuzubinden",
+        "sinkt die taktische Effizienz um siebzig Prozent",
+        "fängt er nichts weiter als einen tief fliegenden Flughund",
+        "glaubt niemand mehr, im richtigen Land zu sein"
+      ],
+      Sensor: [
+        "Die Wärmebildkamera", "Der Herzschlagdetektor", "Das Akustik-Array",
+        "Das Feldradar", "Der Signalanalysator", "Das Nachtsichtzielfernrohr",
+        "Der barometrische Höhenmesser", "Der Laser-Entfernungsmesser", "Der seismische Bodensensor",
+        "Die Infrarotkamera", "Die Peilantenne", "Das taktische HUD",
+        "Der chemische Schnüffler", "Der Satelliten-Downlink", "Die Glasfaserschlange",
+        "Die Doppler-Perimetereinheit", "Das Magnetometer", "Der verschlüsselte Transceiver",
+        "Das Spektiv", "Die Wettertelemetrie-Kapsel"
+      ],
+      JunglePhenomenon: [
+        "eine Wand aus dampfendem Monsunnebel",
+        "einen hohlen Bambushain im Wind",
+        "eine überflutete Reisterrasse in der Abenddämmerung",
+        "einen verlassenen Betonbunker",
+        "eine Straße von Blattschneiderameisen",
+        "das Kielwasser eines hölzernen Sampans",
+        "einen warmen Felsen, der nach Sonnenuntergang abkühlt",
+        "das Blätterdach über Sektor vier",
+        "eine Pfütze, in der sich der Vollmond spiegelt",
+        "den Rauch eines fernen Kochfeuers",
+        "ein verflochtenes Wurzelwerk eines Banyanbaums",
+        "die Pause zwischen zwei Donnerschlägen",
+        "einen verrosteten französischen Meilenstein",
+        "einen Schwarm Glühwürmchen am Bach",
+        "die Unterseite eines Strohdachs",
+        "einen schlammigen Pfad nach einem Wolkenbruch",
+        "das Echo in einer Karsthöhle",
+        "eine schwankende Seilbrücke",
+        "the statische Aufladung vor einem Blitzeinschlag",
+        "eine kalte Thermoskanne in einem Rucksack"
+      ],
+      SensorReadout: [
+        "siebenundvierzig Feinde in Form von Bananenstauden",
+        "einen gleichmäßigen Puls von sechzig Schlägen pro Minute",
+        "hohe Regenwahrscheinlichkeit innerhalb von vier Sekunden",
+        "ein verschlüsseltes Signal, das ständig das Wort ‚Tee‘ wiederholt",
+        "null Höhenunterschied und unendlich viel Schlamm",
+        "einen freien Korridor, der an einer Klippe endet",
+        "zwei Grad über der Umgebungsluftfeuchtigkeit",
+        "Interferenzen durch zehntausend Laubfrösche",
+        "ein metallisches Objekt, das seit 1954 vergraben ist",
+        "Zielentfernung: irgendwo zwischen zehn und neunhundert Metern",
+        "optimaler Sprengwinkel: neunzig Grad links",
+        "unidentifizierte Wärmesignatur: vermutlich ein Wasserbüffel",
+        "glasklare Audioaufnahme eines atmenden Geckos",
+        "Signalstärke neunzig Prozent, Verständnis null",
+        "einen stehenden Konvoi aus drei Felsbrocken",
+        "Schwebstoffe in der Luft: hauptsächlich Pollen und Flussnebel",
+        "einen blinkenden Cursor, der auf Koordinaten wartet",
+        "Sichtlinie durch einen einzigen Farn blockiert",
+        "Luftdruck fällt schneller als der Huey",
+        "alle Systeme nominal – abgesehen von den Stiefeln des Bedieners"
+      ],
+      JungleHour: [
+        "04:30 Uhr, bevor sich der Nebel hebt",
+        "der exakten Flaute zwischen zwei Monsunböen",
+        "der letzten Minute der Nachtwache",
+        "dem Moment, in dem die Zikaden innehalten",
+        "punkt zwölf Uhr mittags unter dem dreistöckigen Blätterdach",
+        "dem ersten grauen Licht über dem Fluss",
+        "dem Ende einer zwölfstündigen Patrouille",
+        "dem Augenblick, in dem die Rotorblätter verklingen",
+        "Mitternacht an der Perimeterlinie",
+        "der stillsten Sekunde vor dem Zugriff",
+        "der Abenddämmerung entlang des terrassierten Kamms",
+        "der Pause nach einem fernen Donnerschlag",
+        "der Stunde, in der Nebel das Tal füllt",
+        "der Wachablösung am Funkgerät",
+        "dem Moment, in dem der Regen in Nieselregen übergeht",
+        "dem Rand der Landezone",
+        "der Stille im Inneren des Bunkers",
+        "der Pause zwischen zwei verschlüsselten Bursts",
+        "dem Morgengrauen über den Kalksteingipfeln",
+        "dem letzten Check vor der Extraktion"
+      ],
+      WatchPost: [
+        "der Spitzenmann", "der Scharfschütze", "der Funker", "der Drohnenoperator",
+        "der Sanitäter", "der Breacher", "der Truppführer", "der Pionier",
+        "der Ausguck", "der Pilot", "der Spurenleser", "der Bordschütze",
+        "der Aufklärungsspezialist", "der Fernmelder", "die Flankensicherung",
+        "der vorgeschobene Beobachter", "der Abseilspezialist", "der Bootsführer",
+        "der Nachtsicht-Späher", "Six-Actual"
+      ],
+      QuietWatch: [
+        "behält im Auge", "teilt eine kalte Ration mit", "lauscht geduldig",
+        "stellt die Schärfe ein an", "lehnt seinen Karabiner gegen", "wischt den Flussnebel ab von",
+        "beobachtet, wie eine Libelle landet auf", "prüft den Akkustand von",
+        "zeichnet eine Route neben", "wartet lautlos hinter",
+        "zählt die Regentropfen, die tropfen von", "regelt die Headset-Lautstärke herunter nahe",
+        "beruhigt seine Atmung an", "kartiert die Schatten rund um",
+        "sichert die Flanke von", "hält sich trocken unter",
+        "flüstert Koordinaten in Richtung", "spiegelt die Reglosigkeit von",
+        "kratzt roten Lehm ab von", "nickt einmal zu"
+      ],
+      JungleDetailNine: [
+        "einem Bambushalm, der sich ohne Wind wiegt",
+        "dem grünen Leuchten eines Kompasszifferblatts",
+        "Dampf, der aus einem Blechbecher aufsteigt",
+        "einem einzelnen Lotusblatt auf schwarzem Wasser",
+        "dem leisen Brummen des verschlüsselten Funkgeräts",
+        "einem Gecko, der reglos an einer Steinmauer klebt",
+        "dem roten Punkt einer schwachen Batterie-LED",
+        "einer Ameisenstraße, die über eine Claymore-Mine führt",
+        "der Spiegelung der Sterne in einem Reisfeld",
+        "einer gefalteten Acetatkarte in der Brusttasche",
+        "der Spitze eines mit Sackleinen umwickelten Schalldämpfers",
+        "einer Laterne, die unten im Tal flackert",
+        "dem Nebel, der sich um eine Banyanwurzel kräuselt",
+        "einem ausgesteckten Feldtelefonkabel",
+        "dem leisen Tropfen von einer Ponchokapuze",
+        "einem Wasserbüffel, der knietief im Nebel steht",
+        "dem Fadenkreuz, das auf einer leeren Brücke ruht",
+        "einem verkehrt herum zusammengeklebten Ersatzmagazin",
+        "der Silhouette einer fernen Pagode",
+        "der Stille, bevor der Huey zurückkehrt"
+      ],
+      TacticalExpected: [
+        "die verstärkte Tür aufzusprengen", "Luftnahunterstützung anzufordern",
+        "eine Rauchgranate zu werfen", "in enger Diamantformation vorzurücken",
+        "den Lagebericht zu verschlüsseln", "die Flussüberquerung zu sichern",
+        "die Glasfaserkamera einzusetzen", "den nördlichen Perimeter zu halten",
+        "den Wirkungsbereich der Claymore auszurichten", "in den Abholhubschrauber einzusteigen",
+        "den unterirdischen Tunnel zu räumen", "den feindlichen Sender anzupeilen",
+        "auf den Einbruch der Nacht zu warten", "den Herzschlagmonitor zu prüfen",
+        "durch den Mangrovensumpf zu flankieren", "das Ziel mit Infrarot zu markieren",
+        "strikte Funkdisziplin zu wahren", "den nassen Kompass auszutauschen",
+        "die Baumlinie per Wärmebild abzusuchen", "die taktische Säuberung abzuschließen"
+      ],
+      TacticalActor: [
+        "Feuerteam Rainbow", "der Breaching-Spezialist", "das Scharfschützenpaar",
+        "die Huey-Besatzung", "der vorgeschobene Beobachter", "der Fernmeldeoffizier",
+        "Six-Actual", "die Aufklärungsdrohne", "der Pionier",
+        "die Flusspatrouille", "der Nachtsicht-Spitzenmann", "der Taktik-Sanitäter",
+        "der Nachrichtenanalyst", "das Abseilteam", "das Flankierungselement",
+        "der Kampfhubschrauber-Pilot", "die Perimeterwache", "der Sprengstoffexperte",
+        "das Funkrelais", "der Dschungelführer"
+      ],
+      TacticalTwist: [
+        "kocht grünen Tee in einem Stahl-Feldbecher",
+        "trades trockene Zigaretten mit einem Fischer am Ufer",
+        "faltet die Taktikkarte zu einem Papierboot",
+        "lässt den Wasserbüffel mit allen militärischen Ehren passieren",
+        "sendet Smooth Jazz auf dem Kommandokanal",
+        "ernennt den örtlichen Gecko zum Ehrenmitglied des Trupps",
+        "nutzt das Laservisier, um eine streunende Katze zu unterhalten",
+        "erklärt den Monsunregen zu einem offiziellen Waffenstillstand",
+        "spannt eine Hängematte zwischen zwei Banyanbäumen auf",
+        "fragt das Hauptquartier nach dem Rezept für Rindfleisch-Pho",
+        "poliert die Nachtsichtlinse mit einem Seidenschal",
+        "schreibt ein Haiku auf die Rückseite der Einsatzakte",
+        "wartet den Regenschauer unter einem riesigen Bananenblatt ab",
+        "kalibriert den Mörser so, dass Steine über den Fluss hüpfen",
+        "verteilt trockene Socken, bevor der Hügel eingenommen wird",
+        "protokolliert den gesamten Hinterhalt als botanische Bestandsaufnahme",
+        "salutiert dem Sonnenaufgang und meldet eine erfolgreiche Aufklärung",
+        "balanciert einen Löffel auf dem Lauf des Karabiners",
+        "stellt die Frequenz so ein, dass man dem fernen Donner lauschen kann",
+        "packt die Sensoren ein und marschiert gemütlich auf der Hauptstraße hinaus"
+      ]
+    };
+
+    function generateVietnam(mode) {
+      const v = vietnamData;
+      switch (mode) {
+        case 0: return `${pick(v.Operator)} flüstert auf Kanal sechs zu ${pick(v.Contact)}: „${pick(v.Callout)}, ${pick(v.Callout)}, ${pick(v.Callout)}, ${pick(v.Breached)}“`;
+        case 1: return `${pick(v.HighTech)} ${pick(v.HighTechAct)}, nur um von ${pick(v.JungleDetail)} besiegt zu werden.`;
+        case 2: return `${pick(v.Squad)} ${pick(v.TacticalMove)}, ${pick(v.TacticalResult)}.`;
+        case 3: return `Durch ${pick(v.Terrain)} bewegt sich ${pick(v.Signal)}, bis ${pick(v.JungleTwist)}.`;
+        case 4: return `${pick(v.Gear)} ${pick(v.GearReversal)}.`;
+        case 5: return `${pick(v.SmallMistake)}, also ${pick(v.TacticalOverreaction)}.`;
+        case 6: return `Wenn ${pick(v.TacticalCondition)}, ${pick(v.TacticalParadox)}.`;
+        case 7: return `${pick(v.Sensor)} scannt ${pick(v.JunglePhenomenon)} und meldet: ${pick(v.SensorReadout)}.`;
+        case 8: return `Um ${pick(v.JungleHour)} ${pick(v.QuietWatch)} ${pick(v.WatchPost)} ${pick(v.JungleDetailNine)}.`;
+        default: return `Anstatt ${pick(v.TacticalExpected)}, ${pick(v.TacticalActor)} ${pick(v.TacticalTwist)}.`;
+      }
+    }
+
+    function createSilentWavUrl(durationSec = 1, sampleRate = 8000) {
+      const numSamples = durationSec * sampleRate;
+      const buffer = new ArrayBuffer(44 + numSamples);
+      const view = new DataView(buffer);
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + numSamples, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate, true);
+      view.setUint16(32, 1, true);
+      view.setUint16(34, 8, true);
+      writeStr(36, "data");
+      view.setUint32(40, numSamples, true);
+      new Uint8Array(buffer, 44).fill(128);
+      return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+    }
+
+    const silentAudio = document.createElement("audio");
+    silentAudio.src = createSilentWavUrl(1, 8000);
+    silentAudio.loop = true;
+    silentAudio.preload = "auto";
+    silentAudio.setAttribute("playsinline", "");
+
+    let vietnamActive = false;
+    let isSpeaking = false;
+    let nextTimer = null;
+    let fallbackTimer = null;
+    let nextSpeakAt = 0;
+    let turnId = 0;
+    let modeStep = 0;
+
+    silentAudio.addEventListener("timeupdate", () => {
+      if (!vietnamActive || isSpeaking) return;
+      if (nextSpeakAt > 0 && Date.now() >= nextSpeakAt) {
+        nextSpeakAt = 0;
+        if (nextTimer) {
+          clearTimeout(nextTimer);
+          nextTimer = null;
+        }
+        speakVietnamSentence();
+      }
+    });
+
+    function clearTtsTimers() {
+      if (nextTimer) {
+        clearTimeout(nextTimer);
+        nextTimer = null;
+      }
+      if (fallbackTimer) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      nextSpeakAt = 0;
+    }
+
+    function scheduleNextVietnam(expectedTurn) {
+      if (!vietnamActive || expectedTurn !== turnId) return;
+      clearTtsTimers();
+      isSpeaking = false;
+      const delayMs = Math.floor(myrandom() * 10001) + 10000;
+      nextSpeakAt = Date.now() + delayMs;
+
+      nextTimer = setTimeout(() => {
+        if (vietnamActive && !isSpeaking && expectedTurn === turnId) {
+          nextSpeakAt = 0;
+          speakVietnamSentence();
+        }
+      }, delayMs);
+    }
+
+    function speakVietnamSentence() {
+      if (!vietnamActive || !("speechSynthesis" in window)) return;
+
+      const currentTurn = ++turnId;
+      const text = generateVietnam(modeStep % 10);
+      modeStep++;
+      isSpeaking = true;
+      clearTtsTimers();
+
+      if ("mediaSession" in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: text,
+          artist: "Schreibtisch Sport",
+          album: "Rainbow Six in Vietnam"
+        });
+        navigator.mediaSession.playbackState = "playing";
+      }
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+
+      let settled = false;
+      const finishTurn = () => {
+        if (settled || currentTurn !== turnId || !vietnamActive) return;
+        settled = true;
+        scheduleNextVietnam(currentTurn);
+      };
+
+      const estimatedDurationMs = Math.max(6000, text.length * 95 + 3500);
+      fallbackTimer = setTimeout(finishTurn, estimatedDurationMs);
+
+      utterance.onend = finishTurn;
+      utterance.onerror = finishTurn;
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function startVietnamReading() {
+      if (vietnamActive) return;
+      vietnamActive = true;
+      silentAudio.volume = 0.01;
+      silentAudio.play().catch(() => {});
+      speakVietnamSentence();
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!vietnamActive) return;
+      if (silentAudio.paused) silentAudio.play().catch(() => {});
+      if ("speechSynthesis" in window && window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      if (!isSpeaking && nextSpeakAt > 0 && Date.now() >= nextSpeakAt) {
+        clearTtsTimers();
+        speakVietnamSentence();
+      }
+    });
+
+    // =========================================================================
+    // 4. START-BUTTON HANDLER
+    // =========================================================================
+    const startBtn = document.getElementById("start-btn");
+    const progressContainer = document.getElementById("progress-container");
+
+    startBtn.addEventListener("click", () => {
+      startBtn.style.display = "none";
+      progressContainer.style.display = "flex";
+      initSound();
+    });
+  </script>
+</body>
+</html>
