@@ -228,11 +228,12 @@
     class Instrument {
       constructor(tone, waveFunction, waveGPU) {
         this.tone = tone;
+
         let leftVol = Math.random();
         this.chVols = [leftVol, 1.0 - leftVol];
 
-        this.rands = new Float32Array(19);
-        for (let i = 0; i < 19; ++i) {
+        this.rands = new Float32Array(24);
+        for (let i = 0; i < 24; ++i) {
           this.rands[i] = Math.random();
         }
         this.rands[0] = 0.1 + Math.random() * 0.9;
@@ -240,6 +241,13 @@
         this.rands[2] = Math.random();
         this.rands[4] = 0.15 + Math.random() * 0.85;
         this.rands[5] = 0.1 + Math.random() * 0.9;
+        this.rands[6] = Math.random();
+        this.rands[10] = Math.random(); // Percussion-Engine Typ (0..1 -> 10 Engines)
+        this.rands[19] = Math.random();
+        this.rands[20] = Math.random();
+        this.rands[21] = Math.random();
+        this.rands[22] = Math.random();
+        this.rands[23] = Math.random();
 
         this.wave = waveFunction;
         this.waveGPU = waveGPU;
@@ -248,10 +256,14 @@
       render(buffer, offset, tone, duration, vol) {
         const n = rand(128);
         const channels = 2;
-        const gainScale = (this.waveGPU === percussionGPU) ? 0.35 : 0.1;
-        for (let channel = 0; channel < channels; channel++) {
-          const nowBuffering = buffer.getChannelData(channel);
-          const xs = this.wave(audioCtx.sampleRate, this.tone + tone, this.rands, duration, this.waveGPU);
+        const isPerc = (this.waveGPU === percussionGPU);
+        // Percussion 15% leiser als zuvor (0.78 * 0.85 = 0.663)
+        const gainScale = isPerc ? 0.663 : 0.075;
+        // Ausgedehntere Schlagdauer für Percussion
+        const effDuration = isPerc ? duration * 1.65 : duration;
+        for (var channel = 0; channel < channels; channel++) {
+          var nowBuffering = buffer.getChannelData(channel);
+          var xs = this.wave(audioCtx.sampleRate, this.tone + tone, this.rands, effDuration, this.waveGPU);
           for (let i = 0; i < xs.length; ++i) {
             if (i + offset + n < nowBuffering.length) {
               nowBuffering[i + offset + n] += xs[i] * gainScale * vol * this.chVols[channel];
@@ -336,8 +348,8 @@
     }
 
     function addStereoReverb(buffer, options = {}) {
-      const wet = options.wet ?? 0.22;
-      const decay = options.decay ?? 0.45;
+      const wet = options.wet ?? 0.24;
+      const decay = options.decay ?? 0.48;
       const taps = options.taps ?? 5;
       const sr = buffer.sampleRate;
       const numChannels = buffer.numberOfChannels;
@@ -402,7 +414,7 @@
     function percussion(sampleRate, tone, rands, duration) {
       let xs = percussionGPU(sampleRate, tone, rands, duration);
       xs = normalize(xs);
-      for (let i = 0; i < xs.length; ++i) xs[i] *= 1.5;
+      for (let i = 0; i < xs.length; ++i) xs[i] *= 2.2;
       return xs;
     }
 
@@ -450,7 +462,7 @@
         };
         gainNode = audioCtx.createGain();
         gainNode.connect(audioCtx.destination);
-        gainNode.gain.value = 0.25;
+        gainNode.gain.value = 0.28;
         source.connect(gainNode);
         source.start();
         playing = true;
@@ -484,8 +496,8 @@
         for (let i = 0; i < 5; ++i) {
           let ins = new Instrument(0, wave, percussion);
           let bongoMelody = new Melody(1, ins);
-          bongoMelody.pauseProb *= 0.25;
-          bongoMelody.randomProb = Math.max(bongoMelody.randomProb, 0.5);
+          bongoMelody.pauseProb *= 0.2;
+          bongoMelody.randomProb = Math.max(bongoMelody.randomProb, 0.55);
           ms.push(bongoMelody);
         }
 
@@ -510,7 +522,7 @@
             let cnt = 2;
             for (let k = 0; k < cnt; ++k) {
               if (m.i < frameCount) {
-                const playChance = (m.instrument.waveGPU === percussionGPU) ? 0.85 : 0.5;
+                const playChance = (m.instrument.waveGPU === percussionGPU) ? 0.9 : 0.45;
                 if (Math.random() < playChance) m.play(myArrayBuffer, m.i);
                 m.i += Math.round(2 * speed * m.stepSize * audioCtx.sampleRate / cnt);
               } else {
@@ -522,8 +534,8 @@
       } else {
         if (!reverbApplied && myArrayBuffer) {
           addStereoReverb(myArrayBuffer, {
-            wet: 0.22,
-            decay: 0.45,
+            wet: 0.24,
+            decay: 0.48,
             taps: 5
           });
           reverbApplied = true;
@@ -542,7 +554,10 @@
         const t = this.thread.x / sampleRate;
         const idx = this.thread.x;
         const pi2 = 6.283185307179586;
-        const n = Math.floor(6 * rands[1]) + 1;
+        const n = Math.floor(6.0 * rands[1]) + 1;
+
+        // 10 Synthese-Engines im Kernel (rands[6] -> 0..9)
+        const instType = Math.floor(rands[6] * 10.0);
 
         const baseCutoff = 400.0 + rands[0] * 4500.0;
         const releaseRate = 40.0 * (0.9 * rands[4] + 0.1);
@@ -566,25 +581,165 @@
         let y = 0.0;
         let a = 1.0;
 
-        for (let i = 0; i < 6; i++) {
-          if (i < n) {
+        if (instType === 1) {
+          const ratioStep = Math.floor(rands[20] * 5.0);
+          let modRatio = 1.0;
+          if (ratioStep === 1) modRatio = 2.0;
+          else if (ratioStep === 2) modRatio = 3.0;
+          else if (ratioStep === 3) modRatio = 0.5;
+          else if (ratioStep === 4) modRatio = 1.41421356;
+
+          const modFreq = baseFreq * modRatio;
+          const modIndex = (0.4 + rands[2] * 3.2) * Math.exp(-t * (2.0 + rands[3] * 10.0));
+          const modulator = Math.sin(modFreq * t * pi2) * modIndex;
+
+          const carrier1 = Math.sin(baseFreq * t * pi2 + vibratoPhase + modulator);
+          const carrier2 = Math.sin(baseFreq * 2.0 * t * pi2 + modulator * 0.5) * (rands[7] * 0.45);
+          y = carrier1 + carrier2;
+        } else if (instType === 2) {
+          const pwmLfo = 0.5 + 0.35 * Math.sin(t * (1.5 + rands[20] * 4.0) * pi2);
+          for (let i = 0; i < 6; i++) {
+            if (i < n) {
+              const harmonic = i * 2 + 1;
+              const freq = baseFreq * harmonic;
+              const phase = freq * t * pi2 + vibratoPhase * harmonic;
+              const pulse = Math.tanh(3.0 * (Math.sin(phase) + (pwmLfo - 0.5)));
+              const ratio = freq / dynamicCutoff;
+              const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+              const harmonicDecay = Math.exp(-t * (0.4 + i * 0.9) * (1.0 - rands[3 + i * 2]));
+
+              y += a * pulse * lowpassGain * harmonicDecay;
+              a *= 0.4 + 0.4 * rands[3 + i * 2 + 1];
+            }
+          }
+        } else if (instType === 3) {
+          const detune = 0.002 + rands[21] * 0.008;
+          for (let i = 0; i < 6; i++) {
+            if (i < n) {
+              const harmonic = i + 1;
+              const freq = baseFreq * harmonic;
+              const p1 = freq * (1.0 - detune) * t * pi2 + vibratoPhase * harmonic;
+              const p2 = freq * (1.0 + detune) * t * pi2 + vibratoPhase * harmonic;
+
+              const tri1 = Math.asin(Math.sin(p1)) * 0.63661977;
+              const saw2 = Math.tanh(1.8 * Math.sin(p2) + 0.9 * Math.sin(2.0 * p2));
+              const wave = 0.5 * (tri1 + saw2);
+
+              const pluckDecay = Math.exp(-t * (1.2 + i * i * 1.4));
+              const ratio = freq / dynamicCutoff;
+              const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+
+              y += a * wave * pluckDecay * lowpassGain;
+              a *= 0.55 + 0.35 * rands[3 + i * 2 + 1];
+            }
+          }
+        } else if (instType === 4) {
+          const rawPhase = (baseFreq * t + vibratoPhase / pi2);
+          const frac = rawPhase - Math.floor(rawPhase);
+          const knee = 0.08 + 0.42 * (1.0 - env * (0.3 + 0.7 * rands[22]));
+          let distortedPhase = 0.0;
+          if (frac < knee) {
+            distortedPhase = 0.5 * (frac / knee);
+          } else {
+            distortedPhase = 0.5 + 0.5 * ((frac - knee) / (1.0 - knee));
+          }
+          const pdWave = Math.cos(distortedPhase * pi2);
+          const pdSub = Math.sin(frac * pi2) * 0.4;
+          y = pdWave * 0.75 + pdSub;
+        } else if (instType === 5) {
+          const rotary = 1.0 + 0.12 * Math.sin(t * (5.2 + rands[20] * 2.0) * pi2);
+          for (let i = 0; i < 6; i++) {
+            let mult = 0.5;
+            if (i === 1) mult = 1.5;
+            else if (i === 2) mult = 1.0;
+            else if (i === 3) mult = 2.0;
+            else if (i === 4) mult = 3.0;
+            else if (i === 5) mult = 4.0;
+
+            const freq = baseFreq * mult;
+            const barLevel = rands[3 + i * 2];
+            const keyClick = (i >= 3) ? Math.exp(-t * 45.0) * 0.35 : 0.0;
+            y += (barLevel + keyClick) * Math.sin(freq * t * pi2 + vibratoPhase * mult) * 0.32;
+          }
+          y *= rotary;
+        } else if (instType === 6) {
+          const lipAttack = 1.0 - 0.035 * Math.exp(-t * 35.0) * rands[22];
+          const sweepCutoff = baseFreq * (1.2 + (2.0 + rands[2] * 6.0) * Math.pow(env, 1.5));
+          const resonance = 1.2 + rands[21] * 2.2;
+          for (let i = 0; i < 6; i++) {
+            const harmonic = i + 1;
+            const freq = baseFreq * harmonic * lipAttack;
+            const phase = freq * t * pi2 + vibratoPhase * harmonic;
+            const sawComp = Math.sin(phase) / harmonic;
+            const ratio = freq / sweepCutoff;
+            const diff = ratio - 1.0;
+            const filterGain = 1.0 / (1.0 + ratio * ratio * ratio * ratio) + 0.35 * resonance * Math.exp(-diff * diff * 6.0);
+            y += sawComp * filterGain;
+          }
+          y = Math.tanh(y * 1.4);
+        } else if (instType === 7) {
+          const vowel = Math.floor(rands[23] * 4.0);
+          let f1 = 700.0;
+          let f2 = 1200.0;
+          if (vowel === 1) { f1 = 450.0; f2 = 1900.0; }
+          else if (vowel === 2) { f1 = 400.0; f2 = 800.0; }
+          else if (vowel === 3) { f1 = 320.0; f2 = 700.0; }
+
+          f1 *= (0.9 + 0.2 * env);
+          f2 *= (0.95 + 0.1 * Math.sin(t * 2.0 * pi2));
+
+          for (let i = 0; i < 6; i++) {
             const harmonic = i + 1;
             const freq = baseFreq * harmonic;
+            const d1 = (freq - f1) / 180.0;
+            const d2 = (freq - f2) / 260.0;
+            const formantGain = Math.exp(-d1 * d1) + 0.75 * Math.exp(-d2 * d2) + 0.12 / harmonic;
             const phase = freq * t * pi2 + vibratoPhase * harmonic;
+            y += Math.sin(phase) * formantGain;
+          }
+          y *= 0.65;
+        } else if (instType === 8) {
+          const foldDrive = 1.2 + (rands[2] * 3.5) * env;
+          const rawSin = Math.sin(baseFreq * t * pi2 + vibratoPhase);
+          const subSin = Math.sin(baseFreq * 2.0 * t * pi2) * (rands[22] * 0.35);
+          const folded1 = Math.sin((rawSin + subSin) * foldDrive * 1.5707963);
+          const folded2 = Math.sin(folded1 * (1.2 + rands[21] * 1.8));
+          y = folded2 * 0.85;
+        } else if (instType === 9) {
+          const spread = 0.003 + rands[21] * 0.012;
+          for (let v = 0; v < 5; v++) {
+            const detuneMult = v - 2.0;
+            const f = baseFreq * (1.0 + detuneMult * spread);
+            const p = f * t * pi2 + vibratoPhase + v * 1.1;
+            const voice = Math.sin(p) + 0.5 * Math.sin(2.0 * p) + 0.25 * Math.sin(3.0 * p);
+            const weight = (v === 2) ? 0.32 : 0.19;
+            y += voice * weight;
+          }
+          y += Math.sin(baseFreq * 2.0 * t * pi2) * 0.15 * env;
+        } else {
+          for (let i = 0; i < 6; i++) {
+            if (i < n) {
+              const harmonic = i + 1;
+              const freq = baseFreq * harmonic;
+              const phase = freq * t * pi2 + vibratoPhase * harmonic;
 
-            const sineWave = Math.sin(phase);
-            const softSquare = Math.tanh(2.5 * sineWave);
-            const mix = rands[2];
-            const wave = mix * sineWave + (1.0 - mix) * softSquare;
+              const sineWave = Math.sin(phase);
+              const softSquare = Math.tanh(2.5 * sineWave);
+              const mix = rands[2];
+              const wave = mix * sineWave + (1.0 - mix) * softSquare;
 
-            const ratio = freq / dynamicCutoff;
-            const lowpassGain = 1.0 / (1.0 + ratio * ratio);
-            const harmonicDecay = Math.exp(-t * (0.5 + i * 1.2) * (1.0 - rands[3 + i * 2]));
+              const ratio = freq / dynamicCutoff;
+              const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+              const harmonicDecay = Math.exp(-t * (0.5 + i * 1.2) * (1.0 - rands[3 + i * 2]));
 
-            y += a * wave * lowpassGain * harmonicDecay;
-            a *= 0.45 + 0.45 * rands[3 + i * 2 + 1];
+              y += a * wave * lowpassGain * harmonicDecay;
+              a *= 0.45 + 0.45 * rands[3 + i * 2 + 1];
+            }
           }
         }
+
+        const subOsc = Math.sin(baseFreq * 0.5 * t * pi2 + vibratoPhase * 0.5);
+        y += subOsc * (rands[19] * 0.3);
 
         const noiseAmount = rands[17] * 0.06;
         const burstDuration = 0.04 + rands[18] * 0.22;
@@ -609,43 +764,17 @@
         const idx = this.thread.x;
         const pi2 = 6.283185307179586;
 
-        const timeSquash = 0.75 + rands[6] * 1.45;
-        const envSquash = 0.65 + rands[7] * 1.75;
+        // 10 ausgedehnte, laptop-präsente Percussion-Engines (rands[10] -> 0..9)
+        const percType = Math.floor(rands[10] * 10.0);
+
+        // Etwas gestrecktere Zeitachse für längere Schläge und Nachklang
+        const timeSquash = 0.48 + rands[6] * 0.75;
+        const envSquash = 0.55 + rands[7] * 1.1;
         const tSquashed = t * timeSquash;
 
-        const n = Math.floor(4.0 * rands[1]) + 1;
-
-        const pitchDropAmount = rands[0] * 1.4;
-        const dropSpeed = 12.0 + rands[4] * 35.0;
-        const pitchMultiplier = 1.0 + pitchDropAmount * Math.exp(-tSquashed * dropSpeed);
-
-        const bodyDecayRate = 6.0 + rands[5] * 22.0;
-        const rawBodyEnv = Math.exp(-tSquashed * bodyDecayRate);
-        const bodyEnv = Math.pow(Math.max(0.0001, rawBodyEnv), envSquash);
-        const tailFade = Math.exp(-Math.max(0.0, t * timeSquash - duration * 0.5) * 25.0);
-
-        let y = 0.0;
-        let a = 1.0;
-
-        for (let i = 0; i < 4; i++) {
-          if (i < n) {
-            const tn = (tone + 12.0 * i + 36.0) % 12.0 - 12.0;
-            const baseFreq = 440.0 * Math.pow(2.0, tn / 12.0);
-            const freq = baseFreq * pitchMultiplier;
-
-            const sineWave = Math.sin(freq * t * pi2);
-            const softBody = Math.tanh(2.0 * sineWave);
-            const mix = rands[2];
-            const wave = mix * sineWave + (1.0 - mix) * softBody;
-
-            const partialDecay = Math.exp(-tSquashed * (4.0 + i * 7.0) * (1.2 - 0.5 * rands[3 + i * 4]));
-            y += a * wave * partialDecay;
-            a *= 0.35 + 0.5 * rands[3 + i * 4 + 1];
-          }
-        }
-
-        const transientAmount = rands[17] * 0.35;
-        const transientDecay = Math.exp(-tSquashed * (25.0 + rands[18] * 60.0));
+        // Etwas höherer Grundbereich, damit Obertöne auf Laptop-Speakern gut tragen
+        const tn = (tone + 36.0) % 12.0 - 10.0;
+        const baseFreq = 440.0 * Math.pow(2.0, tn / 12.0);
 
         const s1 = idx * 0.7548776662 + tone * 0.173;
         const s2 = idx * 0.5698402910 + tone * 0.311;
@@ -653,15 +782,130 @@
         const h2 = s2 - Math.floor(s2);
         const rawNoise = (h1 + h2) - 1.0;
 
+        let y = 0.0;
+        let bodyEnv = Math.exp(-tSquashed * (3.2 + rands[5] * 8.0));
+        const tailFade = Math.exp(-Math.max(0.0, t - duration * 0.85) * 8.0);
+
+        if (percType === 1) {
+          // --- PERC 1: 808 Sub-Kick (mit hörbarem Oberton-Körper für Laptop) ---
+          const kickBase = baseFreq * 0.65;
+          const pitchEnv = 1.0 + (2.6 + rands[0] * 2.2) * Math.exp(-tSquashed * (22.0 + rands[4] * 24.0));
+          const freq = kickBase * pitchEnv;
+          const subWave = Math.sin(freq * t * pi2);
+          const octWave = Math.sin(freq * 2.0 * t * pi2) * 0.35 * Math.exp(-tSquashed * 14.0);
+          const satWave = Math.tanh((1.6 + rands[2] * 1.6) * (subWave + octWave));
+          bodyEnv = Math.exp(-tSquashed * (2.2 + rands[5] * 4.0));
+          y = satWave * bodyEnv;
+        } else if (percType === 2) {
+          // --- PERC 2: Tabla / Talking Drum (ausgedehnter Pitch-Bogen) ---
+          const bend = 1.0 + 0.38 * Math.sin(Math.min(1.0, tSquashed * 9.0) * 3.14159265) * rands[0];
+          const f1 = baseFreq * 1.5 * bend;
+          const m1 = Math.sin(f1 * t * pi2);
+          const m2 = Math.sin(f1 * 2.0 * t * pi2) * 0.65 * Math.exp(-tSquashed * 4.5);
+          const m3 = Math.sin(f1 * 3.01 * t * pi2) * 0.38 * Math.exp(-tSquashed * 8.0);
+          bodyEnv = Math.exp(-tSquashed * (2.6 + rands[5] * 5.0));
+          y = Math.tanh((m1 + m2 + m3) * 1.15) * 0.78 * bodyEnv;
+        } else if (percType === 3) {
+          // --- PERC 3: Woodblock / Clave (längerer Holz-Resonanz-Ausklang) ---
+          const woodFreq = baseFreq * 2.0;
+          const pDrop = 1.0 + 0.18 * Math.exp(-t * 110.0);
+          const w1 = Math.sin(woodFreq * pDrop * t * pi2);
+          const w2 = Math.sin(woodFreq * 2.756 * pDrop * t * pi2) * 0.58 * Math.exp(-tSquashed * 14.0);
+          bodyEnv = Math.exp(-tSquashed * (7.5 + rands[5] * 11.0));
+          y = (w1 + w2) * 0.78 * bodyEnv;
+        } else if (percType === 4) {
+          // --- PERC 4: Kalimba / Thumb Piano (langer Zungen-Nachklang) ---
+          const kFreq = baseFreq * 1.5;
+          const tine1 = Math.sin(kFreq * t * pi2);
+          const tineBuzz = Math.sin(kFreq * 6.24 * t * pi2) * 0.42 * Math.exp(-tSquashed * 16.0);
+          const tineOct = Math.sin(kFreq * 2.0 * t * pi2) * 0.38 * Math.exp(-tSquashed * 5.0);
+          bodyEnv = Math.exp(-tSquashed * (2.0 + rands[5] * 4.2));
+          y = (tine1 + tineBuzz + tineOct) * 0.78 * bodyEnv;
+        } else if (percType === 5) {
+          // --- PERC 5: Steel Drum / Handpan (ausgedehntes Schweben) ---
+          const hFreq = baseFreq * 1.5;
+          const shimmer = 1.0 + 0.005 * Math.sin(t * 7.5 * pi2);
+          const fund = Math.sin(hFreq * t * pi2);
+          const oct = Math.sin(hFreq * 2.0 * shimmer * t * pi2) * 0.62 * Math.exp(-tSquashed * 2.8);
+          const fifth = Math.sin(hFreq * 2.98 * t * pi2) * 0.42 * Math.exp(-tSquashed * 4.8);
+          bodyEnv = Math.exp(-tSquashed * (1.8 + rands[5] * 3.6));
+          y = (fund + oct + fifth) * 0.75 * bodyEnv;
+        } else if (percType === 6) {
+          // --- PERC 6: FM-Glocke / Agogo (langer metallischer Ausklang) ---
+          const bellFreq = baseFreq * 2.0;
+          const modRatio = (rands[20] < 0.5) ? 1.41421356 : 1.7320508;
+          const modIdx = (1.6 + rands[2] * 2.5) * Math.exp(-tSquashed * (5.5 + rands[4] * 8.0));
+          const mod = Math.sin(bellFreq * modRatio * t * pi2) * modIdx;
+          const bell = Math.sin(bellFreq * t * pi2 + mod);
+          bodyEnv = Math.exp(-tSquashed * (3.0 + rands[5] * 6.5));
+          y = bell * 0.85 * bodyEnv;
+        } else if (percType === 7) {
+          // --- PERC 7: Crisp Rimshot / Snare-Snap (ausgedehnter Snare-Teppich) ---
+          const shellFreq = baseFreq * 1.3 * (1.0 + 0.6 * Math.exp(-t * 55.0));
+          const shell = Math.sin(shellFreq * t * pi2) * Math.exp(-tSquashed * 9.0);
+          const rim = Math.sin(shellFreq * 2.38 * t * pi2) * 0.52 * Math.exp(-tSquashed * 22.0);
+          const snareNoise = rawNoise * Math.exp(-tSquashed * (6.5 + rands[5] * 10.0)) * (0.58 + rands[2] * 0.35);
+          y = (shell + rim) * 0.68 + snareNoise;
+        } else if (percType === 8) {
+          // --- PERC 8: Hi-Hat / Shaker / Brush (etwas längerer metallischer Sweep) ---
+          const mFreq = baseFreq * 4.0;
+          const metal = (
+            Math.sin(mFreq * 1.0 * t * pi2) +
+            Math.sin(mFreq * 1.48 * t * pi2) +
+            Math.sin(mFreq * 2.13 * t * pi2)
+          ) * 0.22;
+          const hatDecay = Math.exp(-tSquashed * (10.0 + rands[5] * 20.0));
+          const shakerRise = (rands[21] > 0.5) ? Math.min(1.0, t / 0.025) : 1.0;
+          y = (rawNoise * 0.78 + metal) * hatDecay * shakerRise * 0.92;
+        } else if (percType === 9) {
+          // --- PERC 9: Taiko / Floor Tom (voluminöser, langer Tiefton-Schlag) ---
+          const tomFreq = baseFreq * 0.85 * (1.0 + (0.45 + rands[0] * 0.6) * Math.exp(-tSquashed * 10.0));
+          const f1 = Math.sin(tomFreq * t * pi2);
+          const f2 = Math.sin(tomFreq * 1.59 * t * pi2) * 0.5 * Math.exp(-tSquashed * 5.0);
+          const f3 = Math.sin(tomFreq * 2.14 * t * pi2) * 0.3 * Math.exp(-tSquashed * 8.5);
+          bodyEnv = Math.exp(-tSquashed * (2.1 + rands[5] * 4.0));
+          y = Math.tanh((f1 + f2 + f3) * 1.45) * 0.85 * bodyEnv;
+        } else {
+          // --- PERC 0: Bongo / Conga (ausgedehnt & rund) ---
+          const n = Math.floor(4.0 * rands[1]) + 1;
+          const pitchDropAmount = rands[0] * 1.3;
+          const dropSpeed = 10.0 + rands[4] * 25.0;
+          const pitchMultiplier = 1.0 + pitchDropAmount * Math.exp(-tSquashed * dropSpeed);
+
+          const bodyDecayRate = 2.8 + rands[5] * 7.5;
+          const rawBodyEnv = Math.exp(-tSquashed * bodyDecayRate);
+          bodyEnv = Math.pow(Math.max(0.0001, rawBodyEnv), envSquash);
+
+          let a = 1.0;
+          for (let i = 0; i < 4; i++) {
+            if (i < n) {
+              const pTn = (tone + 12.0 * i + 36.0) % 12.0 - 10.0;
+              const pFreq = 440.0 * Math.pow(2.0, pTn / 12.0) * pitchMultiplier;
+              const sineWave = Math.sin(pFreq * t * pi2);
+              const softBody = Math.tanh(2.2 * sineWave);
+              const mix = rands[2];
+              const wave = mix * sineWave + (1.0 - mix) * softBody;
+
+              const partialDecay = Math.exp(-tSquashed * (1.8 + i * 3.5) * (1.2 - 0.5 * rands[3 + i * 4]));
+              y += a * wave * partialDecay;
+              a *= 0.42 + 0.45 * rands[3 + i * 4 + 1];
+            }
+          }
+          y *= bodyEnv;
+        }
+
+        // Kräftigere Transiente & Anschlag-Kontur für kleine Lautsprecher
+        const transientAmount = rands[17] * 0.34;
+        const transientDecay = Math.exp(-tSquashed * (14.0 + rands[18] * 28.0));
         const transientNoise = rawNoise * transientDecay * transientAmount;
 
-        const clickAmount = rands[8] * 0.28;
-        const clickFreq = 1800.0 + rands[9] * 3200.0;
-        const clickEnv = Math.exp(-t * (180.0 + rands[9] * 220.0));
+        const clickAmount = rands[8] * 0.32;
+        const clickFreq = 1800.0 + rands[9] * 3000.0;
+        const clickEnv = Math.exp(-t * (140.0 + rands[9] * 160.0));
         const clickWave = Math.sin(t * clickFreq * pi2) * 0.7 + rawNoise * 0.3;
         const attackClick = clickWave * clickEnv * clickAmount;
 
-        return (y * bodyEnv * tailFade + transientNoise + attackClick) * 0.6;
+        return Math.tanh((y * tailFade + transientNoise + attackClick) * 1.15) * 0.85;
       }).setOutput([audioCtx.sampleRate / 2]);
 
       make();
