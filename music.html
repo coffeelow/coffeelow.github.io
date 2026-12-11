@@ -129,8 +129,8 @@ class Instrument {
     const n = rand(128);
     const channels = 2;
     const isPerc = (this.waveGPU === percussionGPU);
-    const gainScale = isPerc ? 0.52 : 0.065;
-    const effDuration = isPerc ? duration * 1.35 : duration;
+    const gainScale = isPerc ? 0.663 : 0.075;
+    const effDuration = isPerc ? duration * 1.65 : duration;
     for (var channel = 0; channel < channels; channel++) {
       var nowBuffering = buffer.getChannelData(channel);
       var xs = this.wave(audioCtx.sampleRate, this.tone + tone, this.rands, effDuration, this.waveGPU);
@@ -265,13 +265,13 @@ function selectrandom(xs) {
 }
 
 function addStereoReverb(buffer, options = {}) {
-  const wet = options.wet ?? 0.14;
-  const decay = options.decay ?? 0.35;
-  const taps = options.taps ?? 3;
+  const wet = options.wet ?? 0.24;
+  const decay = options.decay ?? 0.48;
+  const taps = options.taps ?? 5;
 
   const sr = buffer.sampleRate;
   const numChannels = buffer.numberOfChannels;
-  const baseDelaysSec = [0.052, 0.071];
+  const baseDelaysSec = [0.068, 0.089];
 
   for (let ch = 0; ch < numChannels; ch++) {
     const data = buffer.getChannelData(ch);
@@ -279,7 +279,7 @@ function addStereoReverb(buffer, options = {}) {
     const baseDelay = baseDelaysSec[ch % baseDelaysSec.length];
 
     for (let t = 1; t <= taps; t++) {
-      const delaySec = baseDelay * t * (0.94 + 0.12 * ((t * 37) % 11) / 10);
+      const delaySec = baseDelay * t * (0.92 + 0.16 * ((t * 37) % 11) / 10);
       const delaySamples = Math.floor(delaySec * sr);
       const gain = wet * Math.pow(decay, t - 1);
 
@@ -289,7 +289,8 @@ function addStereoReverb(buffer, options = {}) {
     }
 
     for (let i = 0; i < data.length; i++) {
-      data[i] = Math.tanh(data[i]);
+      if (data[i] > 1.0) data[i] = 1.0;
+      else if (data[i] < -1.0) data[i] = -1.0;
     }
   }
 }
@@ -313,7 +314,7 @@ function startPlayback(buffer, offset = 0) {
 
   gainNode = audioCtx.createGain();
   gainNode.connect(audioCtx.destination);
-  gainNode.gain.value = 0.25;
+  gainNode.gain.value = 0.28;
 
   source.connect(gainNode);
   startTime = audioCtx.currentTime - offset;
@@ -350,20 +351,20 @@ function makeLoop() {
     ms = [];
     let waves = [instrument];
 
-    for (let i = 0; i < 4; ++i) {
+    for (let i = 0; i < 5; ++i) {
       let ins = new Instrument(-12, wave, selectrandom(waves));
       ms.push(new Melody(2, ins));
     }
 
-    for (let i = 0; i < 4; ++i) {
+    for (let i = 0; i < 5; ++i) {
       let ins = new Instrument(0, wave, selectrandom(waves));
       ms.push(new Melody(1, ins));
     }
 
-    for (let i = 0; i < 4; ++i) {
+    for (let i = 0; i < 5; ++i) {
       let ins = new Instrument(0, wave, percussion);
       let bongoMelody = new Melody(1, ins);
-      bongoMelody.pauseProb *= 0.25;
+      bongoMelody.pauseProb *= 0.2;
       bongoMelody.randomProb = Math.max(bongoMelody.randomProb, 0.55);
       ms.push(bongoMelody);
     }
@@ -383,7 +384,7 @@ function makeLoop() {
           let cnt = 2;
           for (let k = 0; k < cnt; ++k) {
             if (m.i < frameCount) {
-              const playChance = (m.instrument.waveGPU === percussionGPU) ? 0.85 : 0.4;
+              const playChance = (m.instrument.waveGPU === percussionGPU) ? 0.9 : 0.45;
               if (Math.random() < playChance) m.play(computingBuffer, m.i);
               m.i += Math.round(2 * speed * m.stepSize * audioCtx.sampleRate / cnt);
             } else {
@@ -394,9 +395,9 @@ function makeLoop() {
       }
     } else {
       addStereoReverb(computingBuffer, {
-        wet: 0.14,
-        decay: 0.35,
-        taps: 3
+        wet: 0.24,
+        decay: 0.48,
+        taps: 5
       });
       readyBuffer = computingBuffer;
       computingBuffer = null;
@@ -622,7 +623,7 @@ function initKernels() {
 
     const percType = Math.floor(rands[10] * 10.0);
 
-    const timeSquash = 0.52 + rands[6] * 0.7;
+    const timeSquash = 0.48 + rands[6] * 0.75;
     const envSquash = 0.55 + rands[7] * 1.1;
     const tSquashed = t * timeSquash;
 
@@ -641,35 +642,35 @@ function initKernels() {
 
     if (percType === 1) {
       const kickBase = baseFreq * 0.65;
-      const pitchEnv = 1.0 + (2.6 + rands[0] * 2.2) * Math.exp(-tSquashed * (22.0 + rands[4] * 24.0));
+      const pitchEnv = 1.0 + (1.2 + rands[0] * 0.9) * Math.exp(-tSquashed * (18.0 + rands[4] * 18.0));
       const freq = kickBase * pitchEnv;
       const subWave = Math.sin(freq * t * pi2);
-      const octWave = Math.sin(freq * 2.0 * t * pi2) * 0.35 * Math.exp(-tSquashed * 14.0);
-      const satWave = Math.tanh((1.6 + rands[2] * 1.6) * (subWave + octWave));
+      const octWave = Math.sin(freq * 2.0 * t * pi2) * 0.25 * Math.exp(-tSquashed * 14.0);
+      const satWave = Math.tanh((1.2 + rands[2] * 1.0) * (subWave + octWave));
       bodyEnv = Math.exp(-tSquashed * (2.2 + rands[5] * 4.0));
       y = satWave * bodyEnv;
     } else if (percType === 2) {
-      const bend = 1.0 + 0.38 * Math.sin(Math.min(1.0, tSquashed * 9.0) * 3.14159265) * rands[0];
+      const bend = 1.0 + 0.12 * Math.sin(Math.min(1.0, tSquashed * 6.0) * 3.14159265) * rands[0];
       const f1 = baseFreq * 1.5 * bend;
       const m1 = Math.sin(f1 * t * pi2);
-      const m2 = Math.sin(f1 * 2.0 * t * pi2) * 0.65 * Math.exp(-tSquashed * 4.5);
-      const m3 = Math.sin(f1 * 3.01 * t * pi2) * 0.38 * Math.exp(-tSquashed * 8.0);
+      const m2 = Math.sin(f1 * 2.0 * t * pi2) * 0.55 * Math.exp(-tSquashed * 4.5);
+      const m3 = Math.sin(f1 * 3.01 * t * pi2) * 0.3 * Math.exp(-tSquashed * 8.0);
       bodyEnv = Math.exp(-tSquashed * (2.6 + rands[5] * 5.0));
-      y = Math.tanh((m1 + m2 + m3) * 1.15) * 0.78 * bodyEnv;
+      y = Math.tanh((m1 + m2 + m3) * 0.95) * 0.72 * bodyEnv;
     } else if (percType === 3) {
       const woodFreq = baseFreq * 2.0;
-      const pDrop = 1.0 + 0.18 * Math.exp(-t * 110.0);
+      const pDrop = 1.0 + 0.06 * Math.exp(-t * 90.0);
       const w1 = Math.sin(woodFreq * pDrop * t * pi2);
-      const w2 = Math.sin(woodFreq * 2.756 * pDrop * t * pi2) * 0.58 * Math.exp(-tSquashed * 14.0);
+      const w2 = Math.sin(woodFreq * 2.756 * pDrop * t * pi2) * 0.52 * Math.exp(-tSquashed * 14.0);
       bodyEnv = Math.exp(-tSquashed * (7.5 + rands[5] * 11.0));
-      y = (w1 + w2) * 0.78 * bodyEnv;
+      y = (w1 + w2) * 0.72 * bodyEnv;
     } else if (percType === 4) {
       const kFreq = baseFreq * 1.5;
       const tine1 = Math.sin(kFreq * t * pi2);
-      const tineBuzz = Math.sin(kFreq * 6.24 * t * pi2) * 0.42 * Math.exp(-tSquashed * 16.0);
-      const tineOct = Math.sin(kFreq * 2.0 * t * pi2) * 0.38 * Math.exp(-tSquashed * 5.0);
+      const tineBuzz = Math.sin(kFreq * 6.24 * t * pi2) * 0.35 * Math.exp(-tSquashed * 16.0);
+      const tineOct = Math.sin(kFreq * 2.0 * t * pi2) * 0.35 * Math.exp(-tSquashed * 5.0);
       bodyEnv = Math.exp(-tSquashed * (2.0 + rands[5] * 4.2));
-      y = (tine1 + tineBuzz + tineOct) * 0.78 * bodyEnv;
+      y = (tine1 + tineBuzz + tineOct) * 0.75 * bodyEnv;
     } else if (percType === 5) {
       const hFreq = baseFreq * 1.5;
       const shimmer = 1.0 + 0.005 * Math.sin(t * 7.5 * pi2);
@@ -681,17 +682,17 @@ function initKernels() {
     } else if (percType === 6) {
       const bellFreq = baseFreq * 2.0;
       const modRatio = (rands[20] < 0.5) ? 1.41421356 : 1.7320508;
-      const modIdx = (1.6 + rands[2] * 2.5) * Math.exp(-tSquashed * (5.5 + rands[4] * 8.0));
+      const modIdx = (1.2 + rands[2] * 1.8) * Math.exp(-tSquashed * (5.5 + rands[4] * 8.0));
       const mod = Math.sin(bellFreq * modRatio * t * pi2) * modIdx;
       const bell = Math.sin(bellFreq * t * pi2 + mod);
       bodyEnv = Math.exp(-tSquashed * (3.0 + rands[5] * 6.5));
-      y = bell * 0.85 * bodyEnv;
+      y = bell * 0.8 * bodyEnv;
     } else if (percType === 7) {
-      const shellFreq = baseFreq * 1.3 * (1.0 + 0.6 * Math.exp(-t * 55.0));
+      const shellFreq = baseFreq * 1.3 * (1.0 + 0.25 * Math.exp(-t * 55.0));
       const shell = Math.sin(shellFreq * t * pi2) * Math.exp(-tSquashed * 9.0);
-      const rim = Math.sin(shellFreq * 2.38 * t * pi2) * 0.52 * Math.exp(-tSquashed * 22.0);
-      const snareNoise = rawNoise * Math.exp(-tSquashed * (6.5 + rands[5] * 10.0)) * (0.58 + rands[2] * 0.35);
-      y = (shell + rim) * 0.68 + snareNoise;
+      const rim = Math.sin(shellFreq * 2.38 * t * pi2) * 0.45 * Math.exp(-tSquashed * 22.0);
+      const snareNoise = rawNoise * Math.exp(-tSquashed * (6.5 + rands[5] * 10.0)) * (0.52 + rands[2] * 0.3);
+      y = (shell + rim) * 0.65 + snareNoise;
     } else if (percType === 8) {
       const mFreq = baseFreq * 4.0;
       const metal = (
@@ -701,18 +702,18 @@ function initKernels() {
       ) * 0.22;
       const hatDecay = Math.exp(-tSquashed * (10.0 + rands[5] * 20.0));
       const shakerRise = (rands[21] > 0.5) ? Math.min(1.0, t / 0.025) : 1.0;
-      y = (rawNoise * 0.78 + metal) * hatDecay * shakerRise * 0.92;
+      y = (rawNoise * 0.78 + metal) * hatDecay * shakerRise * 0.9;
     } else if (percType === 9) {
-      const tomFreq = baseFreq * 0.85 * (1.0 + (0.45 + rands[0] * 0.6) * Math.exp(-tSquashed * 10.0));
+      const tomFreq = baseFreq * 0.85 * (1.0 + (0.2 + rands[0] * 0.25) * Math.exp(-tSquashed * 10.0));
       const f1 = Math.sin(tomFreq * t * pi2);
-      const f2 = Math.sin(tomFreq * 1.59 * t * pi2) * 0.5 * Math.exp(-tSquashed * 5.0);
-      const f3 = Math.sin(tomFreq * 2.14 * t * pi2) * 0.3 * Math.exp(-tSquashed * 8.5);
+      const f2 = Math.sin(tomFreq * 1.59 * t * pi2) * 0.45 * Math.exp(-tSquashed * 5.0);
+      const f3 = Math.sin(tomFreq * 2.14 * t * pi2) * 0.28 * Math.exp(-tSquashed * 8.5);
       bodyEnv = Math.exp(-tSquashed * (2.1 + rands[5] * 4.0));
-      y = Math.tanh((f1 + f2 + f3) * 1.45) * 0.85 * bodyEnv;
+      y = Math.tanh((f1 + f2 + f3) * 1.15) * 0.8 * bodyEnv;
     } else {
       const n = Math.floor(4.0 * rands[1]) + 1;
-      const pitchDropAmount = rands[0] * 1.3;
-      const dropSpeed = 10.0 + rands[4] * 25.0;
+      const pitchDropAmount = rands[0] * 0.45;
+      const dropSpeed = 10.0 + rands[4] * 20.0;
       const pitchMultiplier = 1.0 + pitchDropAmount * Math.exp(-tSquashed * dropSpeed);
 
       const bodyDecayRate = 2.8 + rands[5] * 7.5;
@@ -725,7 +726,7 @@ function initKernels() {
           const pTn = (tone + 12.0 * i + 36.0) % 12.0 - 10.0;
           const pFreq = 440.0 * Math.pow(2.0, pTn / 12.0) * pitchMultiplier;
           const sineWave = Math.sin(pFreq * t * pi2);
-          const softBody = Math.tanh(2.2 * sineWave);
+          const softBody = Math.tanh(1.6 * sineWave);
           const mix = rands[2];
           const wave = mix * sineWave + (1.0 - mix) * softBody;
 
@@ -737,17 +738,17 @@ function initKernels() {
       y *= bodyEnv;
     }
 
-    const transientAmount = rands[17] * 0.34;
-    const transientDecay = Math.exp(-tSquashed * (14.0 + rands[18] * 28.0));
+    const transientAmount = rands[17] * 0.16;
+    const transientDecay = Math.exp(-tSquashed * (14.0 + rands[18] * 24.0));
     const transientNoise = rawNoise * transientDecay * transientAmount;
 
-    const clickAmount = rands[8] * 0.32;
-    const clickFreq = 1800.0 + rands[9] * 3000.0;
-    const clickEnv = Math.exp(-t * (140.0 + rands[9] * 160.0));
-    const clickWave = Math.sin(t * clickFreq * pi2) * 0.7 + rawNoise * 0.3;
+    const clickAmount = rands[8] * 0.08;
+    const clickFreq = 1400.0 + rands[9] * 1800.0;
+    const clickEnv = Math.exp(-t * (160.0 + rands[9] * 160.0));
+    const clickWave = Math.sin(t * clickFreq * pi2) * 0.6 + rawNoise * 0.4;
     const attackClick = clickWave * clickEnv * clickAmount;
 
-    return Math.tanh((y * tailFade + transientNoise + attackClick) * 1.15) * 0.85;
+    return Math.tanh((y * tailFade + transientNoise + attackClick) * 0.95) * 0.8;
   }).setOutput([audioCtx.sampleRate / 2]);
 }
 
