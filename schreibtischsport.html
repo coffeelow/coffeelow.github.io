@@ -181,7 +181,7 @@
     });
 
     // =========================================================================
-    // 2. MUSIK-SYNTHESE (GPU-KERNELS & ENDLOS-GENERATOR AUS music.html)
+    // 2. MUSIK-SYNTHESE (GPU-KERNELS & ENDLOS-GENERATOR)
     // =========================================================================
     function initGPU() {
       try {
@@ -569,10 +569,10 @@
         const attackEnv = (Math.atan((t - 0.01) * attackRate) + Math.PI / 2.0) / Math.PI;
         const env = releaseEnv * attackEnv;
 
-        const vibratoDepth = rands[15] * 0.25;
-        const vibratoDelay = 0.12 + (1.0 - rands[16]) * 0.45;
-        const vibratoRate = 4.5 + rands[16] * 1.4;
-        const vibratoFade = Math.max(0.0, Math.min(1.0, (t - vibratoDelay) / 0.25));
+        const vibratoDepth = rands[15] * 0.025;
+        const vibratoDelay = 0.25 + (1.0 - rands[16]) * 0.4;
+        const vibratoRate = 4.5 + rands[16] * 1.0;
+        const vibratoFade = Math.max(0.0, Math.min(1.0, (t - vibratoDelay) / 0.45));
         const vibratoPhase = vibratoDepth * vibratoFade * Math.sin(t * vibratoRate * pi2);
 
         const baseFreq = 440.0 * Math.pow(2.0, tone / 12.0);
@@ -587,10 +587,10 @@
           if (ratioStep === 1) modRatio = 2.0;
           else if (ratioStep === 2) modRatio = 3.0;
           else if (ratioStep === 3) modRatio = 0.5;
-          else if (ratioStep === 4) modRatio = 1.41421356;
+          else if (ratioStep === 4) modRatio = 4.0;
 
           const modFreq = baseFreq * modRatio;
-          const modIndex = (0.4 + rands[2] * 3.2) * Math.exp(-t * (2.0 + rands[3] * 10.0));
+          const modIndex = (0.25 + rands[2] * 1.6) * Math.exp(-t * (2.5 + rands[3] * 10.0));
           const modulator = Math.sin(modFreq * t * pi2) * modIndex;
 
           const carrier1 = Math.sin(baseFreq * t * pi2 + vibratoPhase + modulator);
@@ -613,7 +613,7 @@
             }
           }
         } else if (instType === 3) {
-          const detune = 0.002 + rands[21] * 0.008;
+          const detune = 0.0005 + rands[21] * 0.002;
           for (let i = 0; i < 6; i++) {
             if (i < n) {
               const harmonic = i + 1;
@@ -706,11 +706,11 @@
           const folded2 = Math.sin(folded1 * (1.2 + rands[21] * 1.8));
           y = folded2 * 0.85;
         } else if (instType === 9) {
-          const spread = 0.003 + rands[21] * 0.012;
+          const spread = 0.0005 + rands[21] * 0.0015;
           for (let v = 0; v < 5; v++) {
             const detuneMult = v - 2.0;
             const f = baseFreq * (1.0 + detuneMult * spread);
-            const p = f * t * pi2 + vibratoPhase + v * 1.1;
+            const p = f * t * pi2 + vibratoPhase + v * 0.2;
             const voice = Math.sin(p) + 0.5 * Math.sin(2.0 * p) + 0.25 * Math.sin(3.0 * p);
             const weight = (v === 2) ? 0.32 : 0.19;
             y += voice * weight;
@@ -1592,3 +1592,4 @@
   </script>
 </body>
 </html>
+
