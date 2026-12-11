@@ -226,83 +226,28 @@
   </div>
 
   <script>
-    // Eigener PRNG (Mulberry32) mit frischem Seed bei jedem Aufruf
-function createXoshiro128StarStar(a, b, c, d) {
-  let s0 = a >>> 0, s1 = b >>> 0, s2 = c >>> 0, s3 = d >>> 0;
-  const rotl = (x, k) => ((x << k) | (x >>> (32 - k))) >>> 0;
-
-  return function next() {
-    const result = Math.imul(rotl(Math.imul(s1, 5) >>> 0, 7) >>> 0, 9) >>> 0;
-    const t = (s1 << 9) >>> 0;
-
-    s2 ^= s0;
-    s3 ^= s1;
-    s1 ^= s2;
-    s0 ^= s3;
-
-    s2 ^= t;
-    s3 = rotl(s3, 11);
-
-    return (result >>> 0) / 4294967296;
-  };
-}
-
-function seedWordsFromDate(now = new Date()) {
-  const ms = now.getTime();
-  const hi = Math.floor(ms / 0x100000000) >>> 0;
-  const lo = ms >>> 0;
-
-  const mix32 = (x) => {
-    x >>>= 0;
-    x = ((x >>> 16) ^ x) >>> 0;
-    x = Math.imul(x, 0x85ebca6b) >>> 0;
-    x = ((x >>> 13) ^ x) >>> 0;
-    x = Math.imul(x, 0xc2b2ae35) >>> 0;
-    return ((x >>> 16) ^ x) >>> 0;
-  };
-
-  return new Uint32Array([
-    mix32(lo ^ 0x9e3779b9),
-    mix32(hi ^ 0x243f6a88),
-    mix32((lo ^ hi) ^ 0xb7e15162),
-    mix32(Math.imul(lo, 0x27d4eb2d) ^ 0x165667b1)
-  ]);
-}
-
-// Wird genau einmal beim Laden der Seite ausgeführt:
-const seedWords = seedWordsFromDate(new Date());
-const myrandom = createXoshiro128StarStar(
-  seedWords[0],
-  seedWords[1],
-  seedWords[2],
-  seedWords[3]
-);
-
-
-/*    let seed = (Date.now() ^ Math.floor(performance.now() * 1000) ^ ((Math.random() * 0x100000000) >>> 0)) >>> 0;
-
-    function myrandom() {
-      seed = (seed + 0x6D2B79F5) >>> 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    }*/
-
     (function () {
-      const pick = (arr) => arr[Math.floor(myrandom() * arr.length)];
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
       // =========================================================================
-      // GRAMMATIK 1: 10-Modi Witze-Grammatik (auf Deutsch übertragen)
+      // GRAMMATIK 1: 10-Modi Witze-Grammatik (stark aufgesplittet: 20x20x20x...)
       // =========================================================================
       const jokeData = {
+        // --- MODE 0: Agent + SpeakVerb + Target + Channel + Miss(x3) + Hit ---
         Agent: [
           "Die Türklingel", "Der Cursor", "Funktion f", "Der Zeiger",
           "Rootkit eins", "Der USB-Stecker", "Das Semikolon", "Das Datenpaket",
           "Der Schlüssel", "Der Scheduler", "Die Cache-Line", "Der Regex",
           "Das Neuron", "Die Binärsuche", "Die Schneeflocke", "Der Thread",
           "Der Compiler", "Der Daemon", "Die Uhr", "Der Socket",
-          "Der Streifenwagen", "Der Krankenwagen", "Der Straßenmusiker", "Der deutsche Pendler",
-          "Der Neuankömmling", "Die Nachtschwester", "Der Sachbearbeiter im Ministerium", "Der Bäckerlehrling"
+          "Der Streifenwagen", "Der Krankenwagen", "Der Straßenmusiker", "Der deutsche Pendler"
+        ],
+        SpeakVerb: [
+          "sagt", "flüstert", "funkt", "murmelt",
+          "meldet", "ruft", "schreibt", "signalisiert",
+          "antwortet", "brummt", "klickt", "behauptet",
+          "gesteht", "seufzt", "blinzelt", "übermittelt",
+          "tickt", "bestätigt", "fragt", "notiert"
         ],
         Target: [
           "zum Postboten", "zum Bildschirm", "zu f von f", "zum Heap",
@@ -310,8 +255,14 @@ const myrandom = createXoshiro128StarStar(
           "zum Schloss", "zum CPU-Kern", "zum Hauptspeicher", "zum Eingabestring",
           "zum Belohnungssignal", "zum mittleren Index", "zur Glaswand", "zum Mutex",
           "zum Syntaxbaum", "zum Hintergrundprozess", "zum Mitternachtsticken", "zum offenen Stream",
-          "zum falsch parkenden Transporter", "zur Anmeldung der Notaufnahme", "zum Stimmwirbel", "zum verspäteten Regionalzug",
-          "zum übersetzten Formular", "zum Regierungssprecher", "zum Nachbarn im Treppenhaus", "zum Sauerteigstarter"
+          "zum falsch parkenden Transporter", "zur Anmeldung der Notaufnahme", "zum Stimmwirbel", "zum verspäteten Regionalzug"
+        ],
+        SpeakContext: [
+          "auf Port 80", "im Halbschlaf", "ohne Vorwarnung", "in Reinschrift",
+          "mit leichtem Zögern", "auf der letzten Zeile", "im Vorbeigehen", "per Rückkanal",
+          "mit doppelter Präzision", "unter vier Augen", "im Leerlauf", "kurz vor Mitternacht",
+          "in kleiner Schrift", "über die Gegensprechanlage", "mit einem Schulterzucken", "im ersten Anlauf",
+          "gegen den Wind", "aus dem Hintergrund", "ohne Punkt und Komma", "mit feierlichem Ernst"
         ],
         Miss: [
           "nein, nicht hier", "hier auch nicht", "immer noch nein", "um ein Bit verfehlt",
@@ -331,102 +282,127 @@ const myrandom = createXoshiro128StarStar(
           "ja, voller Kreis!", "ja, fertig!", "ja, Blaulicht an!",
           "ja, perfekt gestimmt!", "ja, in dreifacher Ausfertigung genehmigt!", "ja, pünktlich auf die Sekunde!"
         ],
+
+        // --- MODE 1: Macro + MacroVerb + MacroObject + Micro + MicroState ---
         Macro: [
           "Eine Spiralgalaxie", "Ein ganzes Betriebssystem", "Ein hundertjähriger Klimazyklus",
           "Der gesamte Cloud-Cluster", "Eine Weltformel", "Der Nachthimmel",
-          "Ein globaler Finanzmarkt", "Eine Meeresströmung", "Ein neuronales Netz mit einer Billion Gewichten",
-          "Die gesamte Geschichte der Mathematik", "Eine kontinentale Erdplatte", "Die kosmische Hintergrundstrahlung",
-          "Ein supermassereiches Schwarzes Loch", "Eine Planetenbahn", "Eine internationale Lieferkette",
-          "Eine zehntausendjährige Zivilisation", "Ein Quantenfeld", "Eine Monsunzeit",
+          "Ein globaler Finanzmarkt", "Eine Meeresströmung", "Ein neuronales Netz",
+          "Die Geschichte der Mathematik", "Eine kontinentale Erdplatte", "Die Hintergrundstrahlung",
+          "Ein Schwarzes Loch", "Eine Planetenbahn", "Eine globale Lieferkette",
+          "Eine alte Zivilisation", "Ein Quantenfeld", "Eine Monsunzeit",
           "Ein verteiltes Hauptbuch", "Das beobachtbare Universum",
-          "Eine nationale Regierungskoalition", "Die Notaufnahme eines Stadtkrankenhauses",
-          "Ein Symphonieorchester bei der Generalprobe", "Eine grenzüberschreitende Migrationsgeschichte"
+          "Eine Regierungskoalition", "Die Notaufnahme", "Ein Symphonieorchester", "Eine Migrationsgeschichte"
         ],
-        MacroAct: [
-          "kollabiert unter ihrer eigenen Schwerkraft", "startet drei Stunden lang neu",
-          "baut gewaltigen Druck auf", "routet Petabytes über Ozeane",
-          "breitet sich über zwölf Kreidetafeln aus", "rotiert in majestätischer Stille",
-          "oszilliert mit dramatischen Polynomspitzen", "verbraucht Megawatt an Leistung",
-          "konvergiert nach zehntausend Epochen", "spaltet sich in zwei konkurrierende Zweige",
-          "verschluckt jedes Signal nahe dem Horizont", "zieht dieselbe Ellipse noch einmal",
-          "leitet alles um einen einzigen Flaschenhals herum", "hebt und senkt sich in gewaltigen Wellen",
-          "schwankt über alle Frequenzen hinweg", "fegt über ganze Kontinente",
-          "gleicht jeden Zustand gleichzeitig ab", "dehnt sich bis ins Unendliche aus",
-          "spiralt lautlos nach innen", "erreicht den Höhepunkt und setzt sich planmäßig zurück",
-          "debattiert bis zum Morgengrauen über eine Fußnote", "heult mit Blaulicht durch drei Kreuzungen",
-          "baut ein Crescendo für vierzig Blechbläser auf", "durchquert vier Zeitzonen mit einem einzigen Koffer"
+        MacroVerb: [
+          "kollabiert", "startet neu", "baut Druck auf", "routet Daten",
+          "breitet sich aus", "rotiert", "oszilliert", "verbraucht Energie",
+          "konvergiert", "spaltet sich auf", "verschluckt Signale", "zieht Bahnen",
+          "leitet alles um", "hebt und senkt sich", "schwankt", "fegt",
+          "gleicht Zustände ab", "dehnt sich aus", "spiralt nach innen", "setzt sich zurück"
+        ],
+        MacroScope: [
+          "unter der eigenen Schwerkraft", "drei Stunden am Stück", "über zwölf Kreidetafeln",
+          "in majestätischer Stille", "mit dramatischen Polynomspitzen", "über alle Ozeane hinweg",
+          "nach zehntausend Epochen", "in zwei konkurrierende Zweige", "nahe dem Ereignishorizont",
+          "um einen einzigen Flaschenhals", "in gewaltigen Wellen", "über alle Frequenzen",
+          "über ganze Kontinente", "bis ins Unendliche", "lautlos nach innen",
+          "bis zum Morgengrauen", "durch drei Kreuzungen", "für vierzig Blechbläser",
+          "über vier Zeitzonen", "exakt nach Zeitplan"
         ],
         Micro: [
-          "ein Löffel, der kalten Kaffee umrührt", "ein einzelnes Bit, das von Null auf Null kippt",
-          "eine Schneekugel, die einmal auf dem Schreibtisch geschüttelt wird", "ein blinkender Cursor, der auf Enter wartet",
-          "ein Haftnotizzettel mit der Aufschrift ‚später nochmal prüfen‘", "ein Staubkorn, das eine Lampe umkreist",
-          "eine Münze, die sich auf dem Küchentisch dreht", "ein Wasserkocher, der in einem leeren Raum abschaltet",
-          "ein einzelnes Komma, das aus einem Satz fällt", "eine Taschenuhr, die in einer Schublade tickt",
-          "ein Krümel, der von einem Teller fällt", "ein Schnürsenkel, der sich von selbst löst",
-          "ein Lichtschalter, der zweimal geklickt wird", "eine kleine Welle in einer Teetasse",
-          "ein Bleistift, der über ein Lineal rollt", "eine Buchseite, die sich im Luftzug umblättert",
-          "ein Schlüssel, der in einer Manteltasche klimpert", "ein Tropfen, der an einem Wasserhahn hängt",
-          "ein Schatten, der sich um einen Zentimeter verschiebt", "eine einzelne Null, die allein herumsitzt",
-          "ein Strafzettel, der unter einem Scheibenwischer klemmt", "ein Pflaster auf einem Papierschnitt",
-          "ein Plektrum, das in den Korpus einer Akustikgitarre fällt", "ein höfliches ‚Entschuldigung‘ in einem engen Supermarktgang"
+          "ein Löffel", "ein einzelnes Bit", "eine Schneekugel", "ein blinkender Cursor",
+          "ein Haftnotizzettel", "ein Staubkorn", "eine Münze", "ein Wasserkocher",
+          "ein einzelnes Komma", "eine Taschenuhr", "ein Krümel", "ein Schnürsenkel",
+          "ein Lichtschalter", "eine kleine Welle", "ein Bleistift", "eine Buchseite",
+          "ein Schlüssel", "ein Wassertropfen", "ein Schatten", "ein Strafzettel"
         ],
+        MicroState: [
+          "der kalten Kaffee umrührt", "das von Null auf Null kippt", "die einmal geschüttelt wird",
+          "der auf Enter wartet", "mit der Aufschrift ‚später prüfen‘", "das eine Lampe umkreist",
+          "die sich auf dem Tisch dreht", "der in einem leeren Raum abschaltet", "das aus einem Satz fällt",
+          "die in einer Schublade tickt", "der von einem Teller fällt", "der sich von selbst löst",
+          "der zweimal geklickt wird", "in einer halbvollen Teetasse", "der über ein Lineal rollt",
+          "die sich im Luftzug umblättert", "der in einer Manteltasche klimpert", "der an einem Wasserhahn hängt",
+          "der sich um einen Millimeter verschiebt", "der unter einem Scheibenwischer klemmt"
+        ],
+
+        // --- MODE 2: System + SystemVerb + SystemObj + OutcomeTrigger + OutcomeResult ---
         System: [
           "Die Firewall", "Der Spamfilter", "Der Debugger", "Der Kompressor",
           "Der Garbage Collector", "Das Audit-Skript", "Das Polynom",
           "Der Linter", "Die Sandbox", "Der Serializer", "Die Hash-Funktion",
           "Der Optimierer", "Der Type-Checker", "Der Markov-Generator",
           "Die rekursive Funktion", "Der Suchbaum", "Der Zustandsautomat",
-          "Der Scheduler", "Der Parser", "Die Prüfsumme",
-          "Das Polizeirevier", "Die Triage-Tafel im Krankenhaus",
-          "Der Tourmusiker", "Das Einwohnermeldeamt"
+          "Der Scheduler", "Der Parser", "Die Prüfsumme"
         ],
-        Action: [
-          "jagt sich selbst durch f von f", "dreht sich selbst durch die eigene Mangel",
-          "füttert seine eigene Ausgabe wieder als Eingabe", "schreitet seine eigene Logik ab",
-          "komprimiert seinen eigenen Zustand", "prüft seine eigenen Regeln",
-          "wertet sich auf seinem eigenen Ergebnis aus", "siebt sich durch sein eigenes Sieb",
-          "läuft in einer Schleife über seine eigene Definition", "faltet sich in seine eigene Funktion",
-          "wendet sich selbst auf sich selbst an", "überprüft seine eigene Gültigkeit",
-          "hasht seinen eigenen Digest", "ruft sich rekursiv selbst auf",
-          "erweitert sein eigenes Polynom", "wechselt in seinen eigenen vorherigen Zustand",
-          "stutzt seine eigenen Äste", "kompiliert seine eigenen Annahmen",
-          "verifiziert seinen eigenen Beweis", "iteriert über seine eigene Ausgabe",
-          "schreibt einen Bericht über seine eigene Verkehrskontrolle", "misst seinen eigenen Blutdruck noch einmal nach",
-          "transponiert seinen eigenen Refrain nach Moll", "übersetzt seine eigene Bürokratie in Klartext"
+        SystemVerb: [
+          "jagt", "dreht", "füttert", "schreitet ab",
+          "komprimiert", "prüft", "wertet aus", "siebt",
+          "umkreist", "faltet", "wendet an", "kontrolliert",
+          "hasht", "ruft auf", "erweitert", "stutzt",
+          "kompiliert", "verifiziert", "iteriert", "spiegelt"
         ],
-        Outcome: [
-          "bis nur eine einzige Leerzeile übrig bleibt",
-          "bis das Archiv schwerer wiegt als der ursprüngliche Gedanke",
-          "bis es einen Fehlerbericht gegen sich selbst einreicht",
-          "bis es merkt, dass es der einzige verbleibende Grenzfall ist",
-          "bis es mit exakt demselben Hut wieder herauskommt",
-          "bis das einzig gültige Ergebnis eine einzelne Null ist",
-          "bis nichts mehr übrig ist außer der nackten Schleife",
-          "bis jede Regel die Regel selbst als Verstoß markiert",
-          "bis die Ausgabe Byte für Byte der Eingabe entspricht",
-          "bis die Rekursion auf ihren eigenen Spiegel trifft",
-          "bis das Polynom seinen Gipfel erreicht und auf Null zurückfällt",
-          "bis der einzige verbleibende Zustand das Warten ist",
-          "bis die Prüfsumme ihrem eigenen Fehler gleicht",
-          "bis der Baum zu einer einzigen Wurzel schrumpft",
-          "bis der Filter sein eigenes Datenpaket blockiert",
-          "bis die Kompressionsrate genau eins erreicht",
-          "bis der Fixpunkt zurückstarrt",
-          "bis die Schleife nirgendwo mehr hin kann",
-          "bis das Vorzeichen zum imaginären i kippt",
-          "bis sich das Ganze auf eins reduziert",
-          "bis das Revier sich selbst eine Verwarnung ausstellt",
-          "bis jedes Krankenhausbett ein eigenes Klemmbrett hat",
-          "bis die Zugabe genauso klingt wie der Soundcheck",
-          "bis das deutsche Regelwerk dem Neuankömmling zustimmt"
+        SystemObj: [
+          "seine eigene Ausgabe", "seinen eigenen Zustand", "seine eigenen Regeln",
+          "seine eigene Logik", "seine eigene Definition", "seine eigene Gültigkeit",
+          "seinen eigenen Digest", "sich selbst rekursiv", "sein eigenes Polynom",
+          "seine eigenen Äste", "seine eigenen Annahmen", "seinen eigenen Beweis",
+          "seinen eigenen Spiegel", "seine eigene Schleife", "seinen eigenen Fehler",
+          "seine eigene Wurzel", "sein eigenes Datenpaket", "seinen eigenen Verkehr",
+          "seinen eigenen Blutdruck", "seine eigene Bürokratie"
         ],
+        OutcomeTrigger: [
+          "bis nur noch", "bis plötzlich", "bis am Ende", "bis schließlich",
+          "bis irgendwann", "bis unweigerlich", "bis wie erwartet", "bis auf einmal",
+          "bis ganz leise", "bis nach und nach", "bis im letzten Schritt", "bis ohne Vorwarnung",
+          "bis punkt Mitternacht", "bis nach drei Runden", "bis genau dort", "bis in der Konsole",
+          "bis im Hauptspeicher", "bis auf dem Papier", "bis im nächsten Takt", "bis unter dem Strich"
+        ],
+        OutcomeResult: [
+          "eine einzige Leerzeile übrig bleibt",
+          "das Archiv schwerer wiegt als der Gedanke",
+          "ein Fehlerbericht gegen sich selbst vorliegt",
+          "nur noch der letzte Grenzfall existiert",
+          "exakt derselbe Hut wieder herauskommt",
+          "das einzig gültige Ergebnis Null ist",
+          "nichts mehr bleibt außer der nackten Schleife",
+          "jede Regel sich selbst als Verstoß markiert",
+          "die Ausgabe Byte für Byte der Eingabe gleicht",
+          "die Rekursion auf ihren Spiegel trifft",
+          "das Polynom auf Null zurückfällt",
+          "der einzige Zustand das Warten ist",
+          "der Baum zu einer Wurzel schrumpft",
+          "der Filter sein eigenes Paket blockiert",
+          "die Kompressionsrate genau eins erreicht",
+          "der Fixpunkt zurückstarrt",
+          "das Vorzeichen zum imaginären i kippt",
+          "sich das Revier selbst verwarnt",
+          "die Zugabe wie der Soundcheck klingt",
+          "das Regelwerk dem Neuankömmling zustimmt"
+        ],
+
+        // --- MODE 3: Thing + TransformVerb + Thing2 + Space + ShiftVerb + ShiftTarget ---
         Thing: [
           "Schnee", "einem Gedanken", "Null", "Kaffee",
           "einem Echo", "einem Bit", "einem Knoten", "einem Schatten",
           "einem Funken", "einer Welle", "einer Zeile", "einer Schleife",
           "einem Puls", "einem Blatt", "einer Kräuselung", "einer Zahl",
-          "einer Erinnerung", "einem Klick", "einem Luftzug", "einem Bruchteil",
-          "einer Sirene", "einem Akkord", "einem Passstempel", "einem Krankenschein"
+          "einer Erinnerung", "einem Klick", "einem Luftzug", "einem Akkord"
+        ],
+        TransformVerb: [
+          "entsteht", "wächst", "formt sich", "löst sich",
+          "verdichtet sich", "spiegelt sich", "schält sich", "sammelt sich",
+          "webt sich", "bildet sich", "schwingt sich", "faltet sich",
+          "kristallisiert", "verwandelt sich", "schleicht sich", "dreht sich",
+          "hebt sich", "setzt sich", "verbindet sich", "entfaltet sich"
+        ],
+        Thing2: [
+          "neuer Schnee", "ein zweiter Gedanke", "eine weitere Null", "frischer Kaffee",
+          "ein leises Echo", "ein gekipptes Bit", "ein neuer Knoten", "ein langer Schatten",
+          "ein kleiner Funke", "eine stehende Welle", "eine leere Zeile", "eine enge Schleife",
+          "ein ruhiger Puls", "ein trockenes Blatt", "eine feine Kräuselung", "eine ungerade Zahl",
+          "eine halbe Erinnerung", "ein doppelter Klick", "ein kühler Luftzug", "ein tiefer Akkord"
         ],
         Space: [
           "in einer Schneekugel", "im Kopf", "im Register",
@@ -434,326 +410,321 @@ const myrandom = createXoshiro128StarStar(
           "im Baum", "punkt zwölf Uhr mittags", "im Schaltkreis",
           "auf dem Glas", "am Seitenrand", "um die Ecke",
           "durch die Leitung", "auf dem Boden", "im Wasser", "auf der Seite",
-          "im Dunkeln", "an der Tür", "im Wind", "auf der Waage",
-          "vor der Polizeiwache", "den Krankenhausflur entlang",
-          "im Proberaumkeller", "über die Grenzbrücke"
+          "im Dunkeln", "an der Tür", "im Wind", "auf der Waage"
         ],
-        Shift: [
-          "es einen Millimeter weiter links landet",
-          "es mit einem zusätzlichen Fragezeichen zurückkehrt",
-          "es so tut, als wäre es das imaginäre i",
-          "es drei Grad kälter ankommt",
-          "es ohne ein Komma zurückkommt",
-          "es exakt wieder auf seinem eigenen Anfang landet",
-          "es sich um eine einzige Phase verschiebt",
-          "es eine Silbe kürzer widerhallt",
-          "es um neunzig Grad zur Seite kippt",
-          "es sich mit einem etwas lauteren Klicken wiederholt",
-          "es einen Index früher zurückspringt",
-          "es auf exakt derselben Höhe zur Ruhe kommt",
-          "es auf derselben Frequenz brummt",
-          "es kopfüber auf der Fußmatte landet",
-          "es zum allerersten Wort zurückkreist",
-          "es eine Nachkommastelle fallen lässt",
-          "es einen Takt länger pausiert",
-          "es sich in genau dieselbe Frage verwandelt",
-          "es zurück in die Mitte driftet",
-          "es auf derselben Null schließt",
-          "es sich in einen großen Septakkord auflöst",
-          "es mit dem Datum von gestern abgestempelt wird",
-          "es beim Blaulicht links abbiegt",
-          "es mit einer zusätzlichen Thermoskanne Tee ankommt"
+        ShiftVerb: [
+          "landet", "zurückkehrt", "ankommt", "eintrifft",
+          "widerhallt", "kippt", "zurückspringt", "zur Ruhe kommt",
+          "brummt", "zurückkreist", "pausiert", "driftet",
+          "schließt", "einrastet", "abbiegt", "aufschlägt",
+          "verweilt", "ausklingt", "aufleuchtet", "stehen bleibt"
         ],
+        ShiftDetail: [
+          "einen Millimeter weiter links", "mit einem zusätzlichen Fragezeichen",
+          "als wäre es das imaginäre i", "drei Grad kälter als vorher",
+          "ohne ein einziges Komma", "exakt auf seinem eigenen Anfang",
+          "um eine Phase verschoben", "eine Silbe kürzer als erwartet",
+          "um neunzig Grad zur Seite", "mit einem lauteren Klicken",
+          "einen Index früher", "auf exakt derselben Höhe",
+          "auf derselben Frequenz", "kopfüber auf der Fußmatte",
+          "beim allerersten Wort", "ohne die letzte Nachkommastelle",
+          "einen Takt länger", "zurück in der Mitte",
+          "auf derselben Null", "mit einem großen Septakkord"
+        ],
+
+        // --- MODE 4: Tool + ReversalVerb + ReversalTarget + ReversalTail ---
         Tool: [
           "Die Landkarte", "Die Formelsammlung", "Der Schatten", "Die Exception",
           "Der Benchmark", "Die Schneekugel", "Das Schloss", "Der Breakpoint",
           "Der Spiegel", "Die Uhr", "Das Echo", "Der Unit-Test",
           "Das Thermometer", "Der Index", "Der Stack-Trace", "Der Compilerfehler",
-          "Der Timer", "Der Filter", "Der Zeiger", "Das Metronom",
-          "Das Alkoholtestgerät", "Die Fieberkurve", "Das Akkordblatt", "Der behördliche Erlass"
+          "Der Timer", "Der Filter", "Der Zeiger", "Das Metronom"
         ],
-        Reversal: [
-          "faltet den Reisenden in seine eigene Gesäßtasche",
-          "löst stattdessen den Mathematiker",
-          "lässt den Baum mittags spazieren gehen",
-          "fängt den Try-Block ab und fragt nach dem Warum",
-          "benotet die Hardware nach einer Glockenkurve",
-          "schüttelt das Zimmer und beobachtet die Stühle",
-          "dreht den Schlüssel zweimal um, um die Tür zu prüfen",
-          "pausiert den Programmierer und kontrolliert dessen Kaffeetasse",
-          "lässt das Spiegelbild zuerst hinausgehen",
-          "zieht den Uhrmacher auf, weil er zu spät kommt",
-          "brüllt zurück, bis das Tal zuhört",
-          "patcht den Ingenieur und schließt das Ticket",
-          "passt das Wetter an die Anzeige des Glases an",
-          "entscheidet, dass das Buch außerhalb der Grenzen liegt",
-          "druckt den Programmierer ganz oben im Stack-Frame aus",
-          "schreibt den Quellcode um, um sich selbst zu reparieren",
-          "sagt der Stunde, wann die Zeit beginnen darf",
-          "siebt das Rauschen aus der Stille heraus",
-          "zeigt zurück auf die Hand, die die Maus hält",
-          "gibt das Tempo für den Herzschlag vor",
-          "fragt den Polizisten, wie sich die Nachtschicht anfühlt",
-          "rät dem Arzt, endlich etwas zu schlafen",
-          "improvisiert ein Solo über die gedruckten Noten",
-          "fragt den Minister, was das Gesetz eigentlich bedeuten soll"
+        ReversalVerb: [
+          "faltet", "löst", "führt aus", "fängt ab",
+          "benotet", "schüttelt", "dreht um", "pausiert",
+          "schickt hinaus", "zieht auf", "korrigiert", "patcht",
+          "passt an", "verweist", "druckt aus", "schreibt um",
+          "befiehlt", "siebt", "zeigt zurück auf", "taktet"
         ],
-        Trigger: [
-          "Eine Leertaste wird zweimal gedrückt",
-          "Eine Kaffeetasse kühlt um ein halbes Grad ab",
-          "Der Cursor blinkt einen Takt asynchron",
-          "Ein einzelnes Semikolon geht verloren",
-          "Ein Blatt berührt das Fensterbrett",
-          "Ein Datenpaket kommt drei Nanosekunden zu spät an",
-          "Der Wasserkocher klickt noch vor dem Kochen",
-          "Eine Variable wird temp2 genannt",
-          "Eine Schneeflocke landet auf dem Router",
-          "Die Uhr verschiebt sich um eine Schaltsekunde",
-          "Eine Fußnote verliert ihr Sternchen",
-          "Ein Lüfter dreht fünf Umdrehungen schneller",
-          "Ein Schatten streift die Tastatur",
-          "Die Spannung sinkt um ein Millivolt",
-          "Ein Lesezeichen rutscht aus Seite zwölf",
-          "Ein Bit kippt im ungenutzten Speicher",
-          "Im Raum herrscht vier Sekunden lang Stille",
-          "Ein Kommentar in Zeile eins wird gelöscht",
-          "Ein Tropfen fällt ins leere Spülbecken",
-          "Die Maus bewegt sich ein einziges Pixel nach links",
-          "Ein Bassist zupft eine leere E-Saite",
-          "Ein Krankenwagen parkt zwei Häuser weiter",
-          "Ein Ausländer fragt in fließendem Deutsch nach dem Weg",
-          "Ein Deutscher korrigiert einen Fahrplan um drei Minuten"
+        ReversalTarget: [
+          "den Reisenden", "den Mathematiker", "den Baum", "den Try-Block",
+          "die Hardware", "das ganze Zimmer", "den Schlüssel", "den Programmierer",
+          "das Spiegelbild", "den Uhrmacher", "das Echo", "den Ingenieur",
+          "das Wetter", "das Buch", "den Stack-Frame", "den Quellcode",
+          "die Stunde", "die Stille", "die Hand an der Maus", "den Herzschlag"
         ],
-        Overreaction: [
-          "wählt der gesamte Cluster einen neuen Anführer",
-          "berechnen drei Satelliten ihre Umlaufbahn neu",
-          "schreibt der Compiler einen Entschuldigungsbrief",
-          "bricht der Winter vierzig Minuten zu früh herein",
-          "gerät der Kernel in klassischem Latein in Panik",
-          "stellen sich alle Uhren im Haus auf Mitternacht zurück",
-          "normalisiert sich die Datenbank selbst zu Staub",
-          "neigt sich der Horizont um zwei Bogensekunden",
-          "fegt der Garbage Collector den ganzen Schreibtisch leer",
-          "beweist ein frischer Satz, dass der Raum leer ist",
-          "öffnet der Router ein Portal nach Localhost",
-          "reichen alle offenen Browser-Tabs die Frührente ein",
-          "sagt das Barometer das Wetter von gestern voraus",
-          "wickelt sich der Stack bis ins Jahr 1970 zurück",
-          "ruft der Algorithmus einen lokalen Feiertag aus",
-          "macht die Schwerkraft eine kurze Kaffeepause",
-          "schreibt der Linter das gesamte Alphabet um",
-          "kehrt sich in der Teetasse die Flut um",
-          "verschiebt der Scheduler den Dienstag",
-          "verlangt die Prüfsumme eine Neuauszählung",
-          "bildet das Parlament sofort einen Notfall-Unterausschuss",
-          "bildet die ganze Straße unter Applaus eine Rettungsgasse",
-          "summt der gesamte U-Bahn-Wagen die Basslinie mit",
-          "druckt das Standesamt eine feierliche Gedenkurkunde"
+        ReversalTail: [
+          "in seine eigene Gesäßtasche", "statt der eigentlichen Gleichung",
+          "um zwölf Uhr mittags", "und fragt höflich nach dem Warum",
+          "nach einer strengen Glockenkurve", "und beobachtet die Stühle",
+          "um die Tür zu überprüfen", "und kontrolliert dessen Kaffeetasse",
+          "zuerst durch die Tür", "weil er zu spät kommt",
+          "bis das ganze Tal zuhört", "und schließt das Ticket",
+          "an die Anzeige des Glases", "als außerhalb der Grenzen",
+          "ganz oben in der Ausgabe", "um sich selbst zu reparieren",
+          "wann die Zeit beginnen darf", "aus dem leisen Rauschen heraus",
+          "ohne um Erlaubnis zu fragen", "im Dreivierteltakt"
         ],
-        Condition: [
-          "der Cache komplett leer ist",
-          "jeder Test beim ersten Durchlauf besteht",
-          "der Kaffee endlich heiß ist",
-          "der Beweis auf den Seitenrand passt",
-          "die Netzwerklatenz auf Null sinkt",
-          "die Uhr dreizehn schlägt",
-          "die Stille messbar wird",
-          "die Karte exakt dem Gelände entspricht",
-          "die Rekursion Tiefe Null erreicht",
-          "der Schnee mitten in der Luft stehen bleibt",
-          "der Puffer gleichzeitig voll und leer ist",
-          "der Zeiger auf sich selbst zeigt",
-          "die Gleichung auf beiden Seiten aufgeht",
-          "der Server nichts mehr auszuliefern hat",
-          "der Schatten die Lampe überholt",
-          "der Index bei minus eins beginnt",
-          "das Pendel am höchsten Punkt innehält",
-          "die Logdatei nur die reine Wahrheit enthält",
-          "sich der Schlüssel ohne Schloss dreht",
-          "die Simulation zu früh fertig wird",
-          "die Sirene direkt vor der Station verstummt",
-          "eine Regierung ein kurzes Formular ankündigt",
-          "ein Musiker zweimal exakt denselben Ton spielt",
-          "ein Neuankömmling jede Abkürzung in der Stadt kennt"
+
+        // --- MODE 5: TriggerSubj + TriggerVerb + TriggerLoc + OverreactSubj + OverreactVerb + OverreactObj ---
+        TriggerSubj: [
+          "Eine Leertaste", "Eine Kaffeetasse", "Der Cursor", "Ein Semikolon",
+          "Ein Blatt", "Ein Datenpaket", "Der Wasserkocher", "Eine Variable",
+          "Eine Schneeflocke", "Die Uhr", "Eine Fußnote", "Ein Lüfter",
+          "Ein Schatten", "Die Spannung", "Ein Lesezeichen", "Ein Bit",
+          "Die Stille", "Ein Kommentar", "Ein Tropfen", "Die Maus"
         ],
-        Paradox: [
-          "dauert es doppelt so lange, nichts zu finden",
-          "versteckt sich der Bug direkt in der Testsuite",
-          "stellt sich heraus, dass die Tasse imaginär ist",
-          "erinnert sich niemand mehr daran, was der Satz gefragt hat",
-          "kommt die Antwort noch vor der Frage an",
-          "weigert sich das Gestern auszuchecken",
-          "übersteuert das Mikrofon bei reiner Stille",
-          "gibt es keinen Ort mehr, zu dem man gehen könnte",
-          "ruft der Basisfall die Funktion einfach nochmal auf",
-          "muss der Winter erst um Erlaubnis fragen",
-          "verändert das Lesen bereits die Anzahl",
-          "liefert das Dereferenzieren das ganze Zimmer zurück",
-          "ergibt Null heimlich eins",
-          "fordert er von sich selbst ein Status-Update an",
-          "kommt der Mittag aus der falschen Himmelsrichtung",
-          "liegt das erste Element bereits hinter dir",
-          "vergisst die Zeit, in welche Richtung sie schwingen soll",
-          "glaubt niemand auch nur eine einzige Zeile davon",
-          "öffnet sich die Tür von innen nach außen",
-          "startet sie neu, nur um sicherzugehen",
-          "gilt der Notruf einem völlig ruhigen Krankenhausflur",
-          "verlangt das Formular einen Nachweis, dass man es ausgefüllt hat",
-          "klingt der Einheimische trotzdem nach fremdem Akzent",
-          "endet die deutsche Warnung mit einem ‚vielleicht‘"
+        TriggerVerb: [
+          "wird gedrückt", "kühlt ab", "blinkt", "geht verloren",
+          "berührt", "kommt an", "klickt", "wird umbenannt",
+          "landet", "verschiebt sich", "verliert", "dreht schneller",
+          "streift", "sinkt", "rutscht", "kippt",
+          "herrscht", "wird gelöscht", "fällt", "bewegt sich"
         ],
+        TriggerLoc: [
+          "zweimal hintereinander", "um ein halbes Grad", "einen Takt asynchron",
+          "in Zeile vierzig", "das Fensterbrett", "drei Nanosekunden zu spät",
+          "noch vor dem Kochen", "in temp2", "auf dem Router",
+          "um eine Schaltsekunde", "ihr Sternchen", "um fünf Umdrehungen",
+          "die Tastatur", "um ein Millivolt", "aus Seite zwölf",
+          "im ungenutzten Speicher", "vier Sekunden lang", "ohne Kommentar",
+          "ins leere Spülbecken", "ein Pixel nach links"
+        ],
+        OverreactSubj: [
+          "der gesamte Cluster", "drei Satelliten", "der Compiler", "der Winter",
+          "der Kernel", "alle Uhren im Haus", "die Datenbank", "der Horizont",
+          "der Garbage Collector", "ein frischer Satz", "der Router", "alle Browser-Tabs",
+          "das Barometer", "der Stack", "der Algorithmus", "die Schwerkraft",
+          "der Linter", "die Teetasse", "der Scheduler", "das Parlament"
+        ],
+        OverreactVerb: [
+          "wählt", "berechnen neu", "schreibt", "bricht herein",
+          "gerät in Panik", "stellen sich zurück", "normalisiert sich", "neigt sich",
+          "fegt leer", "beweist", "öffnet", "reichen ein",
+          "sagt voraus", "wickelt sich zurück", "ruft aus", "macht",
+          "schreibt um", "kehrt um", "verschiebt", "bildet"
+        ],
+        OverreactObj: [
+          "einen neuen Anführer", "ihre Umlaufbahn", "einen Entschuldigungsbrief",
+          "vierzig Minuten zu früh", "in klassischem Latein", "auf Punkt Mitternacht",
+          "zu feinem Staub", "um zwei Bogensekunden", "den ganzen Schreibtisch",
+          "dass der Raum leer ist", "ein Portal nach Localhost", "die sofortige Frührente",
+          "das Wetter von gestern", "bis ins Jahr 1970", "einen lokalen Feiertag",
+          "eine kurze Kaffeepause", "das gesamte Alphabet", "die Ebbe und Flut",
+          "den nächsten Dienstag", "einen Notfall-Unterausschuss"
+        ],
+
+        // --- MODE 6: CondSubj + CondState + ParaSubj + ParaVerb + ParaObj ---
+        CondSubj: [
+          "der Cache", "jeder Test", "der Kaffee", "der Beweis",
+          "die Netzwerklatenz", "die Uhr", "die Stille", "die Karte",
+          "die Rekursion", "der Schnee", "der Puffer", "der Zeiger",
+          "die Gleichung", "der Server", "der Schatten", "der Index",
+          "das Pendel", "die Logdatei", "der Schlüssel", "die Simulation"
+        ],
+        CondState: [
+          "komplett leer ist", "beim ersten Durchlauf besteht", "endlich heiß ist",
+          "auf den Seitenrand passt", "auf Null sinkt", "dreizehn schlägt",
+          "messbar wird", "exakt dem Gelände entspricht", "Tiefe Null erreicht",
+          "mitten in der Luft stehen bleibt", "gleichzeitig voll und leer ist", "auf sich selbst zeigt",
+          "auf beiden Seiten aufgeht", "nichts mehr auszuliefern hat", "die Lampe überholt",
+          "bei minus eins beginnt", "am höchsten Punkt innehält", "nur die reine Wahrheit enthält",
+          "sich ohne Schloss dreht", "zu früh fertig wird"
+        ],
+        ParaSubj: [
+          "die Suche", "der Bug", "die Tasse", "niemand",
+          "die Antwort", "das Gestern", "das Mikrofon", "der Ort",
+          "der Basisfall", "der Winter", "das Lesen", "das Dereferenzieren",
+          "die Null", "der Server", "der Mittag", "das erste Element",
+          "die Zeit", "der Leser", "die Tür", "das System"
+        ],
+        ParaVerb: [
+          "dauert doppelt so lange für", "versteckt sich direkt in", "erweist sich als",
+          "erinnert sich noch an", "kommt an noch vor", "weigert sich auszuchecken aus",
+          "übersteuert sofort bei", "verschwindet aus", "ruft nochmal auf",
+          "fragt um Erlaubnis für", "verändert bereits", "liefert zurück",
+          "ergibt heimlich", "fordert an", "kommt aus",
+          "liegt bereits hinter", "vergisst", "glaubt",
+          "öffnet sich nach", "startet neu wegen"
+        ],
+        ParaObj: [
+          "das Finden von nichts", "der eigenen Testsuite", "völlig imaginär",
+          "die ursprüngliche Frage", "der eigentlichen Frage", "dem aktuellen Datum",
+          "reiner Stille", "der eigenen Karte", "die gesamte Funktion",
+          "den ersten Schneefall", "die gezählte Anzahl", "das ganze Zimmer",
+          "eine glatte Eins", "ein Status-Update von sich", "der falschen Himmelsrichtung",
+          "dem zweiten Element", "seine eigene Richtung", "auch nur eine Zeile",
+          "innen und außen zugleich", "einer reinen Vorsichtsmaßnahme"
+        ],
+
+        // --- MODE 7: Observer + MeasureVerb + Phenomenon + MeasurePrep + Result ---
         Observer: [
           "Das Oszilloskop", "Die Sonnenuhr", "Der Profiler", "Der Geigerzähler",
           "Das Barometer", "Der Spektrograf", "Der Kompass", "Der Seismograf",
           "Der Logikanalysator", "Die Sanduhr", "Der Höhenmesser", "Das Voltmeter",
           "Der Regenmesser", "Der Messschieber", "Der Drehzahlmesser", "Das Chronometer",
-          "Das Interferogramm", "Der Paket-Sniffer", "Das Senklot", "Die Wärmebildkamera",
-          "Der Krankenhausmonitor", "Das Polizeiradar", "Das Stimmgerät im Studio", "Das Melderegister"
+          "Das Interferogramm", "Der Paket-Sniffer", "Das Senklot", "Die Wärmebildkamera"
+        ],
+        MeasureVerb: [
+          "misst", "scannt", "prüft", "überwacht",
+          "analysiert", "tastet ab", "verfolgt", "wiegt",
+          "kalibriert", "beobachtet", "protokolliert", "untersucht",
+          "erfasst", "peilt an", "berechnet", "horcht ab",
+          "registriert", "vergleicht", "beleuchtet", "durchleuchtet"
         ],
         Phenomenon: [
-          "eine leere Kaffeetasse", "einen schlafenden Hintergrund-Thread",
+          "eine leere Kaffeetasse", "einen schlafenden Thread",
           "die Lücke zwischen zwei Herzschlägen", "einen eingefrorenen Ladebalken",
-          "das Brummen eines unbelasteten Transformators", "ein totes Pixel am Bildschirmrand",
+          "das Brummen eines Transformators", "ein totes Pixel am Rand",
           "das Echo in einer leeren Halle", "eine Null-Byte-Datei",
           "die Drift eines Kontinents", "eine nicht initialisierte Variable",
-          "die Spiegelung in dunklem Glas", "eine Schleife ohne Abbruchbedingung",
-          "das Gewicht eines ungesendeten Entwurfs", "eine stehende Welle in einer Tasse",
-          "die Pause vor einer Antwort", "ein verirrtes Teilchen kosmischer Strahlung",
-          "das Rauschen zwischen zwei Radiosendern", "einen halb offenen Socket",
-          "den Staub auf einem zugeklappten Deckel", "eine Asymptote, die sich Null nähert",
-          "einen Krankenwagen im Leerlauf an einer roten Ampel", "einen Schlagzeuger, der im Fünfvierteltakt einzählt",
-          "eine Pressekonferenz der Regierung", "einen Neuankömmling beim Auspacken von zwei Kartons"
+          "die Spiegelung in dunklem Glas", "eine Schleife ohne Abbruch",
+          "das Gewicht eines Entwurfs", "eine stehende Welle in der Tasse",
+          "die Pause vor einer Antwort", "ein verirrtes Teilchen",
+          "das Rauschen zwischen Sendern", "einen halb offenen Socket",
+          "den Staub auf einem Deckel", "eine Asymptote nahe Null"
+        ],
+        MeasurePrep: [
+          "und meldet", "und erhält", "und druckt aus", "und berechnet",
+          "und bestätigt", "und zeigt an", "und notiert", "und findet",
+          "und liefert", "und verkündet", "und schließt auf", "und entdeckt",
+          "und warnt vor", "und rundet auf", "und flüstert", "und garantiert",
+          "und zeichnet", "und beweist", "und stößt auf", "und schätzt"
         ],
         Result: [
           "Pi auf vier Nachkommastellen", "ein sanftes Brummen in B-Dur",
-          "exakt ein höfliches Schulterzucken", "zweiundvierzig Millisekunden reinen Zweifels",
-          "eine gerade Linie mit einem winzigen Augenzwinkern", "drei Grad westlich von Nirgendwo",
-          "die exakte Temperatur von Nostalgie", "einen Ausschlag in Form eines Fragezeichens",
+          "exakt ein höfliches Schulterzucken", "zweiundvierzig Millisekunden Zweifel",
+          "eine gerade Linie mit Augenzwinkern", "drei Grad westlich von Nirgendwo",
+          "die exakte Temperatur von Nostalgie", "einen Ausschlag als Fragezeichen",
           "Null plus einen Rundungsfehler", "die Resonanzfrequenz eines Löffels",
-          "eine negative Spannung leichter Überraschung", "eine halbe Wellenlänge Stille",
-          "eine ganze Zahl, die sich weigert zu runden", "die präzise Masse eines Gerüchts",
-          "eine saubere Sinuskurve mit kalten Füßen", "ein Bit unerklärlichen Optimismus",
-          "den Luftdruck eines typischen Montags", "eine Nulllinie, die gelegentlich blinzelt",
-          "neun Zehntel eines Wunders", "die Quadratwurzel eines Seufzers",
-          "440 Hertz mit einer leichten Note von Espresso", "einen ruhigen Puls und eine laute Meinung",
-          "null Kilometer pro Stunde im ersten Gang", "sechzehn Seiten ruhiger Klarstellung"
+          "eine negative Spannung Überraschung", "eine halbe Wellenlänge Stille",
+          "eine Zahl ohne Rundungswillen", "die präzise Masse eines Gerüchts",
+          "eine Sinuskurve mit kalten Füßen", "ein Bit unerklärlichen Optimismus",
+          "den Luftdruck eines Montags", "eine Nulllinie mit Blinzeln",
+          "neun Zehntel eines Wunders", "die Quadratwurzel eines Seufzers"
         ],
+
+        // --- MODE 8: Moment + QuietAct + Subject + Detail + DetailPlace ---
         Moment: [
           "03:14 Uhr morgens", "dem Ende der letzten Iteration",
-          "exakt der Sekunde, in der das Licht flackert", "dem Boden der vierten Tasse",
+          "der Sekunde, in der das Licht flackert", "dem Boden der vierten Tasse",
           "dem Rand des Gleitkommabereichs", "dem letzten Ticken vor Mitternacht",
-          "der Pause zwischen zwei Tastenanschlägen", "dem letzten Frame des Renderings",
-          "dem Moment, in dem der Lüfter herunterfährt", "der Grenze der Mandelbrot-Menge",
+          "der Pause zwischen zwei Anschlägen", "dem letzten Frame des Renderings",
+          "dem Herunterfahren des Lüfters", "der Grenze der Mandelbrot-Menge",
           "der Spitze des Stacks", "dem Ende einer langen Uptime",
-          "dem ersten Frost auf der Fensterscheibe", "der leisesten Millisekunde des Zyklus",
-          "dem Wechsel der Fiskalsekunde", "der letzten Zeile der Logdatei",
+          "dem ersten Frost am Fenster", "der leisesten Millisekunde",
+          "dem Wechsel der Fiskalsekunde", "der letzten Zeile im Log",
           "der exakten Mitte von Nirgendwo", "der Schwelle zur Konvergenz",
-          "dem verklingenden Schweif eines Echos", "dem Augenblick, bevor der Prompt zurückkehrt",
-          "dem Schichtwechsel im Krankenhaus", "der letzten Straßenbahn zurück ins Depot",
-          "der stillen Stunde, bevor das Ministerium öffnet", "dem Ende einer nächtlichen Jam-Session"
+          "dem Schweif eines Echos", "dem Moment vor dem Prompt"
+        ],
+        QuietAct: [
+          "wartet geduldig auf", "tauscht den Platz mit", "rundet leise ab auf",
+          "neigt sich leicht zu", "hält Wache über", "faltet sich hinein in",
+          "flüstert eine Null zu", "zählt die Atemzüge von", "balanciert oben auf",
+          "leiht sich ein Bit von", "wirft einen Schatten über", "teilt ein Register mit",
+          "hinterlässt eine Spur auf", "summt ein Schlaflied für", "spiegelt die Haltung von",
+          "reicht den Staffelstab an", "lässt sich nieder neben", "schiebt ein Komma unter",
+          "lauscht aufmerksam", "nickt einmal zu"
         ],
         Subject: [
           "der Daemon", "der Cursor", "der alte Router", "der verirrte Zeiger",
           "der untätige Kern", "die Taschenuhr", "der vergessene Cronjob", "der kalte Heizkörper",
           "das letzte Datenpaket", "das einsame Pixel", "der Kaffeelöffel", "der schlafende Thread",
           "der Compiler", "die Wetterfahne", "der Wurzelknoten", "die Prüfsumme",
-          "der Nachtzug", "die statische Aufladung", "der Zeigefinger", "die offene Klammer",
-          "der diensthabende Beamte", "der Krankenhausapotheker", "der Jazz-Saxofonist", "der Auslandskorrespondent"
-        ],
-        QuietAct: [
-          "wartet geduldig auf", "tauscht den Platz mit", "rundet leise ab auf",
-          "neigt sich leicht zu", "hält Wache über", "faltet sich hinein in",
-          "flüstert eine Null zu", "zählt die Atemzüge von", "balanciert oben auf",
-          "leiht sich ein Bit von", "wirft einen langen Schatten über", "teilt sich ein warmes Register mit",
-          "hinterlässt einen winzigen Fußabdruck auf", "summt ein Schlaflied für", "spiegelt die Haltung von",
-          "reicht den Staffelstab weiter an", "lässt sich direkt nieder neben", "schiebt ein Komma unter",
-          "lauscht aufmerksam", "nickt einmal zu", "schenkt lauwarmen Tee ein für",
-          "prüft den Puls von", "stimmt eine Ersatzsaite für", "übersetzt einen Witz für"
+          "der Nachtzug", "die statische Aufladung", "der Zeigefinger", "die offene Klammer"
         ],
         Detail: [
-          "seine eigene schließende Klammer", "den Dampf, der aus dem Becher steigt",
-          "das nächste nicht zugewiesene Byte", "einen schlafenden Garbage Collector",
-          "die Staubkörner im Schein des Monitors", "ein leeres Array der Länge Null",
-          "den Geist einer vorherigen Sitzung", "einen halb fertigen Gedanken im RAM",
-          "das Brummen des Kühlschranks", "eine hartnäckig falsch ausgerichtete Adresse",
-          "die feinste Kräuselung im Wasserglas", "ein vergessenes TODO vom letzten Winter",
-          "die Spiegelung einer blinkenden LED", "den ruhigsten Ast des Baumes",
-          "eine einzelne Schneeflocke auf dem Sims", "den Rest nach der Division durch eins",
-          "ein ausgestecktes Ethernet-Kabel", "das Leerzeichen nach dem letzten Punkt",
-          "einen Traum über lineare Zeit", "die Stille vor dem Drücken von Enter",
-          "das Blaulicht, das sich auf nassem Asphalt spiegelt", "einen Krankenhausvorhang, der im Luftzug weht",
-          "einen Gitarrenkoffer an der Heizung", "ein deutsches Wörterbuch mit Eselsohr bei ‚Ordnung‘"
+          "seine schließende Klammer", "den Dampf aus dem Becher",
+          "das nächste freie Byte", "einen schlafenden Collector",
+          "die Staubkörner im Licht", "ein leeres Array",
+          "den Geist einer Sitzung", "einen halben Gedanken",
+          "das Brummen des Kühlschranks", "eine schiefe Adresse",
+          "die Kräuselung im Glas", "ein altes TODO",
+          "eine blinkende LED", "den ruhigsten Ast",
+          "eine einzelne Schneeflocke", "den Rest nach der Division",
+          "ein loses Ethernet-Kabel", "das letzte Leerzeichen",
+          "einen Traum von Zeit", "die Stille vor Enter"
         ],
-        Expected: [
-          "eine Exception zu werfen", "gegen Null zu konvergieren",
-          "den Kompiliervorgang abzuschließen", "einen Wahrheitswert zurückzugeben",
-          "ordentlich abzukühlen", "den Socket zu schließen",
-          "planmäßig anzuhalten", "das Array zu sortieren",
-          "den Puffer zu leeren", "auf den Ping zu antworten",
-          "den Speicher freizugeben", "aus der Schleife auszubrechen",
-          "die Zusammenfassung auszugeben", "den Hostnamen aufzulösen",
-          "das Token zu validieren", "das Gleichgewicht zu erreichen",
-          "den Zustand zu speichern", "das Datenpaket zu verwerfen",
-          "den Bildschirm zu löschen", "die Rekursion zu beenden",
-          "einen Strafzettel zu schreiben", "einen Patienten aufzunehmen",
-          "ein neues Gesetz zu verabschieden", "die Bridge zu spielen"
+        DetailPlace: [
+          "am Rand des Bildschirms", "in der hintersten Ecke", "unter dem Schreibtisch",
+          "zwischen zwei Zeilen", "auf dem kalten Fensterbrett", "im leeren Flur",
+          "hinter dem Lüftergitter", "auf der letzten Seite", "im Schatten der Lampe",
+          "an der Grenze des Speichers", "im Halbdunkel", "neben der Kaffeekanne",
+          "auf dem nassen Asphalt", "im ruhigen Serverraum", "unter der Tastatur",
+          "am Ende des Kabels", "im Spiegel des Monitors", "vor der geschlossenen Tür",
+          "auf dem leeren Notizblock", "mitten im Raum"
+        ],
+
+        // --- MODE 9: ExpectedVerb + ExpectedObj + Entity + TwistVerb + TwistObj ---
+        ExpectedVerb: [
+          "zu werfen", "zu konvergieren", "abzuschließen", "zurückzugeben",
+          "abzukühlen", "zu schließen", "anzuhalten", "zu sortieren",
+          "zu leeren", "zu antworten", "freizugeben", "auszubrechen",
+          "auszugeben", "aufzulösen", "zu validieren", "zu erreichen",
+          "zu speichern", "zu verwerfen", "zu löschen", "zu beenden"
+        ],
+        ExpectedObj: [
+          "eine saubere Exception", "gegen eine glatte Null",
+          "den laufenden Kompiliervorgang", "einen klaren Wahrheitswert",
+          "auf Zimmertemperatur", "den offenen Socket",
+          "exakt nach Zeitplan", "das unsortierte Array",
+          "den vollen Puffer", "auf den letzten Ping",
+          "den belegten Speicher", "aus der Endlosschleife",
+          "eine knappe Zusammenfassung", "den fernen Hostnamen",
+          "das abgelaufene Token", "ein stabiles Gleichgewicht",
+          "den aktuellen Zustand", "das fehlerhafte Paket",
+          "den gesamten Bildschirm", "die tiefe Rekursion"
         ],
         Entity: [
           "der Kernel", "der Solver", "der Parser", "die Espressomaschine",
           "das neuronale Netz", "der Uhrmacher", "der Binärbaum", "der Load-Balancer",
           "der Physiker", "der Zustandsautomat", "der Kühlschrank", "der Theorembeweiser",
           "das Shell-Skript", "das Pendel", "der Speichermanager", "der Kartograf",
-          "der Daemon", "der Synthesizer", "die Hash-Tabelle", "die Nachtschicht",
-          "der Polizeiinspektor", "der Regierungssprecher", "die Rettungswagen-Besatzung", "der Cellist auf Tournee"
+          "der Daemon", "der Synthesizer", "die Hash-Tabelle", "die Nachtschicht"
         ],
-        Twist: [
-          "kocht einfach noch eine Kanne Kaffee",
-          "fängt an, im Dreivierteltakt zu summen",
-          "hinterlässt eine höfliche Notiz auf dem Heap",
-          "befördert die Warnung zu einem Lebensstil",
-          "faltet die Zeitlinie zu einem Papierkranich",
-          "adoptiert den Off-by-one-Fehler als Haustier",
-          "erklärt die gesamte Matrix für diagonal",
-          "starrt aus dem Fenster in den Schnee",
-          "verpackt die Stille in valides JSON",
-          "schickt eine Postkarte aus der Unendlichkeit zurück",
-          "verwandelt den Stack in eine Wendeltreppe",
-          "fragt den Benutzer, wie sein Tag so war",
-          "speichert den Zweifel für später im Cache",
-          "teilt die Differenz in imaginäre Teile auf",
-          "gibt dem CPU-Kern fünf Minuten frei",
-          "deklariert das Chaos als Feature",
-          "zählt von minus Null rückwärts",
-          "schickt ein Dankeschön-Paket an niemanden",
-          "balanciert einen Löffel auf der Spitze der Kurve",
-          "legt sich mit einem Auge auf der Uhr schlafen",
-          "zieht der streunenden Katze eine Warnweste an",
-          "verschreibt zwanzig Minuten Spazierengehen im Regen",
-          "verwandelt die Pressekonferenz in ein Volkslied",
-          "begrüßt den Neuankömmling wie einen alten Schulfreund"
+        TwistVerb: [
+          "kocht", "summt", "hinterlässt", "befördert",
+          "faltet", "adoptiert", "erklärt", "starrt",
+          "verpackt", "schickt", "verwandelt", "fragt",
+          "speichert", "teilt auf", "gibt frei", "deklariert",
+          "zählt rückwärts", "balanciert", "legt sich schlafen", "verschreibt"
+        ],
+        TwistObj: [
+          "einfach noch eine Kanne Kaffee", "im ruhigen Dreivierteltakt",
+          "eine höfliche Notiz auf dem Heap", "die Warnung zu einem Lebensstil",
+          "die Zeitlinie zu einem Papierkranich", "den Off-by-one-Fehler als Haustier",
+          "die gesamte Matrix für diagonal", "aus dem Fenster in den Schnee",
+          "die Stille in valides JSON", "eine Postkarte aus der Unendlichkeit",
+          "den Stack in eine Wendeltreppe", "den Benutzer nach seinem Tag",
+          "den Zweifel für später im Cache", "die Differenz in imaginäre Teile",
+          "dem CPU-Kern fünf Minuten Pause", "das ganze Chaos als Feature",
+          "von minus Null abwärts", "einen Löffel auf der Kurvenspitze",
+          "mit einem Auge auf der Uhr", "zwanzig Minuten Spaziergang im Regen"
         ]
       };
 
       function generateJoke(mode) {
         const d = jokeData;
         switch (mode) {
-          case 0: return `${pick(d.Agent)} sagt ${pick(d.Target)}: „${pick(d.Miss)}, ${pick(d.Miss)}, ${pick(d.Miss)}, ${pick(d.Hit)}“`;
-          case 1: return `${pick(d.Macro)} ${pick(d.MacroAct)}, nur um sich exakt so zu verhalten wie ${pick(d.Micro)}.`;
-          case 2: return `${pick(d.System)} ${pick(d.Action)}, ${pick(d.Outcome)}.`;
-          case 3: return `Aus ${pick(d.Thing)} entsteht ${pick(d.Thing)} ${pick(d.Space)}, bis es diesmal ${pick(d.Shift)}.`;
-          case 4: return `${pick(d.Tool)} ${pick(d.Reversal)}.`;
-          case 5: return `${pick(d.Trigger)}, also ${pick(d.Overreaction)}.`;
-          case 6: return `Wenn ${pick(d.Condition)}, ${pick(d.Paradox)}.`;
-          case 7: return `${pick(d.Observer)} misst ${pick(d.Phenomenon)} und erhält ${pick(d.Result)}.`;
-          case 8: return `Um ${pick(d.Moment)} ${pick(d.QuietAct)} ${pick(d.Subject)} ${pick(d.Detail)}.`;
-          default: return `Anstatt ${pick(d.Expected)}, ${pick(d.Entity)} ${pick(d.Twist)}.`;
+          case 0: return `${pick(d.Agent)} ${pick(d.SpeakVerb)} ${pick(d.Target)} ${pick(d.SpeakContext)}: „${pick(d.Miss)}, ${pick(d.Miss)}, ${pick(d.Miss)}, ${pick(d.Hit)}“`;
+          case 1: return `${pick(d.Macro)} ${pick(d.MacroVerb)} ${pick(d.MacroScope)}, nur um sich zu verhalten wie ${pick(d.Micro)}, ${pick(d.MicroState)}.`;
+          case 2: return `${pick(d.System)} ${pick(d.SystemVerb)} ${pick(d.SystemObj)}, ${pick(d.OutcomeTrigger)} ${pick(d.OutcomeResult)}.`;
+          case 3: return `Aus ${pick(d.Thing)} ${pick(d.TransformVerb)} ${pick(d.Thing2)} ${pick(d.Space)}, bis es ${pick(d.ShiftDetail)} ${pick(d.ShiftVerb)}.`;
+          case 4: return `${pick(d.Tool)} ${pick(d.ReversalVerb)} ${pick(d.ReversalTarget)} ${pick(d.ReversalTail)}.`;
+          case 5: return `${pick(d.TriggerSubj)} ${pick(d.TriggerVerb)} ${pick(d.TriggerLoc)}, also ${pick(d.OverreactVerb)} ${pick(d.OverreactSubj)} ${pick(d.OverreactObj)}.`;
+          case 6: return `Wenn ${pick(d.CondSubj)} ${pick(d.CondState)}, ${pick(d.ParaVerb)} ${pick(d.ParaSubj)} ${pick(d.ParaObj)}.`;
+          case 7: return `${pick(d.Observer)} ${pick(d.MeasureVerb)} ${pick(d.Phenomenon)} ${pick(d.MeasurePrep)} ${pick(d.Result)}.`;
+          case 8: return `Um ${pick(d.Moment)} ${pick(d.QuietAct)} ${pick(d.Subject)} ${pick(d.Detail)} ${pick(d.DetailPlace)}.`;
+          default: return `Anstatt ${pick(d.ExpectedObj)} ${pick(d.ExpectedVerb)}, ${pick(d.TwistVerb)} ${pick(d.Entity)} ${pick(d.TwistObj)}.`;
         }
       }
 
       // =========================================================================
-      // GRAMMATIK 2: Rainbow Six in Vietnam (auf Deutsch übertragen)
+      // GRAMMATIK 2: Rainbow Six in Vietnam (stark aufgesplittet: 20x20x20x...)
       // =========================================================================
       const vietnamData = {
+        // --- MODE 0: Operator + RadioVerb + Contact + Channel + Callout(x3) + Breached ---
         Operator: [
           "Späher Bravo", "Der Breacher", "Six-Actual", "Der Herzschlagsensor",
           "Scharfschütze Zwei", "Der Drohnenpilot", "Der Funker", "Overwatch",
@@ -761,12 +732,26 @@ const myrandom = createXoshiro128StarStar(
           "Der Sanitäter", "Die Flankensicherung", "Der Aufklärungsoffizier", "Aufklärer Eins",
           "Der Abseilspezialist", "Der Truppführer", "Der Thermit-Spezialist", "Der Funkabhörer"
         ],
+        RadioVerb: [
+          "flüstert", "funkt", "meldet", "zischt",
+          "übermittelt", "murmelt", "gibt durch", "warnt",
+          "signalisiert", "knackt", "ruft", "bestätigt",
+          "fragt", "haucht", "sendet", "kommandiert",
+          "korrigiert", "justiert", "berichtet", "notiert"
+        ],
         Contact: [
           "dem Huey-Piloten", "dem Tunneleingang", "Feuerteam Alpha", "dem Bambus-Perimeter",
           "der Flusspatrouille", "dem verschlüsselten Headset", "dem Monsun-Blätterdach", "dem Claymore-Stolperdraht",
           "dem vorgeschobenen Beobachter", "der unbefestigten Landepiste", "dem Pagoden-Innenhof", "dem Satelliten-Uplink",
           "der Bunkerklappe", "dem Monsunregen", "der Hinterhaltlinie", "der Extraktionszone",
           "dem Funkrelais", "dem Scharfschützennest", "dem Reisfeld-Damm", "dem Feldkommandanten"
+        ],
+        RadioChannel: [
+          "auf Kanal sechs", "über die Ausweichfrequenz", "im strömenden Regen", "aus dem Unterholz",
+          "mit gedämpfter Stimme", "über das Kehlkopfmikrofon", "auf der Kurzstrecke", "im Schutz der Dunkelheit",
+          "unter dem Blätterdach", "am Rand der Lichtung", "mit einem Klicken", "über den Taktikkanal",
+          "im flachen Graben", "hinter dem Damm", "kurz vor dem Zugriff", "ohne Pause",
+          "aus der Flanke", "in der Stille", "über das Relais", "im letzten Licht"
         ],
         Callout: [
           "keine Sicht", "nur ein Wasserbüffel", "Rauschen auf der Frequenz", "zu dichtes Blattwerk",
@@ -784,454 +769,463 @@ const myrandom = createXoshiro128StarStar(
           "Brückenkopf gehalten!", "alles frei auf Wärmebild!", "Blendgranate raus!",
           "Treffpunkt erreicht!", "Missionsparameter erfüllt!"
         ],
+
+        // --- MODE 1: HighTech + TechVerb + TechObj + TechMod + JungleDetail ---
         HighTech: [
-          "Eine millionenteure Wärmebildoptik", "Ein verschlüsselter Satelliten-Burst",
-          "Eine lasergesteuerte Sprengladung", "Ein Vollspektrum-Funkscanner",
-          "Eine kevlarverstärkte Taktikweste", "Ein Nachtsicht-Monokular",
-          "Ein akustisches Scharfschützen-Ortungssystem", "Ein auf einen Millimeter kalibrierter Herzschlagsensor",
-          "Ein zweimotoriger Kampfhubschrauber auf Position", "Ein wasserdichtes ballistisches Tablet",
-          "Eine faseroptische Unter-Tür-Kamera", "Ein synchronisierter Vier-Mann-Trupp",
-          "Eine schallgedämpfte Maschinenpistole", "Ein Laser-Entfernungsmesser",
-          "Ein frequenzspringendes Feldfunkgerät", "Ein Kevlar-Abseilgeschirr",
-          "Ein GPS-gesteuerter Versorgungsabwurf", "Ein bewegungsgesteuerter Perimetersensor",
-          "Eine taktische Lagekarte auf Acetatfolie", "Eine lautlose Aufklärungsdrohne"
+          "Eine Wärmebildoptik", "Ein Satelliten-Burst", "Eine Sprengladung", "Ein Funkscanner",
+          "Eine Taktikweste", "Ein Nachtsichtgerät", "Ein Ortungssystem", "Ein Herzschlagsensor",
+          "Ein Kampfhubschrauber", "Ein ballistisches Tablet", "Eine Unter-Tür-Kamera", "Ein Vier-Mann-Trupp",
+          "Eine Maschinenpistole", "Ein Entfernungsmesser", "Ein Feldfunkgerät", "Ein Abseilgeschirr",
+          "Ein Versorgungsabwurf", "Ein Perimetersensor", "Eine Lagekarte", "Eine Aufklärungsdrohne"
         ],
-        HighTechAct: [
-          "scannt den dreistöckigen Dschungelkamm vierzig Minuten lang",
-          "berechnet die Windabdrift auf drei Nachkommastellen genau",
-          "filtert neunundneunzig Prozent aller Umgebungsgeräusche heraus",
-          "kartiert jede Wärmequelle im Umkreis von zweihundert Metern",
-          "trianguliert ein Flüstern quer durch das Tal",
-          "erfasst ein Ziel hinter Stahlbeton",
-          "synchronisiert jede Armbanduhr auf die Millisekunde genau",
-          "erhellt die Lichtung in gestochen scharfem Phosphorgrün",
-          "funkt Live-Telemetrie zurück ins Hauptquartier",
-          "durchdringt zwei Lagen Sandsäcke",
-          "führt bei strömendem Regen eine vollständige Selbstdiagnose durch",
-          "verfolgt drei sich bewegende Silhouetten durch den Nebel",
-          "dämpft jeden Schritt auf nassem Kies",
-          "kompensiert Luftfeuchtigkeit und Luftdruckabfall",
-          "isoliert eine einzelne Trägerwelle",
-          "berechnet eine optimale Flankierungsroute",
-          "überprüft die biometrische Freigabe zweimal",
-          "stabilisiert das Fadenkreuz während starker Turbulenzen",
-          "verstärkt das Sternenlicht zehntausendfach",
-          "reduziert das Mündungsfeuer auf einen schwachen Funken"
+        TechVerb: [
+          "scannt", "berechnet", "filtert", "kartiert",
+          "trianguliert", "erfasst", "synchronisiert", "erhellt",
+          "funkt", "durchdringt", "überprüft", "verfolgt",
+          "dämpft", "kompensiert", "isoliert", "plant",
+          "stabilisiert", "verstärkt", "reduziert", "überwacht"
+        ],
+        TechObj: [
+          "den dreistöckigen Dschungelkamm", "die Windabdrift", "alle Umgebungsgeräusche",
+          "jede Wärmequelle", "ein leises Flüstern", "ein Ziel hinter Beton",
+          "jede Armbanduhr", "die dunkle Lichtung", "Live-Telemetrie",
+          "zwei Lagen Sandsäcke", "die eigene Elektronik", "drei Silhouetten",
+          "jeden Schritt", "Luftfeuchtigkeit und Druck", "eine einzelne Trägerwelle",
+          "die Flankierungsroute", "das Fadenkreuz", "das schwache Sternenlicht",
+          "das Mündungsfeuer", "den gesamten Sektor"
+        ],
+        TechMod: [
+          "vierzig Minuten lang", "auf drei Nachkommastellen", "zu neunundneunzig Prozent",
+          "im Umkreis von zweihundert Metern", "quer durch das Tal", "auf die Millisekunde genau",
+          "in gestochen scharfem Grün", "zurück ins Hauptquartier", "bei strömendem Regen",
+          "durch den dichten Nebel", "auf nassem Kies", "während starker Turbulenzen",
+          "zehntausendfach", "auf einen schwachen Funken", "ohne einen einzigen Fehler",
+          "im Bruchteil einer Sekunde", "über drei Höhenzüge", "in völliger Stille",
+          "mit voller Akkuleistung", "unter schwerem Blätterdach"
         ],
         JungleDetail: [
-          "einem hartnäckigen Blutegel im Stiefel",
-          "einer Wand aus warmem Monsunregen",
-          "einer Bambusstange, die mit Hanfseil vertäut ist",
-          "einem beschlagenen Okular im Morgengrauen",
-          "rotem Lateritschlamm, der den Feuerwahlhebel blockiert",
-          "zehntausend Zikaden, die im Chor kreischen",
-          "einem einzelnen Bananenblatt direkt vor der Linse",
-          "einer rostigen Fahrradklingel auf dem Dschungelpfad",
-          "der Luftfeuchtigkeit, die die Ecken der Karte einrollt",
-          "einem Wasserbüffel, der sich weigert, den Weg zu räumen",
-          "einem hohlen Schilfrohr in einem schlammigen Graben",
-          "Moskitos, die direkt im Headset summen",
-          "einem Strohdach, das jedes Radarecho schluckt",
-          "warmem Flussnebel, der den Laserstrahl verschluckt",
-          "einem Sandalenabdruck, der im Schlick verschwindet",
-          "einem einzigen feuchten Streichholz in einer Blechdose",
-          "einem verirrten Hahn, der um 04:00 Uhr kräht",
-          "Lianenwurzeln, die sich im Enterhaken verheddern",
-          "einer dampfenden Schüssel Pho, die auf einem Holzhocker abkühlt",
-          "der Stille unmittelbar nach einem tropischen Wolkenbruch"
+          "einem hartnäckigen Blutegel im Stiefel", "einer Wand aus warmem Monsunregen",
+          "einer Bambusstange mit Hanfseil", "einem beschlagenen Okular",
+          "rotem Lateritschlamm im Abzug", "zehntausend kreischenden Zikaden",
+          "einem einzelnen Bananenblatt", "einer rostigen Fahrradklingel",
+          "der hohen Luftfeuchtigkeit", "einem sturen Wasserbüffel",
+          "einem hohlen Schilfrohr", "Moskitos direkt im Headset",
+          "einem dichten Strohdach", "warmem Flussnebel",
+          "einem Sandalenabdruck im Schlick", "einem feuchten Streichholz",
+          "einem verirrten Hahn", "verhedderten Lianenwurzeln",
+          "einer Schüssel Pho auf einem Hocker", "der Stille nach dem Wolkenbruch"
         ],
+
+        // --- MODE 2: Squad + MoveVerb + MoveObj + MoveManner + TacticalResult ---
         Squad: [
           "Feuerteam Rainbow", "Die Vorhut", "Das Aufklärungskommando",
-          "Das Breaching-Paar", "Das Scharfschützen-Spotter-Team", "Nachtwache Bravo",
-          "Die Flusseinsatzeinheit", "Der vorgeschobene Fliegerleitoffizier", "Das Sprengkommando",
-          "Der Dschungel-Spurenleser", "Das Funkrelais-Team", "Sturmtrupp Eins",
-          "Die Perimetersicherung", "Die Extraktionswache", "Das Tunnelräumungs-Paar",
+          "Das Breaching-Paar", "Das Scharfschützen-Team", "Nachtwache Bravo",
+          "Die Flusseinsatzeinheit", "Der Fliegerleitoffizier", "Das Sprengkommando",
+          "Der Spurenleser", "Das Funkrelais-Team", "Sturmtrupp Eins",
+          "Die Perimetersicherung", "Die Extraktionswache", "Das Tunnel-Team",
           "Der Mörserbeobachter", "Die Luftlandepioniere", "Das Häuserkampf-Element",
           "Die Hinterhaltpatrouille", "Die Nachhut"
         ],
-        TacticalMove: [
-          "stellt sich lautlos neben dem Bambus-Türrahmen auf",
-          "sichert den Innenhof in überlappenden Sektoren",
-          "durchtrennt das Vorhängeschloss mit einer Hydraulikschere",
-          "robbt zwanzig Meter durch hohes Elefantengras",
-          "lässt eine Blendgranate vom hölzernen Fensterladen abprallen",
-          "seilt sich an der Felswand hinab in den Nebel",
-          "ortet das Mörserrohr allein nach dem Abschussknall",
-          "legt eine Wand aus grünem Tarnnebel",
-          "prüft jedes Bodenbrett auf Druckplatten",
-          "durchwatet den hüfttiefen Bach mit erhobenen Gewehren",
-          "zapft die Feldtelefonleitung an",
-          "richtet am Banyanbaum einen L-förmigen Hinterhalt ein",
-          "räumt die strohgedeckte Hütte Raum für Raum",
-          "markiert die Landezone mit einem Infrarot-Stroboskop",
-          "tastet sich am terrassierten Reisfeld-Damm entlang",
-          "schiebt ein Glasfaser-Endoskop unter der Bunkertür hindurch",
-          "wechselt alle neunzig Sekunden die Sicherungssektoren",
-          "entschlüsselt die Burst-Übertragung auf dem Kniebrett",
-          "bringt eine Hohlladung am Stahlgitter an",
-          "hält den Atem an, bis die Patrouille drei Schritte entfernt vorbeizieht"
+        MoveVerb: [
+          "sichert", "durchtrennt", "durchquert", "seilt sich ab in",
+          "ortet", "legt", "prüft", "durchwatet",
+          "zapft an", "richtet ein", "räumt", "markiert",
+          "tastet sich entlang", "schiebt", "wechselt", "entschlüsselt",
+          "bringt an", "umgeht", "beobachtet", "flankiert"
+        ],
+        MoveObj: [
+          "den Innenhof", "das Vorhängeschloss", "das hohe Elefantengras",
+          "den nebligen Abhang", "das Mörserrohr", "eine Wand aus Tarnnebel",
+          "jedes Bodenbrett", "den hüfttiefen Bach", "die Feldtelefonleitung",
+          "einen L-förmigen Hinterhalt", "die strohgedeckte Hütte", "die Landezone",
+          "den Reisfeld-Damm", "ein Glasfaser-Endoskop", "die Sicherungssektoren",
+          "die Burst-Übertragung", "eine Hohlladung", "den Bambus-Türrahmen",
+          "den verlassenen Bunker", "den schmalen Dschungelpfad"
+        ],
+        MoveManner: [
+          "in überlappenden Sektoren", "mit einer Hydraulikschere", "lautlos auf dem Bauch",
+          "im Schutz des Nebels", "allein nach dem Abschussknall", "mit erhobenen Gewehren",
+          "auf versteckte Druckplatten", "am alten Banyanbaum", "Raum für Raum",
+          "mit einem Infrarot-Stroboskop", "unter der Bunkertür hindurch", "alle neunzig Sekunden",
+          "auf dem nassen Kniebrett", "am rostigen Stahlgitter", "ohne ein Geräusch",
+          "mit angehaltenem Atem", "in enger Diamantformation", "im Schutz des Monsuns",
+          "mit äußerster Vorsicht", "im Gleichschritt"
         ],
         TacticalResult: [
-          "nur um eine leere Teekanne vorzufinden, die noch warm ist",
-          "und entdeckt, dass der Tunnel direkt hinter der eigenen Flanke endet",
-          "genau in dem Moment, als der Monsun jeden Fußabdruck wegwäscht",
-          "während ein Gecko laut von den Dachbalken klickt",
-          "bevor sie merken, dass der Bunker gar keine Rückwand hat",
-          "und fängt nichts außer drei aufgeschreckten Fledermäusen",
-          "während die Huey-Rotoren die Sprengladung komplett übertönen",
-          "nur um einen handgeschriebenen Zettel an einem Baum zu finden",
-          "und sichert eine Kiste voller trockener Nudeln",
-          "genau als der Nebel die Lichtung in Milchglas verwandelt",
-          "während im Funkgerät ein lokaler Wetterbericht knistert",
-          "und findet den Stolperdraht an einer leeren Konservendose",
-          "bevor sich der Dschungel wieder über dem Pfad schließt",
-          "während die Kompassnadel wegen Eisenerz im Boden rotiert",
-          "und taucht blitzsauber auf der anderen Seite des Sumpfes wieder auf",
-          "genau als die Morgendämmerung den Fluss kupferrot färbt",
-          "während in der Ferne ein Generator hustet und ausgeht",
-          "und merkt, dass sie ihren eigenen Köder flankiert haben",
-          "bevor der erste Regentropfen auf den Helm prasselt",
-          "und wartet in völliger Reglosigkeit auf die Leuchtkugel zur Abholung"
+          "nur um eine leere Teekanne vorzufinden",
+          "und entdeckt, dass der Tunnel hinter ihnen endet",
+          "genau als der Monsun jede Spur wegwäscht",
+          "während ein Gecko von den Balken klickt",
+          "bevor sie merken, dass die Rückwand fehlt",
+          "und fängt nichts außer drei Fledermäusen",
+          "während die Rotoren alles übertönen",
+          "nur um einen Zettel an einem Baum zu finden",
+          "und sichert eine Kiste trockener Nudeln",
+          "genau als der Nebel alles verschluckt",
+          "während im Funk ein Wetterbericht knistert",
+          "und findet eine leere Konservendose",
+          "bevor sich der Dschungel wieder schließt",
+          "während die Kompassnadel wild rotiert",
+          "und taucht blitzsauber wieder auf",
+          "genau als der Fluss sich kupferrot färbt",
+          "während in der Ferne ein Generator ausgeht",
+          "und merkt, dass sie sich selbst flankiert haben",
+          "bevor der erste Tropfen auf den Helm prasselt",
+          "und wartet reglos auf die Leuchtkugel"
         ],
+
+        // --- MODE 3: Terrain + SignalVerb + Signal + TwistActor + TwistAction ---
         Terrain: [
           "den dreistöckigen Regenwald", "die überfluteten Reisfelder",
           "die Kalkstein-Karsthöhlen", "den Seitenarm des Mekong",
-          "den rotlehmigen Höhenzug", "die nebelverhangene Kautschukplantage",
-          "die schmale Bambusbrücke", "den verlassenen französischen Wachturm",
-          "den terrassierten Berghang", "den verflochtenen Mangrovensumpf",
-          "die monsundurchtränkte Landepiste", "den überwucherten Holzfällerpfad",
-          "das Tal aus Elefantengras", "den mit Laternen beleuchteten Dorfrand",
+          "den rotlehmigen Höhenzug", "die Kautschukplantage",
+          "die schmale Bambusbrücke", "den französischen Wachturm",
+          "den terrassierten Berghang", "den Mangrovensumpf",
+          "die monsundurchtränkte Landepiste", "den Holzfällerpfad",
+          "das Tal aus Elefantengras", "den beleuchteten Dorfrand",
           "das versunkene Bunkernetzwerk", "den Kaffeehain im Hochland",
-          "den nebelverstopften Gebirgspass", "das schlammige Flussufer",
+          "den nebelverstopften Pass", "das schlammige Flussufer",
           "den stillen Tempelhof", "das regenverschmierte Rollfeld"
         ],
+        SignalVerb: [
+          "bewegt sich", "gleitet", "wandert", "schwebt",
+          "tastet sich", "zieht", "huscht", "kriecht",
+          "schwingt", "flackert", "dringt", "streift",
+          "hallt", "sickert", "blinkt", "kräuselt sich",
+          "verläuft", "schleicht", "fließt", "spannt sich"
+        ],
         Signal: [
-          "ein grüner Laserstrahl", "ein Flüstern im Taktikfunk",
-          "das Wummern ferner Rotorblätter", "eine dünne Spur violetten Rauchs",
-          "das Schwenken eines Infrarotscheinwerfers", "ein einzelner schallgedämpfter Schuss",
-          "das Brummen eines Feldgenerators", "ein gemorstes Klopfzeichen an einem Rohr",
+          "ein grüner Laserstrahl", "ein Flüstern im Funk",
+          "das Wummern ferner Rotoren", "eine Spur violetten Rauchs",
+          "ein Infrarotscheinwerfer", "ein schallgedämpfter Schuss",
+          "das Brummen eines Generators", "ein gemorstes Klopfzeichen",
           "das Kräuseln watender Stiefel", "eine Leuchtkugel am Fallschirm",
-          "das Klicken eines Sicherungshebels", "ein Rauschimpuls aus dem Hauptquartier",
-          "der Schatten eines tief fliegenden Kampfhubschraubers", "ein Stolperdraht, der im Mondlicht glitzert",
-          "der Geruch nach Kordit und feuchter Erde", "ein Strahl phosphorgrünen Lichts",
-          "das tiefe Grollen eines aufziehenden Gewitters", "das Zwei-Finger-Handzeichen eines Spähers",
-          "das Echo eines metallischen Riegels", "ein dünnes Band aus Funktelemetrie"
+          "das Klicken eines Hebels", "ein Rauschimpuls",
+          "der Schatten eines Hubschraubers", "ein glitzernder Stolperdraht",
+          "der Geruch nach Kordit", "ein Strahl phosphorgrünen Lichts",
+          "das Grollen eines Gewitters", "ein Handzeichen eines Spähers",
+          "das Echo eines Riegels", "ein Band aus Funktelemetrie"
         ],
-        JungleTwist: [
-          "der Regen jede Spur davon verschluckt",
-          "ein Schwarm Silberreiher auffliegt und die Flanke verrät",
-          "die Luftfeuchtigkeit den Strahl zu einem Heiligenschein bricht",
-          "das Tal ihn aus vier Richtungen gleichzeitig zurückwirft",
-          "ein Froschkonzert den Funkcheck übertönt",
-          "der Nebel einen Busch in eine Drei-Mann-Patrouille verwandelt",
-          "der Kompass schnurstracks zum Fluss zeigt",
-          "der Rotorabwind die gesamte Lichtung plattdrückt",
-          "auf der anderen Seite des Wassers eine einzelne Laterne aufflackert",
-          "der Schlamm den Stiefelabdruck wie nasser Gips festhält",
-          "das Blätterdach den Mittag in Dämmerung verwandelt",
-          "ein Bambusrohr wie ein Gewehrschuss knackt",
-          "die Leuchtkugel nichts beleuchtet außer fallendem Regen",
-          "sich der Pfad in drei identische Wege gabelt",
-          "die Batterieanzeige im kalten Nebel auf Rot springt",
-          "sich im Dunkeln ein Wasserrad weiterdreht",
-          "das Funkgerät Jazz von einem Flugzeugträger vor der Küste empfängt",
-          "der Rauch direkt zurück in den eigenen Trupp zieht",
-          "der Fluss innerhalb von zehn Minuten um fünf Zentimeter steigt",
-          "vor dem Sturm alles totenstill wird"
+        TwistActor: [
+          "der warme Monsunregen", "ein Schwarm Silberreiher", "die hohe Luftfeuchtigkeit",
+          "das enge Flusstal", "ein lautes Froschkonzert", "der dichte Bodennebel",
+          "die Magnetnadel des Kompasses", "der Rotorabwind des Hueys", "eine einzelne Laterne",
+          "der rote Lateritschlamm", "das dichte Blätterdach", "ein trockenes Bambusrohr",
+          "die helle Leuchtkugel", "der schmale Dschungelpfad", "die Batterieanzeige",
+          "ein altes Wasserrad", "das Verschlüsselungsgerät", "der grüne Tarnrauch",
+          "der steigende Fluss", "die Stille vor dem Sturm"
         ],
+        TwistAction: [
+          "jede Spur davon verschluckt", "auffliegt und die Flanke verrät",
+          "den Strahl zu einem Heiligenschein bricht", "ihn aus vier Richtungen zurückwirft",
+          "den Funkcheck komplett übertönt", "einen Busch in eine Patrouille verwandelt",
+          "schnurstracks zum Fluss zeigt", "die gesamte Lichtung plattdrückt",
+          "am anderen Ufer aufflackert", "den Abdruck wie Gips festhält",
+          "den Mittag in Dämmerung verwandelt", "wie ein Gewehrschuss knackt",
+          "nichts beleuchtet außer Regen", "sich in drei Wege gabelt",
+          "im kalten Nebel auf Rot springt", "sich im Dunkeln weiterdreht",
+          "Jazz von einem Träger empfängt", "direkt in den eigenen Trupp zieht",
+          "um fünf Zentimeter steigt", "alles totenstill werden lässt"
+        ],
+
+        // --- MODE 4: Gear + GearVerb + GearTarget + GearPlace ---
         Gear: [
           "Der Herzschlagsensor", "Das Nachtsichtvisier", "Die Claymore-Mine",
-          "Das verschlüsselte Funkgerät", "Die Taktikkarte", "Der Enterhaken",
+          "Das Funkgerät", "Die Taktikkarte", "Der Enterhaken",
           "Die Blendgranate", "Der Entfernungsmesser", "Der Feldkompass",
-          "Der schallgedämpfte Karabiner", "Das Wärmebildzielfernrohr", "Die Sprengladung",
+          "Der Karabiner", "Das Zielfernrohr", "Die Sprengladung",
           "Die Rauchgranate", "Die Leuchtpistole", "Die Feldflasche",
           "Der Tarnponcho", "Die Aufklärungsdrohne", "Der Stahlhelm",
           "Der Drahtschneider", "Die Höhenmesser-Uhr"
         ],
-        GearReversal: [
-          "erfasst den eigenen Puls des Bedieners statt des Dschungels",
-          "verwandelt jedes Glühwürmchen in eine anfliegende Mörsergranate",
-          "zeigt in die falsche Richtung und bewacht das Mittagessen des Trupps",
-          "spielt lokale Volksmusik lauter ab als die Einsatzleitung",
-          "löst sich noch vor dem zweiten Planquadrat in Pappmaché auf",
-          "verfängt sich in einem tiefen Ast und zieht stattdessen den Rucksack hoch",
-          "blendet die Eule, die vom Banyanbaum aus zusieht",
-          "misst die Entfernung bis zum nächsten Regentropfen",
-          "beharrt darauf, dass Norden senkrecht nach unten in den Schlamm zeigt",
-          "klickt höflich wie ein leerer Tacker",
-          "zeigt an, dass das wärmste Objekt im Sektor die Thermoskanne des Trupps ist",
-          "sprengt die Tür aus den Angeln direkt dem Breacher auf den Schoß",
-          "erzeugt eine ordentliche grüne Wolke um niemanden im Besonderen",
-          "beleuchtet den Rettungshubschrauber statt der Landezone",
-          "gluckert laut genug, um das gesamte Tal aufzuwecken",
-          "sammelt innerhalb von drei Minuten acht Liter Regenwasser",
-          "schwebt vor einem Spinnennetz und weigert sich weiterzufliegen",
-          "dient während der Monsunpause als Suppenschüssel",
-          "durchtrennt eine Liane, die einen Eimer kaltes Wasser auskippt",
-          "behauptet, das Flusstal liege hundert Meter unter Wasser"
+        GearVerb: [
+          "erfasst", "verwandelt", "bewacht", "spielt ab",
+          "löst sich auf", "verfängt sich", "blendet", "misst",
+          "beharrt darauf", "klickt", "meldet", "sprengt",
+          "erzeugt", "beleuchtet", "gluckert", "sammelt",
+          "schwebt", "dient", "durchtrennt", "behauptet"
         ],
-        SmallMistake: [
-          "Ein Zweig knackt unter einem Stiefelabsatz",
-          "Ein Feldflaschendeckel quietscht eine halbe Umdrehung",
-          "Die Rauschsperre des Funkgeräts klickt einmal",
-          "Eine Taschenlampe flackert für eine Zehntelsekunde auf",
-          "Jemand niest in einer Gasmaske",
-          "Ein Kieselstein rollt die Böschung hinunter",
-          "Der Sicherungshebel klickt zu früh",
-          "Ein nasser Stiefel schmatzt im Schlamm",
-          "Ein Zippo-Feuerzeug funkt in der Dunkelheit",
-          "Eine Messinghülse fällt auf einen Stein",
-          "Der Drohnenpropeller streift ein Palmblatt",
-          "Eine Kletttasche reißt in der Stille auf",
-          "Jemand lässt ein Ersatzmagazin ins Wasser fallen",
-          "Ein Kompassdeckel schnappt zu laut zu",
-          "Ein Regentropfen trifft auf ein hohles Stahlfass",
-          "Ein Wecker piept um Mitternacht",
-          "Der Enterhaken klimpert gegen einen Stein",
-          "Eine Mücke wird auf einem Helm erschlagen",
-          "Die Karte raschelt in einer plötzlichen Windböe",
-          "Eine Rationsverpackung knistert im Gebüsch"
+        GearTarget: [
+          "den Puls des Bedieners", "jedes Glühwürmchen", "das Mittagessen des Trupps",
+          "lokale Volksmusik", "in feines Pappmaché", "in einem tiefen Ast",
+          "eine neugierige Eule", "den nächsten Regentropfen", "dass Norden unten liegt",
+          "wie ein leerer Tacker", "die heiße Thermoskanne", "die Tür aus den Angeln",
+          "eine grüne Rauchwolke", "den Rettungshubschrauber", "laut genug für das Tal",
+          "acht Liter Regenwasser", "vor einem Spinnennetz", "als praktische Suppenschüssel",
+          "eine nasse Liane", "einen tiefen Unterwassergraben"
         ],
-        TacticalOverreaction: [
-          "kreisen vier Kampfhubschrauber eine Stunde lang über der Lichtung",
-          "zündet der gesamte Zug gleichzeitig violetten Rauch",
-          "zeichnet Six-Actual den Schlachtplan in drei Farben neu",
-          "erhellt die Artillerie den Fluss taghell",
-          "erstarren alle wie Statuen im knietiefen Schlamm",
-          "alarmiert das Kommando sofort eine schnelle Eingreiftruppe",
-          "fliegen zwölf Blendgranaten durch ein einziges Bambusfenster",
-          "wechselt das Funknetz auf Ausweichfrequenz Gamma",
-          "verfolgen zwei Scharfschützen vierzig Minuten lang einen Gecko",
-          "bricht der Huey die Landung ab und steigt auf fünftausend Fuß",
-          "stürmt Feuerteam Bravo einen leeren Hühnerstall",
-          "stuft das Hauptquartier den Busch als befestigten Bunker ein",
-          "vermint der Pionier jeden Baum im Umkreis von fünfzig Metern",
-          "fordert Overwatch eine Wetterballon-Überprüfung an",
-          "prüfen alle gleichzeitig ihren Herzschlagsensor",
-          "robbt der Spitzenmann zweihundert Meter rückwärts",
-          "bildet der Trupp einen 360-Grad-Perimeter um eine Pfütze",
-          "öffnet die Aufklärung eine neue Akte mit dem Vermerk ‚Anomalie‘",
-          "verteilt der Sanitäter trockene Socken an das gesamte Team",
-          "befiehlt die Einsatzleitung totale Funkstille bis Dienstag"
+        GearPlace: [
+          "statt des Dschungels", "in eine Mörsergranate", "in die falsche Richtung",
+          "lauter als die Leitung", "vor dem zweiten Quadrat", "statt der Mauerkrone",
+          "auf dem Banyanbaum", "im freien Fall", "tief im Schlamm",
+          "im entscheidenden Moment", "als wärmstes Ziel", "dem Breacher auf den Schoß",
+          "um niemanden herum", "statt der Landezone", "mitten in der Nacht",
+          "in nur drei Minuten", "ohne weiterzufliegen", "während der Monsunpause",
+          "über dem eigenen Trupp", "mitten im Flusstal"
         ],
-        TacticalCondition: [
-          "die Tarnung zu gut funktioniert",
-          "die Funkverschlüsselung ihre maximale Stärke erreicht",
-          "der Dschungel völlig verstummt",
-          "der Hinterhalt exakt an der Wegkreuzung liegt",
-          "der Nachtsicht-Akku hundert Prozent erreicht",
-          "der Abholhubschrauber fünf Minuten zu früh eintrifft",
-          "jeder Sektor durch überlappendes Feuer abgedeckt ist",
-          "die Lagekarte jeden einzelnen Baum verzeichnet",
-          "der Schalldämpfer den Schuss auf ein Flüstern reduziert",
-          "der Monsunregen um Mitternacht aufhört",
-          "die Aufklärungsdrohne unter dem Blätterdach fliegt",
-          "alle sechs Einsatzkräfte an derselben Tür aufschließen",
-          "die Leuchtkugel heller brennt als die Sonne",
-          "die Flusspatrouille die Grenze erreicht",
-          "der Missionstimer auf Null springt",
-          "sich der Tunnel in zwei identische Schächte teilt",
-          "der Scharfschütze die Corioliskraft einberechnet",
-          "der vorgeschobene Stützpunkt keinen Kaffee mehr hat",
-          "der Stolperdraht quer über den Pfad gespannt ist",
-          "der Taktikplan den ersten Feindkontakt übersteht"
+
+        // --- MODE 5: MistakeSubj + MistakeVerb + MistakeLoc + OverSubj + OverVerb + OverObj ---
+        MistakeSubj: [
+          "Ein Zweig", "Ein Deckel", "Die Rauschsperre", "Eine Taschenlampe",
+          "Jemand", "Ein Kieselstein", "Der Sicherungshebel", "Ein nasser Stiefel",
+          "Ein Zippo", "Eine Messinghülse", "Der Propeller", "Eine Kletttasche",
+          "Ein Magazin", "Ein Kompassdeckel", "Ein Regentropfen", "Ein Wecker",
+          "Der Enterhaken", "Eine Mücke", "Die Karte", "Eine Verpackung"
         ],
-        TacticalParadox: [
-          "findet niemand im Trupp mehr den Spitzenmann",
-          "kann nicht einmal das Hauptquartier seine eigenen Befehle lesen",
-          "hört jeder Operator seinen eigenen Herzschlag in doppelter Lautstärke",
-          "laufen beide Patrouillen in entgegengesetzter Richtung aneinander vorbei",
-          "schaltet das grelle Licht eines fernen Glühwürmchens das Visier ab",
-          "ist der Trupp noch zwei Höhenzüge von der Landezone entfernt",
-          "liegt der einzige tote Winkel genau in der Mitte",
-          "erkennt niemand den echten Dschungel ohne Planquadratlinien wieder",
-          "klingt das Klicken des Verschlusses lauter als Donner",
-          "klingen die tropfenden Blätter exakt wie Schritte",
-          "verbringt sie den gesamten Flug damit, Hängelianen auszuweichen",
-          "hat niemand genug Platz gelassen, um die Tür aufzuschwingen",
-          "müssen mitten in der Nacht alle ihre Sonnenbrillen aufsetzen",
-          "endet die Karte und geht in leeres weißes Papier über",
-          "bittet der Briefing-Offizier um weitere zwanzig Minuten",
-          "führen beide Abzweigungen irgendwie zurück zu derselben Leiter",
-          "tritt das Ziel zur Seite, um seine Sandale zuzubinden",
-          "sinkt die taktische Effizienz um siebzig Prozent",
-          "fängt er nichts weiter als einen tief fliegenden Flughund",
-          "glaubt niemand mehr, im richtigen Land zu sein"
+        MistakeVerb: [
+          "knackt", "quietscht", "klickt", "flackert auf",
+          "niest", "rollt", "rastet ein", "schmatzt",
+          "funkt", "fällt", "streift", "reißt auf",
+          "plumpst", "schnappt zu", "trifft", "piept",
+          "klimpert", "wird erschlagen", "raschelt", "knistert"
         ],
+        MistakeLoc: [
+          "unter einem Absatz", "eine halbe Umdrehung", "ein einziges Mal",
+          "für eine Zehntelsekunde", "in einer Gasmaske", "die Böschung hinunter",
+          "viel zu früh", "tief im Schlamm", "in der Dunkelheit",
+          "auf einen Stein", "ein Palmblatt", "in der Stille",
+          "ins flache Wasser", "viel zu laut", "auf ein Stahlfass",
+          "punkt Mitternacht", "gegen einen Felsen", "auf einem Helm",
+          "in einer Windböe", "im dichten Gebüsch"
+        ],
+        OverSubj: [
+          "vier Kampfhubschrauber", "der gesamte Zug", "Six-Actual", "die Artillerie",
+          "alle Soldaten", "das Kommando", "zwölf Blendgranaten", "das Funknetz",
+          "zwei Scharfschützen", "der Huey", "Feuerteam Bravo", "das Hauptquartier",
+          "der Pionier", "Overwatch", "jeder Operator", "der Spitzenmann",
+          "der Trupp", "die Aufklärung", "der Sanitäter", "die Einsatzleitung"
+        ],
+        OverVerb: [
+          "kreisen", "zünden", "zeichnet neu", "erhellt",
+          "erstarren", "alarmiert", "fliegen", "wechselt",
+          "verfolgen", "bricht ab", "stürmt", "stuft ein",
+          "vermint", "fordert an", "prüfen", "robbt",
+          "bildet", "öffnet", "verteilt", "befiehlt"
+        ],
+        OverObj: [
+          "über der Lichtung", "violetten Rauch", "den Schlachtplan",
+          "den ganzen Fluss", "im knietiefen Schlamm", "eine Eingreiftruppe",
+          "durch ein Bambusfenster", "auf Frequenz Gamma", "einen kleinen Gecko",
+          "auf fünftausend Fuß", "einen Hühnerstall", "den Busch als Bunker",
+          "jeden einzelnen Baum", "einen Wetterballon", "den Herzschlagsensor",
+          "zweihundert Meter rückwärts", "einen Kreis um eine Pfütze", "eine neue Akte",
+          "trockene Socken", "totale Funkstille"
+        ],
+
+        // --- MODE 6: CondVSubj + CondVState + ParaVSubj + ParaVVerb + ParaVObj ---
+        CondVSubj: [
+          "die Tarnung", "die Verschlüsselung", "der Dschungel", "der Hinterhalt",
+          "der Akku", "der Hubschrauber", "jeder Sektor", "die Lagekarte",
+          "der Schalldämpfer", "der Monsunregen", "die Drohne", "alle Kräfte",
+          "die Leuchtkugel", "die Patrouille", "der Timer", "der Tunnel",
+          "der Scharfschütze", "der Stützpunkt", "der Stolperdraht", "der Taktikplan"
+        ],
+        CondVState: [
+          "zu gut funktioniert", "ihre maximale Stärke erreicht", "völlig verstummt",
+          "exakt an der Kreuzung liegt", "hundert Prozent erreicht", "zu früh eintrifft",
+          "durch Feuer abgedeckt ist", "jeden Baum verzeichnet", "den Schuss dämpft",
+          "um Mitternacht aufhört", "unter den Ästen fliegt", "an derselben Tür stehen",
+          "heller als die Sonne brennt", "die Grenze erreicht", "auf Null springt",
+          "sich in zwei Schächte teilt", "die Corioliskraft einrechnet", "keinen Kaffee mehr hat",
+          "quer über den Pfad läuft", "den ersten Kontakt übersteht"
+        ],
+        ParaVSubj: [
+          "niemand im Trupp", "nicht einmal das Kommando", "jeder Operator", "beide Patrouillen",
+          "ein fernes Glühwürmchen", "der ganze Trupp", "der tote Winkel", "niemand",
+          "das Klicken", "die Blätter", "die Drohne", "der Breacher",
+          "das Team", "die Karte", "der Offizier", "beide Wege",
+          "das Ziel", "die Effizienz", "der Sensor", "der Trupp"
+        ],
+        ParaVVerb: [
+          "findet mehr", "versteht mehr", "hört doppelt", "laufen vorbei an",
+          "blendet sofort", "steht noch vor", "liegt genau in", "erkennt wieder",
+          "klingt lauter als", "klingen exakt wie", "verbringt den Flug mit", "hat Platz für",
+          "setzt auf", "endet in", "bittet um", "führen zurück zu",
+          "tritt beiseite für", "sinkt um", "fängt nur", "glaubt an"
+        ],
+        ParaVObj: [
+          "den eigenen Spitzenmann", "die eigenen Befehle", "den eigenen Herzschlag",
+          "einander im Nebel", "das Nachtsichtvisier", "zwei hohen Höhenzügen",
+          "der Mitte des Kreises", "den echten Dschungel", "ein ferner Donner",
+          "schleichende Schritte", "hängenden Lianen", "das Aufschwingen der Tür",
+          "dunkle Sonnenbrillen", "leerem weißen Papier", "weitere zwanzig Minuten",
+          "derselben Bambusleiter", "seine offene Sandale", "volle siebzig Prozent",
+          "einen tiefen Flughund", "das richtige Land"
+        ],
+
+        // --- MODE 7: Sensor + SensorVerb + JunglePhenomenon + SensorPrep + SensorReadout ---
         Sensor: [
           "Die Wärmebildkamera", "Der Herzschlagdetektor", "Das Akustik-Array",
-          "Das Feldradar", "Der Signalanalysator", "Das Nachtsichtzielfernrohr",
-          "Der barometrische Höhenmesser", "Der Laser-Entfernungsmesser", "Der seismische Bodensensor",
+          "Das Feldradar", "Der Signalanalysator", "Das Zielfernrohr",
+          "Der Höhenmesser", "Der Entfernungsmesser", "Der Bodensensor",
           "Die Infrarotkamera", "Die Peilantenne", "Das taktische HUD",
-          "Der chemische Schnüffler", "Der Satelliten-Downlink", "Die Glasfaserschlange",
-          "Die Doppler-Perimetereinheit", "Das Magnetometer", "Der verschlüsselte Transceiver",
-          "Das Spektiv", "Die Wettertelemetrie-Kapsel"
+          "Der Schnüffler", "Der Downlink", "Die Glasfaserschlange",
+          "Die Dopplereinheit", "Das Magnetometer", "Der Transceiver",
+          "Das Spektiv", "Die Telemetrie-Kapsel"
+        ],
+        SensorVerb: [
+          "scannt", "durchleuchtet", "horcht ab", "peilt an",
+          "prüft", "überwacht", "kartiert", "analysiert",
+          "tastet ab", "verfolgt", "misst", "berechnet",
+          "filtert", "erfasst", "beobachtet", "registriert",
+          "untersucht", "sondiert", "beleuchtet", "protokolliert"
         ],
         JunglePhenomenon: [
-          "eine Wand aus dampfendem Monsunnebel",
-          "einen hohlen Bambushain im Wind",
-          "eine überflutete Reisterrasse in der Abenddämmerung",
-          "einen verlassenen Betonbunker",
-          "eine Straße von Blattschneiderameisen",
-          "das Kielwasser eines hölzernen Sampans",
-          "einen warmen Felsen, der nach Sonnenuntergang abkühlt",
-          "das Blätterdach über Sektor vier",
-          "eine Pfütze, in der sich der Vollmond spiegelt",
-          "den Rauch eines fernen Kochfeuers",
-          "ein verflochtenes Wurzelwerk eines Banyanbaums",
-          "die Pause zwischen zwei Donnerschlägen",
-          "einen verrosteten französischen Meilenstein",
-          "einen Schwarm Glühwürmchen am Bach",
-          "die Unterseite eines Strohdachs",
-          "einen schlammigen Pfad nach einem Wolkenbruch",
-          "das Echo in einer Karsthöhle",
-          "eine schwankende Seilbrücke",
-          "die statische Aufladung vor einem Blitzeinschlag",
-          "eine kalte Thermoskanne in einem Rucksack"
+          "eine Wand aus Monsunnebel", "einen hohlen Bambushain",
+          "eine überflutete Reisterrasse", "einen verlassenen Betonbunker",
+          "eine Straße von Ameisen", "das Kielwasser eines Sampans",
+          "einen warmen Felsen", "das Blätterdach über Sektor vier",
+          "eine Pfütze im Mondlicht", "den Rauch eines Kochfeuers",
+          "das Wurzelwerk eines Banyans", "die Pause zwischen Donnerschlägen",
+          "einen alten Meilenstein", "einen Schwarm Glühwürmchen",
+          "die Unterseite eines Strohdachs", "einen schlammigen Pfad",
+          "das Echo in einer Höhle", "eine schwankende Seilbrücke",
+          "die Luft vor einem Blitz", "eine kalte Thermoskanne"
+        ],
+        SensorPrep: [
+          "und meldet:", "und warnt:", "und berechnet:", "und zeigt an:",
+          "und bestätigt:", "und flüstert:", "und druckt aus:", "und schätzt:",
+          "und entdeckt:", "und verkündet:", "und notiert:", "und liefert:",
+          "und diagnostiziert:", "und garantiert:", "und behauptet:", "und schließt auf:",
+          "und warnt vor:", "und findet:", "und übersetzt:", "und protokolliert:"
         ],
         SensorReadout: [
-          "siebenundvierzig Feinde in Form von Bananenstauden",
-          "einen gleichmäßigen Puls von sechzig Schlägen pro Minute",
-          "hohe Regenwahrscheinlichkeit innerhalb von vier Sekunden",
-          "ein verschlüsseltes Signal, das ständig das Wort ‚Tee‘ wiederholt",
-          "null Höhenunterschied und unendlich viel Schlamm",
-          "einen freien Korridor, der an einer Klippe endet",
-          "zwei Grad über der Umgebungsluftfeuchtigkeit",
-          "Interferenzen durch zehntausend Laubfrösche",
-          "ein metallisches Objekt, das seit 1954 vergraben ist",
-          "Zielentfernung: irgendwo zwischen zehn und neunhundert Metern",
-          "optimaler Sprengwinkel: neunzig Grad links",
-          "unidentifizierte Wärmesignatur: vermutlich ein Wasserbüffel",
-          "glasklare Audioaufnahme eines atmenden Geckos",
-          "Signalstärke neunzig Prozent, Verständnis null",
-          "einen stehenden Konvoi aus drei Felsbrocken",
-          "Schwebstoffe in der Luft: hauptsächlich Pollen und Flussnebel",
-          "einen blinkenden Cursor, der auf Koordinaten wartet",
-          "Sichtlinie durch einen einzigen Farn blockiert",
+          "siebenundvierzig Feinde aus Bananenstauden",
+          "einen Puls von sechzig Schlägen",
+          "Regen in vier Sekunden",
+          "ein Signal, das ständig ‚Tee‘ sagt",
+          "null Höhenunterschied und viel Schlamm",
+          "einen freien Weg an einer Klippe",
+          "zwei Grad über der Luftfeuchtigkeit",
+          "Störungen durch zehntausend Frösche",
+          "ein Metallobjekt von 1954",
+          "Entfernung: zehn bis neunhundert Meter",
+          "Sprengwinkel: neunzig Grad links",
+          "Wärmesignatur: vermutlich ein Büffel",
+          "klare Audioaufnahme eines Geckos",
+          "Signalstärke neunzig, Verständnis null",
+          "einen Konvoi aus drei Felsbrocken",
+          "Luftinhalt: Pollen und Flussnebel",
+          "einen Cursor auf Koordinatenjagd",
+          "Sichtlinie durch einen Farn blockiert",
           "Luftdruck fällt schneller als der Huey",
-          "alle Systeme nominal – abgesehen von den Stiefeln des Bedieners"
+          "alle Systeme nominal außer den Stiefeln"
         ],
+
+        // --- MODE 8: JungleHour + QuietWatch + WatchPost + JungleDetailNine + JungleLocNine ---
         JungleHour: [
-          "04:30 Uhr, bevor sich der Nebel hebt",
-          "der exakten Flaute zwischen zwei Monsunböen",
-          "der letzten Minute der Nachtwache",
-          "dem Moment, in dem die Zikaden innehalten",
-          "punkt zwölf Uhr mittags unter dem dreistöckigen Blätterdach",
-          "dem ersten grauen Licht über dem Fluss",
-          "dem Ende einer zwölfstündigen Patrouille",
-          "dem Augenblick, in dem die Rotorblätter verklingen",
-          "Mitternacht an der Perimeterlinie",
-          "der stillsten Sekunde vor dem Zugriff",
-          "der Abenddämmerung entlang des terrassierten Kamms",
-          "der Pause nach einem fernen Donnerschlag",
-          "der Stunde, in der Nebel das Tal füllt",
-          "der Wachablösung am Funkgerät",
-          "dem Moment, in dem der Regen in Nieselregen übergeht",
-          "dem Rand der Landezone",
-          "der Stille im Inneren des Bunkers",
-          "der Pause zwischen zwei verschlüsselten Bursts",
-          "dem Morgengrauen über den Kalksteingipfeln",
-          "dem letzten Check vor der Extraktion"
+          "04:30 Uhr morgens", "der Flaute zwischen zwei Böen",
+          "der letzten Minute der Wache", "dem Innehalten der Zikaden",
+          "punkt zwölf Uhr mittags", "dem ersten grauen Licht",
+          "dem Ende der Patrouille", "dem Verklingen der Rotoren",
+          "Mitternacht an der Linie", "der Sekunde vor dem Zugriff",
+          "der Abenddämmerung am Kamm", "der Pause nach dem Donner",
+          "dem Aufsteigen des Nebels", "der Wachablösung am Funk",
+          "dem Beginn des Nieselregens", "dem Rand der Landezone",
+          "der Stille im Bunker", "der Pause zwischen Bursts",
+          "dem Morgengrauen am Gipfel", "dem Check vor der Abholung"
+        ],
+        QuietWatch: [
+          "behält im Auge", "teilt eine Ration mit", "lauscht geduldig",
+          "stellt die Schärfe ein an", "lehnt den Karabiner gegen", "wischt den Nebel ab von",
+          "beobachtet eine Libelle auf", "prüft den Akku von",
+          "zeichnet eine Route neben", "wartet lautlos hinter",
+          "zählt die Tropfen an", "regelt die Lautstärke nahe",
+          "beruhigt die Atmung an", "kartiert die Schatten um",
+          "sichert die Flanke von", "hält sich trocken unter",
+          "flüstert Koordinaten zu", "spiegelt die Ruhe von",
+          "kratzt Lehm ab von", "nickt einmal zu"
         ],
         WatchPost: [
           "der Spitzenmann", "der Scharfschütze", "der Funker", "der Drohnenoperator",
           "der Sanitäter", "der Breacher", "der Truppführer", "der Pionier",
           "der Ausguck", "der Pilot", "der Spurenleser", "der Bordschütze",
-          "der Aufklärungsspezialist", "der Fernmelder", "die Flankensicherung",
-          "der vorgeschobene Beobachter", "der Abseilspezialist", "der Bootsführer",
+          "der Aufklärer", "der Fernmelder", "die Flankensicherung",
+          "der Beobachter", "der Abseilspezialist", "der Bootsführer",
           "der Nachtsicht-Späher", "Six-Actual"
         ],
-        QuietWatch: [
-          "behält im Auge", "teilt eine kalte Ration mit", "lauscht geduldig",
-          "stellt die Schärfe ein an", "lehnt seinen Karabiner gegen", "wischt den Flussnebel ab von",
-          "beobachtet, wie eine Libelle landet auf", "prüft den Akkustand von",
-          "zeichnet eine Route neben", "wartet lautlos hinter",
-          "zählt die Regentropfen, die tropfen von", "regelt die Headset-Lautstärke herunter nahe",
-          "beruhigt seine Atmung an", "kartiert die Schatten rund um",
-          "sichert die Flanke von", "hält sich trocken unter",
-          "flüstert Koordinaten in Richtung", "spiegelt die Reglosigkeit von",
-          "kratzt roten Lehm ab von", "nickt einmal zu"
-        ],
         JungleDetailNine: [
-          "einem Bambushalm, der sich ohne Wind wiegt",
-          "dem grünen Leuchten eines Kompasszifferblatts",
-          "Dampf, der aus einem Blechbecher aufsteigt",
-          "einem einzelnen Lotusblatt auf schwarzem Wasser",
-          "dem leisen Brummen des verschlüsselten Funkgeräts",
-          "einem Gecko, der reglos an einer Steinmauer klebt",
-          "dem roten Punkt einer schwachen Batterie-LED",
-          "einer Ameisenstraße, die über eine Claymore-Mine führt",
-          "der Spiegelung der Sterne in einem Reisfeld",
-          "einer gefalteten Acetatkarte in der Brusttasche",
-          "der Spitze eines mit Sackleinen umwickelten Schalldämpfers",
-          "einer Laterne, die unten im Tal flackert",
-          "dem Nebel, der sich um eine Banyanwurzel kräuselt",
-          "einem ausgesteckten Feldtelefonkabel",
-          "dem leisen Tropfen von einer Ponchokapuze",
-          "einem Wasserbüffel, der knietief im Nebel steht",
-          "dem Fadenkreuz, das auf einer leeren Brücke ruht",
-          "einem verkehrt herum zusammengeklebten Ersatzmagazin",
-          "der Silhouette einer fernen Pagode",
-          "der Stille, bevor der Huey zurückkehrt"
+          "einen Bambushalm", "ein leuchtendes Zifferblatt",
+          "einen dampfenden Becher", "ein einzelnes Lotusblatt",
+          "das verschlüsselte Funkgerät", "einen reglosen Gecko",
+          "eine schwache Batterie-LED", "eine Ameisenstraße",
+          "die Spiegelung der Sterne", "eine gefaltete Acetatkarte",
+          "einen umwickelten Schalldämpfer", "eine flackernde Laterne",
+          "eine dicke Banyanwurzel", "ein loses Telefonkabel",
+          "eine nasse Ponchokapuze", "einen ruhigen Wasserbüffel",
+          "eine leere Holzbrücke", "ein Ersatzmagazin",
+          "eine ferne Pagode", "die Stille vor dem Huey"
         ],
-        TacticalExpected: [
-          "die verstärkte Tür aufzusprengen", "Luftnahunterstützung anzufordern",
-          "eine Rauchgranate zu werfen", "in enger Diamantformation vorzurücken",
-          "den Lagebericht zu verschlüsseln", "die Flussüberquerung zu sichern",
-          "die Glasfaserkamera einzusetzen", "den nördlichen Perimeter zu halten",
-          "den Wirkungsbereich der Claymore auszurichten", "in den Abholhubschrauber einzusteigen",
-          "den unterirdischen Tunnel zu räumen", "den feindlichen Sender anzupeilen",
-          "auf den Einbruch der Nacht zu warten", "den Herzschlagmonitor zu prüfen",
-          "durch den Mangrovensumpf zu flankieren", "das Ziel mit Infrarot zu markieren",
-          "strikte Funkdisziplin zu wahren", "den nassen Kompass auszutauschen",
-          "die Baumlinie per Wärmebild abzusuchen", "die taktische Säuberung abzuschließen"
+        JungleLocNine: [
+          "im dichten Unterholz", "am Rand des Reisfelds", "im Schutz des Felsens",
+          "unter dem Blätterdach", "nahe dem Flussufer", "im feuchten Graben",
+          "hinter dem alten Damm", "am Eingang des Tunnels", "im grauen Morgennebel",
+          "unter dem Strohdach", "am Rand der Lichtung", "im Schatten der Bäume",
+          "zwischen zwei Wurzeln", "auf der nassen Erde", "im hohen Elefantengras",
+          "an der alten Steinmauer", "im letzten Licht", "über dem stillen Wasser",
+          "vor dem dunklen Wald", "in völliger Deckung"
+        ],
+
+        // --- MODE 9: ExpVVerb + ExpVObj + TacticalActor + TwistVVerb + TwistVObj ---
+        ExpVVerb: [
+          "aufzusprengen", "anzufordern", "zu werfen", "vorzurücken",
+          "zu verschlüsseln", "zu sichern", "einzusetzen", "zu halten",
+          "auszurichten", "einzusteigen", "zu räumen", "anzupeilen",
+          "zu warten", "zu prüfen", "zu flankieren", "zu markieren",
+          "zu wahren", "auszutauschen", "abzusuchen", "abzuschließen"
+        ],
+        ExpVObj: [
+          "die verstärkte Tür", "Luftnahunterstützung", "eine Rauchgranate",
+          "in Diamantformation", "den Lagebericht", "die Flussüberquerung",
+          "die Glasfaserkamera", "den nördlichen Perimeter", "die Claymore-Mine",
+          "in den Hubschrauber", "den unterirdischen Tunnel", "den feindlichen Sender",
+          "auf die Dunkelheit", "den Herzschlagmonitor", "durch den Sumpf",
+          "das Ziel per Infrarot", "strikte Funkdisziplin", "den nassen Kompass",
+          "die dunkle Baumlinie", "die taktische Säuberung"
         ],
         TacticalActor: [
-          "Feuerteam Rainbow", "der Breaching-Spezialist", "das Scharfschützenpaar",
-          "die Huey-Besatzung", "der vorgeschobene Beobachter", "der Fernmeldeoffizier",
+          "Feuerteam Rainbow", "der Breacher", "das Scharfschützenpaar",
+          "die Huey-Besatzung", "der Beobachter", "der Fernmeldeoffizier",
           "Six-Actual", "die Aufklärungsdrohne", "der Pionier",
-          "die Flusspatrouille", "der Nachtsicht-Spitzenmann", "der Taktik-Sanitäter",
-          "der Nachrichtenanalyst", "das Abseilteam", "das Flankierungselement",
-          "der Kampfhubschrauber-Pilot", "die Perimeterwache", "der Sprengstoffexperte",
+          "die Flusspatrouille", "der Spitzenmann", "der Sanitäter",
+          "der Analyst", "das Abseilteam", "die Flankensicherung",
+          "der Pilot", "die Perimeterwache", "der Sprengstoffexperte",
           "das Funkrelais", "der Dschungelführer"
         ],
-        TacticalTwist: [
-          "kocht grünen Tee in einem Stahl-Feldbecher",
-          "tauscht trockene Zigaretten mit einem Fischer am Ufer",
-          "faltet die Taktikkarte zu einem Papierboot",
-          "lässt den Wasserbüffel mit allen militärischen Ehren passieren",
-          "sendet Smooth Jazz auf dem Kommandokanal",
-          "ernennt den örtlichen Gecko zum Ehrenmitglied des Trupps",
-          "nutzt das Laservisier, um eine streunende Katze zu unterhalten",
-          "erklärt den Monsunregen zu einem offiziellen Waffenstillstand",
-          "spannt eine Hängematte zwischen zwei Banyanbäumen auf",
-          "fragt das Hauptquartier nach dem Rezept für Rindfleisch-Pho",
-          "poliert die Nachtsichtlinse mit einem Seidenschal",
-          "schreibt ein Haiku auf die Rückseite der Einsatzakte",
-          "wartet den Regenschauer unter einem riesigen Bananenblatt ab",
-          "kalibriert den Mörser so, dass Steine über den Fluss hüpfen",
-          "verteilt trockene Socken, bevor der Hügel eingenommen wird",
-          "protokolliert den gesamten Hinterhalt als botanische Bestandsaufnahme",
-          "salutiert dem Sonnenaufgang und meldet eine erfolgreiche Aufklärung",
-          "balanciert einen Löffel auf dem Lauf des Karabiners",
-          "stellt die Frequenz so ein, dass man dem fernen Donner lauschen kann",
-          "packt die Sensoren ein und marschiert gemütlich auf der Hauptstraße hinaus"
+        TwistVVerb: [
+          "kocht", "tauscht", "faltet", "lässt passieren",
+          "sendet", "ernennt", "nutzt", "erklärt",
+          "spannt auf", "fragt nach", "poliert", "schreibt",
+          "wartet ab", "kalibriert", "verteilt", "protokolliert",
+          "salutiert", "balanciert", "stellt ein", "packt ein"
+        ],
+        TwistVObj: [
+          "grünen Tee im Feldbecher", "Zigaretten mit einem Fischer",
+          "die Karte zu einem Papierboot", "den Büffel mit allen Ehren",
+          "Smooth Jazz auf dem Kanal", "den Gecko zum Ehrenmitglied",
+          "den Laser für eine Katze", "den Regen zum Waffenstillstand",
+          "eine Hängematte im Wald", "das Rezept für Rindfleisch-Pho",
+          "die Linse mit einem Seidenschal", "ein Haiku auf die Akte",
+          "den Schauer unter einem Blatt", "den Mörser zum Steinehüpfen",
+          "trockene Socken an alle", "den Hinterhalt als Botanik-Liste",
+          "dem roten Sonnenaufgang", "einen Löffel auf dem Lauf",
+          "den Funk auf fernen Donner", "und geht auf der Hauptstraße"
         ]
       };
 
       function generateVietnam(mode) {
         const v = vietnamData;
         switch (mode) {
-          case 0: return `${pick(v.Operator)} flüstert auf Kanal sechs zu ${pick(v.Contact)}: „${pick(v.Callout)}, ${pick(v.Callout)}, ${pick(v.Callout)}, ${pick(v.Breached)}“`;
-          case 1: return `${pick(v.HighTech)} ${pick(v.HighTechAct)}, nur um von ${pick(v.JungleDetail)} besiegt zu werden.`;
-          case 2: return `${pick(v.Squad)} ${pick(v.TacticalMove)}, ${pick(v.TacticalResult)}.`;
-          case 3: return `Durch ${pick(v.Terrain)} bewegt sich ${pick(v.Signal)}, bis ${pick(v.JungleTwist)}.`;
-          case 4: return `${pick(v.Gear)} ${pick(v.GearReversal)}.`;
-          case 5: return `${pick(v.SmallMistake)}, also ${pick(v.TacticalOverreaction)}.`;
-          case 6: return `Wenn ${pick(v.TacticalCondition)}, ${pick(v.TacticalParadox)}.`;
-          case 7: return `${pick(v.Sensor)} scannt ${pick(v.JunglePhenomenon)} und meldet: ${pick(v.SensorReadout)}.`;
-          case 8: return `Um ${pick(v.JungleHour)} ${pick(v.QuietWatch)} ${pick(v.WatchPost)} ${pick(v.JungleDetailNine)}.`;
-          default: return `Anstatt ${pick(v.TacticalExpected)}, ${pick(v.TacticalActor)} ${pick(v.TacticalTwist)}.`;
+          case 0: return `${pick(v.Operator)} ${pick(v.RadioVerb)} ${pick(v.RadioChannel)} zu ${pick(v.Contact)}: „${pick(v.Callout)}, ${pick(v.Callout)}, ${pick(v.Callout)}, ${pick(v.Breached)}“`;
+          case 1: return `${pick(v.HighTech)} ${pick(v.TechVerb)} ${pick(v.TechObj)} ${pick(v.TechMod)}, nur um von ${pick(v.JungleDetail)} besiegt zu werden.`;
+          case 2: return `${pick(v.Squad)} ${pick(v.MoveVerb)} ${pick(v.MoveObj)} ${pick(v.MoveManner)}, ${pick(v.TacticalResult)}.`;
+          case 3: return `Durch ${pick(v.Terrain)} ${pick(v.SignalVerb)} ${pick(v.Signal)}, bis ${pick(v.TwistActor)} ${pick(v.TwistAction)}.`;
+          case 4: return `${pick(v.Gear)} ${pick(v.GearVerb)} ${pick(v.GearTarget)} ${pick(v.GearPlace)}.`;
+          case 5: return `${pick(v.MistakeSubj)} ${pick(v.MistakeVerb)} ${pick(v.MistakeLoc)}, also ${pick(v.OverVerb)} ${pick(v.OverSubj)} ${pick(v.OverObj)}.`;
+          case 6: return `Wenn ${pick(v.CondVSubj)} ${pick(v.CondVState)}, ${pick(v.ParaVVerb)} ${pick(v.ParaVSubj)} ${pick(v.ParaVObj)}.`;
+          case 7: return `${pick(v.Sensor)} ${pick(v.SensorVerb)} ${pick(v.JunglePhenomenon)} ${pick(v.SensorPrep)} ${pick(v.SensorReadout)}.`;
+          case 8: return `Um ${pick(v.JungleHour)} ${pick(v.QuietWatch)} ${pick(v.WatchPost)} ${pick(v.JungleDetailNine)} ${pick(v.JungleLocNine)}.`;
+          default: return `Anstatt ${pick(v.ExpVObj)} ${pick(v.ExpVVerb)}, ${pick(v.TwistVVerb)} ${pick(v.TacticalActor)} ${pick(v.TwistVObj)}.`;
         }
       }
 
@@ -1246,7 +1240,7 @@ const myrandom = createXoshiro128StarStar(
         }
         const items = Array.from(chosen);
         for (let i = items.length - 1; i > 0; i--) {
-          const j = Math.floor(myrandom() * (i + 1));
+          const j = Math.floor(Math.random() * (i + 1));
           [items[i], items[j]] = [items[j], items[i]];
         }
         items.forEach((text, idx) => {
@@ -1317,14 +1311,13 @@ const myrandom = createXoshiro128StarStar(
       let lastSpokenText = "";
       let turnId = 0;
 
-      // Shuffle-Bag ohne Zurücklegen pro Durchlauf + Vermeidung direkter Wiederholung
       let sentenceQueue = [];
       let queueMode = null;
 
       function shuffleArray(arr) {
         const copy = arr.slice();
         for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(myrandom() * (i + 1));
+          const j = Math.floor(Math.random() * (i + 1));
           [copy[i], copy[j]] = [copy[j], copy[i]];
         }
         return copy;
@@ -1519,7 +1512,7 @@ const myrandom = createXoshiro128StarStar(
         if (!activeMode || expectedTurn !== turnId) return;
         clearAllTimers();
         isSpeaking = false;
-        const delayMs = Math.floor(myrandom() * 10001) + 10000; // 10 bis 20 Sek.
+        const delayMs = Math.floor(Math.random() * 10001) + 10000;
         nextSpeakAt = Date.now() + delayMs;
         const seconds = (delayMs / 1000).toFixed(1);
         const label = activeMode === "witze" ? "Witz" : "Vietnam-Satz";
