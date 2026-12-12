@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Würfel-Abräumen</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
+    <style>
+        :root {
+            --card-w: 92px;
+            --card-h: 132px;
+            --dice-size: 76px;
+        }
+
+        body {
+            background-color: #1b4d3e;
+            color: #ffffff;
+            font-family: system-ui, -apple-system, sans-serif;
+            padding: 12px 20px 215px 20px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .status-bar {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 10px;
+            padding: 12px 18px;
+            margin-left: 48px; /* Platz für Burger-Button aus index.html */
+            margin-bottom: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #rules-panel {
+            background: rgba(0, 0, 0, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 16px 22px;
+            margin: 0 auto 18px auto;
+            max-width: 920px;
+            font-size: 0.94rem;
+            line-height: 1.5;
+        }
+
+        #rules-panel h6 {
+            color: #ffc107;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        #rules-panel ul {
+            margin-bottom: 6px;
+            padding-left: 20px;
+        }
+
+        .dice-area {
+            max-width: 960px;
+            margin: 14px auto 20px auto;
+            padding: 18px 20px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.24);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            text-align: center;
+        }
+
+        .dice-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 16px;
+            min-height: calc(var(--dice-size) + 16px);
+            align-items: center;
+        }
+
+        .die-slot {
+            position: relative;
+            width: var(--dice-size);
+            height: var(--dice-size);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            background: #ffffff;
+            padding: 4px;
+            border: 3px solid transparent;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .die-slot:hover {
+            transform: translateY(-6px) scale(1.04);
+        }
+
+        .die-slot.selected {
+            transform: translateY(-10px) scale(1.07);
+            border-color: #ffc107;
+            box-shadow: 0 0 18px rgba(255, 193, 7, 0.95);
+        }
+
+        .die-slot img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            user-select: none;
+            border-radius: 6px;
+        }
+
+        .die-value-pill {
+            position: absolute;
+            bottom: -9px;
+            right: -7px;
+            background: #212529;
+            color: #ffc107;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .action-panel {
+            max-width: 780px;
+            margin: 0 auto 18px auto;
+            padding: 14px 20px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.38);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        .action-panel.valid-move {
+            border-color: #28a745;
+            background: rgba(40, 167, 69, 0.22);
+            box-shadow: 0 0 16px rgba(40, 167, 69, 0.5);
+        }
+
+        .sum-box {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .hand-dock {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(10, 32, 25, 0.97) 78%, rgba(10, 32, 25, 0));
+            padding: 26px 20px 14px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 100;
+        }
+
+        .hand-row {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            justify-content: center;
+            align-items: flex-end;
+            max-width: 100%;
+        }
+
+        .hand-card {
+            position: relative;
+            flex: 0 0 auto;
+            margin-left: -32px;
+            cursor: pointer;
+            transition: transform 0.14s ease;
+            border-radius: 7px;
+        }
+
+        .hand-card:first-child {
+            margin-left: 0;
+        }
+
+        .hand-card img {
+            width: var(--card-w);
+            height: var(--card-h);
+            object-fit: contain;
+            border-radius: 6px;
+            box-shadow: -3px 3px 10px rgba(0, 0, 0, 0.65);
+            border: 3px solid transparent;
+            user-select: none;
+            display: block;
+        }
+
+        .hand-card:hover {
+            transform: translateY(-18px);
+            z-index: 50 !important;
+        }
+
+        .hand-card.selected {
+            transform: translateY(-28px);
+            z-index: 60 !important;
+        }
+
+        .hand-card.selected img {
+            border-color: #ffc107;
+            box-shadow: 0 0 16px rgba(255, 193, 7, 0.95);
+        }
+
+        #game-over-banner {
+            display: none;
+            max-width: 680px;
+            margin: 0 auto 18px auto;
+        }
+
+        @media (max-width: 900px) {
+            :root {
+                --card-w: 72px;
+                --card-h: 104px;
+                --dice-size: 62px;
+            }
+            .hand-card {
+                margin-left: -36px;
+            }
+            body {
+                padding-bottom: 170px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="status-bar">
+        <div>
+            <h5 class="mb-0">Würfel-Abräumen</h5>
+            <div id="status-text" class="text-warning fw-bold small">Wähle Karten und Würfel aus.</div>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div>
+                <span class="text-light small">Würfel-Runde:</span>
+                <span id="round-count" class="badge bg-info text-dark fs-6 ms-1">1</span>
+            </div>
+            <div>
+                <span class="text-light small">Abgeräumte Würfel:</span>
+                <span id="cleared-dice-count" class="badge bg-success fs-6 ms-1">0</span>
+            </div>
+            <div>
+                <span class="text-light small">Handkarten:</span>
+                <span id="hand-count" class="badge bg-light text-dark fs-6 ms-1">16</span>
+            </div>
+            <button id="btn-rules" class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#rules-panel" aria-expanded="false" aria-controls="rules-panel">
+                Spielanleitung
+            </button>
+            <button id="btn-restart" class="btn btn-warning btn-sm fw-bold">Neues Spiel</button>
+        </div>
+    </div>
+
+    <div class="collapse" id="rules-panel">
+        <div class="d-flex justify-content-between align-items-start">
+            <h6>Spielanleitung – Würfel-Abräumen</h6>
+            <button type="button" class="btn-close btn-close-white btn-sm" data-bs-toggle="collapse" data-bs-target="#rules-panel" aria-label="Schließen"></button>
+        </div>
+        <ul>
+            <li><strong>Startaufstellung:</strong> Du erhältst <strong>16 Handkarten</strong> und es werden <strong>10 Würfel</strong> gewürfelt.</li>
+            <li><strong>Kartenwerte:</strong>
+                <ul>
+                    <li><strong>Ass:</strong> wahlweise <strong>1 oder 11 Punkte</strong> (wird automatisch passend gewertet)</li>
+                    <li><strong>Zahlenkarten (2–10):</strong> <strong>2 bis 10 Punkte</strong></li>
+                    <li><strong>Bube:</strong> <strong>2 Punkte</strong> | <strong>Dame:</strong> <strong>3 Punkte</strong> | <strong>König:</strong> <strong>4 Punkte</strong></li>
+                </ul>
+            </li>
+            <li><strong>Erlaubte Züge (2 Varianten):</strong>
+                <ul>
+                    <li><strong>Variante A ($n$ Karten & $1$ Würfel):</strong> Wähle eine oder mehrere Handkarten und genau <strong>1 Würfel</strong> aus, sodass die <strong>Summe der Kartenpunkte exakt den Augen des Würfels</strong> entspricht.</li>
+                    <li><strong>Variante B ($1$ Karte & $n$ Würfel):</strong> Wähle genau <strong>1 Handkarte</strong> und einen oder mehrere Würfel aus, sodass der <strong>Kartenwert exakt der Augensumme der gewählten Würfel</strong> entspricht.</li>
+                </ul>
+            </li>
+            <li><strong>Nachwürfeln:</strong> Sind alle 10 Würfel auf dem Tisch abgeräumt und du hast noch Handkarten übrig, werden sofort <strong>10 neue Würfel</strong> gewürfelt.</li>
+            <li><strong>Spielende:</strong> Du gewinnst sofort, wenn alle 16 Handkarten abgeräumt sind. Das Spiel ist vorbei, sobald keine gültige Karten-/Würfel-Kombination mehr gebildet werden kann.</li>
+        </ul>
+    </div>
+
+    <div id="game-over-banner" class="alert text-center shadow">
+        <h4 id="game-over-title" class="alert-heading">Spiel vorbei!</h4>
+        <p id="game-over-msg" class="mb-2"></p>
+        <button class="btn btn-dark btn-sm" onclick="startNewGame()">Nochmal spielen</button>
+    </div>
+
+    <div class="dice-area">
+        <div class="small text-light opacity-75 mb-2">Tisch-Würfel (<span id="dice-remaining">10</span> von 10 übrig) – anklicken zum Auswählen</div>
+        <div id="dice-grid" class="dice-grid"></div>
+    </div>
+
+    <div id="action-panel" class="action-panel">
+        <div class="sum-box">
+            <span class="me-3">Karten (<span id="sel-cards-cnt">0</span>): <span id="sel-cards-sum" class="text-warning">0</span></span>
+            <span>Würfel (<span id="sel-dice-cnt">0</span>): <span id="sel-dice-sum" class="text-info">0</span></span>
+            <div id="move-hint" class="small fw-normal text-light opacity-75 mt-1">Wähle Karten und Würfel mit gleicher Summe.</div>
+        </div>
+        <div class="d-flex gap-2">
+            <button id="btn-clear-sel" class="btn btn-outline-light btn-sm" disabled>Auswahl aufheben</button>
+            <button id="btn-execute" class="btn btn-success fw-bold" disabled>Abräumen</button>
+        </div>
+    </div>
+</div>
+
+<div class="hand-dock">
+    <div id="hand" class="hand-row"></div>
+</div>
+
+<script>
+    function getCardPointOptions(rank) {
+        if (rank === 1) return [1, 11]; // Ass: 1 oder 11
+        if (rank === 11) return [2];    // Bube: 2
+        if (rank === 12) return [3];    // Dame: 3
+        if (rank === 13) return [4];    // König: 4
+        return [rank];                  // 2..10
+    }
+
+    function createDeck() {
+        const suits = ["d", "h", "s", "c"];
+        const suitNames = { d: "Karo", h: "Herz", s: "Pik", c: "Kreuz" };
+        const rankInfo = {
+            1: { name: "Ass", ptsText: "1 oder 11 Pkt." },
+            11: { name: "Bube", ptsText: "2 Pkt." },
+            12: { name: "Dame", ptsText: "3 Pkt." },
+            13: { name: "König", ptsText: "4 Pkt." }
+        };
+        const deck = [];
+
+        suits.forEach((suit) => {
+            for (let rank = 1; rank <= 13; rank++) {
+                const filename = "img/" + (rank <= 9 ? "0" : "") + rank + suit + ".gif";
+                const info = rankInfo[rank] || { name: `${rank}`, ptsText: `${rank} Pkt.` };
+                deck.push({
+                    suit: suit,
+                    rank: rank,
+                    values: getCardPointOptions(rank),
+                    src: filename,
+                    label: `${suitNames[suit]} ${info.name} (${info.ptsText})`
+                });
+            }
+        });
+        return deck;
+    }
+
+    function shuffle(array) {
+        const copy = array.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function rollDice(count) {
+        const result = [];
+        for (let i = 0; i < count; i++) {
+            const val = Math.floor(Math.random() * 6) + 1;
+            result.push({
+                id: i + "_" + Math.random().toString(36).slice(2, 7),
+                value: val,
+                src: `img/Alea_${val}.png`
+            });
+        }
+        return result;
+    }
+
+    let hand = [];
+    let dice = [];
+    let selectedCardIndices = new Set();
+    let selectedDiceIndices = new Set();
+    let roundNumber = 1;
+    let totalDiceCleared = 0;
+    let gameOver = false;
+
+    // Alle möglichen Summen für eine feste Auswahl von Karten (berücksichtigt Ass = 1 oder 11)
+    function getPossibleCardSelectionSums(cards) {
+        if (cards.length === 0) return [0];
+        let sums = new Set([0]);
+        for (const card of cards) {
+            const next = new Set();
+            for (const s of sums) {
+                for (const v of card.values) {
+                    next.add(s + v);
+                }
+            }
+            sums = next;
+        }
+        return Array.from(sums).sort((a, b) => a - b);
+    }
+
+    // Alle nicht-leeren Teilmengensummen über eine Liste von Karten (mit Multi-Wert-Optionen)
+    function getAllCardSubsetSums(cards) {
+        let reachable = new Set([0]);
+        for (const card of cards) {
+            const next = new Set(reachable);
+            for (const s of reachable) {
+                for (const v of card.values) {
+                    next.add(s + v);
+                }
+            }
+            reachable = next;
+        }
+        reachable.delete(0); // Leere Auswahl ausschließen
+        return reachable;
+    }
+
+    // Alle nicht-leeren Teilmengensummen für Würfel
+    function getAllDiceSubsetSums(values) {
+        const sums = new Set();
+        const total = 1 << values.length;
+        for (let mask = 1; mask < total; mask++) {
+            let sum = 0;
+            for (let i = 0; i < values.length; i++) {
+                if (mask & (1 << i)) sum += values[i];
+            }
+            sums.add(sum);
+        }
+        return sums;
+    }
+
+    function hasAnyValidMove() {
+        if (hand.length === 0 || dice.length === 0) return false;
+
+        const diceValues = dice.map((d) => d.value);
+        const maxDie = Math.max(...diceValues);
+
+        // Fall 1: n Karten == 1 Würfel (nur Karten betrachten, deren Minimalwert <= maxDie ist)
+        const eligibleCardsForSingleDie = hand.filter((c) => Math.min(...c.values) <= maxDie);
+        const cardSubsetSums = getAllCardSubsetSums(eligibleCardsForSingleDie);
+        for (const dVal of diceValues) {
+            if (cardSubsetSums.has(dVal)) return true;
+        }
+
+        // Fall 2: 1 Karte == n Würfel
+        const diceSubsetSums = getAllDiceSubsetSums(diceValues);
+        for (const card of hand) {
+            for (const val of card.values) {
+                if (diceSubsetSums.has(val)) return true;
+            }
+        }
+
+        return false;
+    }
+
+    function evaluateSelection() {
+        const cardCount = selectedCardIndices.size;
+        const diceCount = selectedDiceIndices.size;
+
+        const selectedCards = [];
+        selectedCardIndices.forEach((idx) => {
+            if (hand[idx]) selectedCards.push(hand[idx]);
+        });
+
+        const possibleCardSums = getPossibleCardSelectionSums(selectedCards);
+        const cardSumDisplay = possibleCardSums.join(" / ");
+
+        let diceSum = 0;
+        selectedDiceIndices.forEach((idx) => {
+            if (dice[idx]) diceSum += dice[idx].value;
+        });
+
+        if (cardCount === 0 || diceCount === 0) {
+            return {
+                valid: false,
+                cardCount,
+                diceCount,
+                cardSumDisplay,
+                diceSum,
+                reason: "Wähle mindestens 1 Karte und 1 Würfel aus."
+            };
+        }
+
+        if (cardCount > 1 && diceCount > 1) {
+            return {
+                valid: false,
+                cardCount,
+                diceCount,
+                cardSumDisplay,
+                diceSum,
+                reason: "Nicht erlaubt: Entweder n Karten + 1 Würfel ODER 1 Karte + n Würfel."
+            };
+        }
+
+        if (!possibleCardSums.includes(diceSum)) {
+            return {
+                valid: false,
+                cardCount,
+                diceCount,
+                cardSumDisplay,
+                diceSum,
+                reason: `Summen stimmen noch nicht überein (${cardSumDisplay} ≠ ${diceSum}).`
+            };
+        }
+
+        const modeText = (diceCount === 1 && cardCount > 1)
+            ? `${cardCount} Karten (${diceSum}) = 1 Würfel (${diceSum})`
+            : (cardCount === 1 && diceCount > 1)
+                ? `1 Karte (${diceSum}) = ${diceCount} Würfel (${diceSum})`
+                : `1 Karte (${diceSum}) = 1 Würfel (${diceSum})`;
+
+        return {
+            valid: true,
+            cardCount,
+            diceCount,
+            cardSumDisplay,
+            diceSum,
+            reason: `Gültiger Zug: ${modeText}`
+        };
+    }
+
+    function startNewGame() {
+        const deck = shuffle(createDeck());
+        hand = deck.slice(0, 16);
+        dice = rollDice(10);
+        selectedCardIndices.clear();
+        selectedDiceIndices.clear();
+        roundNumber = 1;
+        totalDiceCleared = 0;
+        gameOver = false;
+
+        document.getElementById("game-over-banner").style.display = "none";
+        checkGameState();
+        render();
+    }
+
+    function checkGameState() {
+        if (hand.length === 0) {
+            gameOver = true;
+            showGameOver(
+                true,
+                `Perfekt! Alle 16 Handkarten abgeräumt (insgesamt ${totalDiceCleared} Würfel in ${roundNumber} Runden).`
+            );
+            return;
+        }
+
+        if (!hasAnyValidMove()) {
+            gameOver = true;
+            showGameOver(
+                false,
+                `Keine Karten-/Würfel-Kombination mehr möglich. Abgeräumte Würfel: ${totalDiceCleared} | Verbleibende Handkarten: ${hand.length}.`
+            );
+        }
+    }
+
+    function showGameOver(won, message) {
+        const banner = document.getElementById("game-over-banner");
+        const title = document.getElementById("game-over-title");
+        const msg = document.getElementById("game-over-msg");
+
+        banner.className = "alert text-center shadow " + (won ? "alert-success" : "alert-danger");
+        title.textContent = won ? "Gewonnen!" : "Spiel vorbei!";
+        msg.textContent = message;
+        banner.style.display = "block";
+        document.getElementById("status-text").textContent = won ? "Alle Handkarten abgeräumt!" : "Kein Zug mehr möglich.";
+    }
+
+    function toggleCard(index) {
+        if (gameOver) return;
+        if (selectedCardIndices.has(index)) {
+            selectedCardIndices.delete(index);
+        } else {
+            selectedCardIndices.add(index);
+        }
+        render();
+    }
+
+    function toggleDie(index) {
+        if (gameOver) return;
+        if (selectedDiceIndices.has(index)) {
+            selectedDiceIndices.delete(index);
+        } else {
+            selectedDiceIndices.add(index);
+        }
+        render();
+    }
+
+    function clearSelection() {
+        selectedCardIndices.clear();
+        selectedDiceIndices.clear();
+        render();
+    }
+
+    function executeMove() {
+        if (gameOver) return;
+        const evalRes = evaluateSelection();
+        if (!evalRes.valid) return;
+
+        hand = hand.filter((_, idx) => !selectedCardIndices.has(idx));
+        totalDiceCleared += selectedDiceIndices.size;
+        dice = dice.filter((_, idx) => !selectedDiceIndices.has(idx));
+
+        selectedCardIndices.clear();
+        selectedDiceIndices.clear();
+
+        let rerolled = false;
+        if (dice.length === 0 && hand.length > 0) {
+            dice = rollDice(10);
+            roundNumber += 1;
+            rerolled = true;
+        }
+
+        checkGameState();
+        render();
+
+        if (!gameOver && rerolled) {
+            document.getElementById("status-text").textContent =
+                `Alle Würfel abgeräumt! Runde ${roundNumber}: 10 neue Würfel wurden gewürfelt.`;
+        }
+    }
+
+    function render() {
+        const evalRes = evaluateSelection();
+
+        document.getElementById("round-count").textContent = roundNumber;
+        document.getElementById("cleared-dice-count").textContent = totalDiceCleared;
+        document.getElementById("hand-count").textContent = hand.length;
+        document.getElementById("dice-remaining").textContent = dice.length;
+
+        document.getElementById("sel-cards-cnt").textContent = evalRes.cardCount;
+        document.getElementById("sel-cards-sum").textContent = evalRes.cardSumDisplay;
+        document.getElementById("sel-dice-cnt").textContent = evalRes.diceCount;
+        document.getElementById("sel-dice-sum").textContent = evalRes.diceSum;
+        document.getElementById("move-hint").textContent = evalRes.reason;
+
+        const actionPanel = document.getElementById("action-panel");
+        const btnExecute = document.getElementById("btn-execute");
+        const btnClear = document.getElementById("btn-clear-sel");
+
+        if (evalRes.valid && !gameOver) {
+            actionPanel.classList.add("valid-move");
+            btnExecute.disabled = false;
+        } else {
+            actionPanel.classList.remove("valid-move");
+            btnExecute.disabled = true;
+        }
+
+        btnClear.disabled = gameOver || (evalRes.cardCount === 0 && evalRes.diceCount === 0);
+
+        if (!gameOver) {
+            document.getElementById("status-text").textContent = evalRes.valid
+                ? "Kombination passt! Klicke auf „Abräumen“."
+                : "Kombiniere n Karten = 1 Würfel oder 1 Karte = n Würfel.";
+        }
+
+        const diceGrid = document.getElementById("dice-grid");
+        diceGrid.innerHTML = "";
+        dice.forEach((die, idx) => {
+            const slot = document.createElement("div");
+            slot.className = "die-slot" + (selectedDiceIndices.has(idx) ? " selected" : "");
+            slot.title = `Würfel: ${die.value}`;
+
+            const img = document.createElement("img");
+            img.src = die.src;
+            img.alt = `Würfel ${die.value}`;
+
+            const badge = document.createElement("span");
+            badge.className = "die-value-pill";
+            badge.textContent = die.value;
+
+            slot.appendChild(img);
+            slot.appendChild(badge);
+            slot.addEventListener("click", () => toggleDie(idx));
+            diceGrid.appendChild(slot);
+        });
+
+        const handEl = document.getElementById("hand");
+        handEl.innerHTML = "";
+        hand.forEach((card, idx) => {
+            const cardDiv = document.createElement("div");
+            cardDiv.className = "hand-card" + (selectedCardIndices.has(idx) ? " selected" : "");
+            cardDiv.style.zIndex = idx + 1;
+
+            const img = document.createElement("img");
+            img.src = card.src;
+            img.alt = card.label;
+            img.title = card.label;
+
+            cardDiv.appendChild(img);
+            cardDiv.addEventListener("click", () => toggleCard(idx));
+            handEl.appendChild(cardDiv);
+        });
+    }
+
+    document.getElementById("btn-execute").addEventListener("click", executeMove);
+    document.getElementById("btn-clear-sel").addEventListener("click", clearSelection);
+    document.getElementById("btn-restart").addEventListener("click", startNewGame);
+
+    startNewGame();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>
+
+</body>
+</html>
