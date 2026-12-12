@@ -199,12 +199,36 @@
 
         @media (max-width: 900px) {
             :root {
-                --card-w: 62px;
-                --card-h: 90px;
+                --card-w: 54px;
+                --card-h: 78px;
             }
 
             body {
+                padding-left: 8px;
+                padding-right: 8px;
                 padding-bottom: 245px;
+            }
+
+            .piles-container {
+                flex-wrap: nowrap;
+                gap: 6px;
+                margin-left: 0;
+                margin-right: 0;
+            }
+
+            .pile-slot {
+                width: auto;
+                flex: 1 1 0;
+                min-width: 0;
+                padding: 6px 4px;
+                border-width: 2px;
+            }
+
+            .pile-badge {
+                font-size: 0.65rem;
+                margin-bottom: 6px;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
             .hand-dock {
@@ -528,3 +552,4 @@
 
 </body>
 </html>
+
