@@ -262,7 +262,6 @@ const IQAAT = [
   }
 ];
 
-// Mehr variierte Phrasen-Zentren über Oktave und Quinte hinweg
 const ARABIC_CADENCES = [
   [0, 2, 4, 0],
   [0, 4, 5, 2],
@@ -274,7 +273,7 @@ const ARABIC_CADENCES = [
 function makeMaqamScale() {
   const chosen = selectrandom(MAQAMAT);
   currentMaqamName = chosen.name;
-  const repeated = chosen.intervals.concat(chosen.intervals, chosen.intervals, chosen.intervals);
+  const repeated = Array(7).fill(chosen.intervals).flat();
   const root = -17 + rand(5);
   scale = intervals2scale(repeated, root);
 }
@@ -328,25 +327,44 @@ class ArabicVoice {
         this.pattern[8] = { deg: base + phraseCenter + (barIndex % 4 === 2 ? 4 : 0), dur: 3.6, vel: 0.68 };
       }
     } else if (this.role === "vocal" || this.role === "nayLead" || this.role === "violinLead") {
-      // Variiertere Melodieführung: Skalenläufe, Sprünge (Terz/Quinte) und wechselnde Rhythmen
       let s = 0;
       const runStep = this.phraseDir * selectrandom([1, 1, 2]);
+      const maxDeg = base + 11;
+
       while (s < 16) {
         if (isPhraseEnd && s >= 12) {
-          const endTarget = (Math.random() < 0.7) ? (base + phraseCenter) : (base + phraseCenter + selectrandom([2, 4]));
-          this.melodyDeg = Math.max(base, Math.min(base + 12, endTarget));
+          const target = (Math.random() < 0.75)
+            ? (base + phraseCenter)
+            : (base + Math.max(0, phraseCenter - selectrandom([1, 2, 3])));
+          this.melodyDeg = Math.max(base, Math.min(maxDeg, target));
           this.pattern[s] = { deg: this.melodyDeg, dur: 3.8, vel: 0.85 };
           break;
         }
 
         const isStrong = (s % 4 === 0);
         if (isStrong || Math.random() < this.density) {
-          if (isStrong && Math.random() < 0.45) {
-            const jump = selectrandom([-4, -3, -2, 2, 3, 4, 5]);
-            this.melodyDeg = Math.max(base, Math.min(base + 12, this.melodyDeg + jump));
+          if (this.melodyDeg >= maxDeg - 1) {
+            if (Math.random() < 0.65) {
+              this.melodyDeg = Math.max(base, this.melodyDeg - randRange(3, 7));
+            } else {
+              this.melodyDeg = base + randRange(0, 6);
+            }
+            this.phraseDir = -1;
+          } else if (isStrong && Math.random() < 0.45) {
+            const jumpPool = (this.melodyDeg > base + 8)
+              ? [-5, -4, -3, -2, 1, 2]
+              : [-4, -3, -2, 2, 3, 4, 5];
+            const nextDeg = this.melodyDeg + selectrandom(jumpPool);
+            this.melodyDeg = Math.max(base, Math.min(maxDeg, nextDeg));
           } else {
             const step = (Math.random() < 0.72) ? runStep : selectrandom([-3, -2, -1, 1, 2, 3]);
-            this.melodyDeg = Math.max(base, Math.min(base + 12, this.melodyDeg + step));
+            const nextDeg = this.melodyDeg + step;
+            if (nextDeg > maxDeg) {
+              this.melodyDeg = Math.max(base, maxDeg - randRange(2, 5));
+              this.phraseDir = -1;
+            } else {
+              this.melodyDeg = Math.max(base, nextDeg);
+            }
           }
 
           const lenChoices = (this.role === "vocal") ? [2, 3, 4, 6] : [1, 2, 2, 4];
@@ -926,7 +944,6 @@ function initKernels() {
       else if (vowel === 2) { f1 = 400.0; f2 = 800.0; }
       else if (vowel === 3) { f1 = 320.0; f2 = 700.0; }
 
-      // Minimales, ruhiges Vibrato statt starkem Schwingen
       const vib = 1.0 + 0.0015 * Math.sin(t * 4.2 * pi2) * Math.min(1.0, t * 3.0);
       f1 *= (0.95 + 0.10 * env);
       f2 *= (0.98 + 0.04 * Math.sin(t * 1.5 * pi2));
