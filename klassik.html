@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generative Klassik (GPU.js)</title>
+<script src="gpu-browser.min.js"></script>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #121110;
+    color: #f0ece1;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  #toggleBtn {
+    width: 240px;
+    height: 80px;
+    font-size: 1.8rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: #2b7fff;
+    color: #fff;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  #toggleBtn:hover {
+    background: #1d6ce0;
+  }
+
+  #toggleBtn:active {
+    transform: scale(0.98);
+  }
+
+  #toggleBtn.running {
+    background: #d9383a;
+  }
+
+  #toggleBtn.running:hover {
+    background: #b82b2d;
+  }
+
+  #progress {
+    width: 240px;
+    height: 16px;
+    appearance: none;
+    border: none;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #262421;
+  }
+
+  #progress::-webkit-progress-bar {
+    background: #262421;
+  }
+
+  #progress::-webkit-progress-value {
+    background: #2b7fff;
+    transition: width 0.08s linear;
+  }
+
+  #progress::-moz-progress-bar {
+    background: #2b7fff;
+  }
+
+  #status {
+    font-size: 0.9rem;
+    color: #9e988c;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+</head>
+<body>
+
+<button id="toggleBtn" onclick="toggleAudio()">Start</button>
+<progress id="progress" value="0" max="100"></progress>
+<div id="status">Bereit</div>
+
+<script>
+function initGPU() {
+  try {
+    return new window.GPU.GPU();
+  } catch (e) {
+    return new GPU();
+  }
+}
+
+function mypow(x, y) {
+  return Math.sign(x) * Math.pow(Math.abs(x), y);
+}
+
+var scale = [0];
+var currentModeName = "Dur";
+
+function rand(n) {
+  return Math.floor(n * Math.random() * 0.999);
+}
+
+function selectrandom(xs) {
+  return xs[Math.floor(Math.random() * xs.length)];
+}
+
+class Instrument {
+  constructor(tone, waveFunction, waveGPU, options = {}) {
+    this.tone = tone;
+    this.wave = waveFunction;
+    this.waveGPU = waveGPU;
+    this.gainMult = options.gainMult ?? 1.0;
+    this.allowedInstTypes = options.allowedInstTypes ?? null;
+    this.allowedPercTypes = options.allowedPercTypes ?? null;
+    this.baseRandsOverride = options.randsOverride ? { ...options.randsOverride } : {};
+    this.randsRanges = options.randsRanges ? { ...options.randsRanges } : {};
+
+    let pan = options.pan ?? (0.25 + Math.random() * 0.5);
+    this.chVols = [pan, 1.0 - pan];
+
+    this.rands = new Float32Array(24);
+    this.randomizeTimbre();
+  }
+
+  randomizeTimbre() {
+    for (let i = 0; i < 24; ++i) {
+      this.rands[i] = Math.random();
+    }
+    this.rands[0] = 0.25 + Math.random() * 0.55;
+    this.rands[4] = 0.25 + Math.random() * 0.65;
+    this.rands[5] = 0.25 + Math.random() * 0.70;
+    // Wenig bis kein hartes Rauschen beim Anschlag für warmen akustischen Charakter
+    this.rands[17] = Math.random() * 0.25;
+
+    if (this.allowedInstTypes && this.allowedInstTypes.length > 0) {
+      const chosenType = selectrandom(this.allowedInstTypes);
+      this.rands[6] = (chosenType + 0.5) / 10.0;
+    }
+
+    if (this.allowedPercTypes && this.allowedPercTypes.length > 0) {
+      const chosenPerc = selectrandom(this.allowedPercTypes);
+      this.rands[10] = (chosenPerc + 0.5) / 10.0;
+    }
+
+    for (const [idx, [minV, maxV]] of Object.entries(this.randsRanges)) {
+      this.rands[Number(idx)] = minV + Math.random() * (maxV - minV);
+    }
+
+    for (const [idx, val] of Object.entries(this.baseRandsOverride)) {
+      this.rands[Number(idx)] = val;
+    }
+  }
+
+  render(buffer, offset, tone, duration, vol) {
+    const channels = 2;
+    const isPerc = (this.waveGPU === percussionGPU);
+    const gainScale = (isPerc ? 0.34 : 0.082) * this.gainMult;
+    const effDuration = Math.min(0.95, isPerc ? duration * 1.3 : duration);
+    const safeTone = Number.isFinite(tone) ? tone : 0;
+    const rootOffset = (Array.isArray(scale) && scale.length > 0 && Number.isFinite(scale[0])) ? scale[0] : 0;
+
+    // Minimale menschliche Mikro-Verzögerung (Humanize, ca. 0-12 ms)
+    const humanizeSamples = rand(Math.floor(audioCtx.sampleRate * 0.012));
+
+    for (let channel = 0; channel < channels; channel++) {
+      const nowBuffering = buffer.getChannelData(channel);
+      const xs = this.wave(audioCtx.sampleRate, this.tone + safeTone, this.rands, effDuration, this.waveGPU, rootOffset);
+      for (let i = 0; i < xs.length; ++i) {
+        const pos = i + offset + humanizeSamples;
+        if (pos < nowBuffering.length) {
+          nowBuffering[pos] += xs[i] * gainScale * vol * this.chVols[channel];
+        }
+      }
+    }
+  }
+}
+
+function sc2scale(sc, x0) {
+  let s = [x0];
+  for (let i = 0; i < sc.length; ++i) s.push(s[i] + sc[i]);
+  return s;
+}
+
+function makeClassicalScale() {
+  const modes = [
+    { name: "Dur", intervals: [2, 2, 1, 2, 2, 2, 1] },
+    { name: "Natürliches Moll", intervals: [2, 1, 2, 2, 1, 2, 2] },
+    { name: "Harmonisches Moll", intervals: [2, 1, 2, 2, 1, 3, 1] }
+  ];
+  const chosen = selectrandom(modes);
+  currentModeName = chosen.name;
+  // 4 Oktaven Tonvorrat (28 Stufen)
+  const sc = chosen.intervals.concat(chosen.intervals, chosen.intervals, chosen.intervals);
+  // Grundton zwischen C2 (-21) und G2 (-14) bezogen auf A4 = 0
+  const root = -21 + rand(8);
+  scale = sc2scale(sc, root);
+}
+
+// Klassische Kadenz-Progressionen (Stufen 0..6 der Tonleiter)
+const CADENCES = [
+  [0, 3, 4, 0],             // I - IV - V - I (Klassische Kadenz)
+  [0, 5, 3, 4],             // I - vi - IV - V (Romantische Kadenz)
+  [0, 4, 5, 2, 3, 0, 3, 4], // Pachelbel-Sequenz: I - V - vi - iii - IV - I - IV - V
+  [0, 3, 1, 4],             // I - IV - ii - V
+  [0, 5, 1, 4, 0, 3, 4, 0]  // Erweiterte Periode mit Halbschluss & Ganzschluss
+];
+
+class ClassicalVoice {
+  constructor(instrument, role, options = {}) {
+    this.instrument = instrument;
+    this.role = role; // "bass", "arpeggio", "stringsPad", "lead", "woodwind", "horn", "timpani"
+    this.octaveOffset = options.octaveOffset ?? 7; // 7 = 1 Oktave in diatonischen Stufen
+    this.density = options.density ?? 0.7;
+    this.activeSections = options.activeSections ?? [0, 1, 2, 3];
+    this.melodyDeg = this.octaveOffset + 4;
+    this.pattern = new Array(16).fill(null);
+  }
+
+  getChordTones(chordRoot) {
+    // Dreiklang + Oktave in Skalenstufen (Grundton, Terz, Quinte, Oktave)
+    return [
+      chordRoot,
+      chordRoot + 2,
+      chordRoot + 4,
+      chordRoot + 7
+    ];
+  }
+
+  generateBar(barIndex, chordRoot, isPhraseEnd) {
+    this.pattern.fill(null);
+    const chord = this.getChordTones(chordRoot);
+    const base = this.octaveOffset;
+
+    if (this.role === "bass") {
+      // Cello / Kontrabass: tragende Grundtöne auf 1 und 3, mit gelegentlicher Quint-Bewegung
+      this.pattern[0] = { deg: base + chord[0], dur: 7.5, vel: 0.95 };
+      if (isPhraseEnd) {
+        this.pattern[8] = { deg: base + chord[2], dur: 3.8, vel: 0.80 };
+        this.pattern[12] = { deg: base + chord[0], dur: 3.8, vel: 0.88 };
+      } else {
+        this.pattern[8] = { deg: base + (Math.random() < 0.6 ? chord[0] : chord[2]), dur: 7.2, vel: 0.82 };
+      }
+    } else if (this.role === "arpeggio") {
+      // Klavier / Harfe: Alberti-Bass oder fließende 8tel/16tel-Zerlegung
+      const style = rand(3); // 0 = 8tel-Arpeggio, 1 = Alberti-Figur, 2 = 16tel-Welle
+      if (style === 1) {
+        // Klassische Alberti-Figur: Grundton - Quinte - Terz - Quinte
+        const alberti = [chord[0], chord[2], chord[1], chord[2]];
+        for (let s = 0; s < 16; s += 2) {
+          const deg = base + alberti[(s / 2) % 4];
+          const accent = (s % 4 === 0) ? 0.78 : 0.56;
+          this.pattern[s] = { deg, dur: 1.9, vel: accent };
+        }
+      } else if (style === 2 && !isPhraseEnd) {
+        const wave = [chord[0], chord[1], chord[2], chord[3], chord[2], chord[1], chord[2], chord[3]];
+        for (let s = 0; s < 16; s++) {
+          const deg = base + wave[s % wave.length];
+          const accent = (s % 4 === 0) ? 0.72 : 0.48;
+          this.pattern[s] = { deg, dur: 1.1, vel: accent };
+        }
+      } else {
+        const arp = [chord[0], chord[1], chord[2], chord[3], chord[2], chord[1], chord[2], chord[1]];
+        for (let s = 0; s < 16; s += 2) {
+          if (isPhraseEnd && s >= 12) break;
+          const deg = base + arp[(s / 2) % arp.length];
+          const accent = (s % 4 === 0) ? 0.80 : 0.58;
+          this.pattern[s] = { deg, dur: isPhraseEnd && s === 10 ? 5.0 : 2.1, vel: accent };
+        }
+      }
+    } else if (this.role === "stringsPad") {
+      // Streicher-Ensemble: warme Harmoniestimmen auf Terz oder Quinte
+      const interval = (barIndex % 2 === 0) ? chord[1] : chord[2];
+      this.pattern[0] = { deg: base + interval, dur: 14.5, vel: 0.78 };
+      if (!isPhraseEnd && Math.random() < 0.45) {
+        const nextInterval = (interval === chord[1]) ? chord[2] : chord[3];
+        this.pattern[8] = { deg: base + nextInterval, dur: 7.5, vel: 0.72 };
+      }
+    } else if (this.role === "lead") {
+      // Erste Violine / Solostimme: kantable Melodie mit Schrittbewegung & Zielton am Phrasenende
+      let s = 0;
+      while (s < 16) {
+        const isStrongBeat = (s % 4 === 0);
+        if (isPhraseEnd && s >= 8) {
+          // Zielton der Kadenz (Grundton oder Terz) lang aushalten
+          const target = base + (Math.random() < 0.7 ? chord[0] : chord[1]);
+          this.pattern[s] = { deg: target, dur: 7.5, vel: 0.92 };
+          break;
+        }
+
+        if (isStrongBeat || Math.random() < this.density) {
+          // Bevorzuge Akkordtöne auf schweren Zählzeiten, Durchgangstöne dazwischen
+          if (isStrongBeat) {
+            const candidates = chord.map(c => base + c);
+            // Wähle den Akkordton, der der letzten Melodienote am nächsten liegt
+            let best = candidates[0];
+            let bestDist = 99;
+            for (const c of candidates) {
+              const d = Math.abs(c - this.melodyDeg);
+              if (d < bestDist || (d === bestDist && Math.random() < 0.5)) {
+                best = c;
+                bestDist = d;
+              }
+            }
+            this.melodyDeg = best;
+          } else {
+            const step = selectrandom([-1, 1, -2, 2]);
+            this.melodyDeg = Math.max(base, Math.min(base + 11, this.melodyDeg + step));
+          }
+
+          // Klassische Notenwerte: Halbe (8), Viertel (4), punktierte Viertel (6), Achtel (2)
+          const lenOptions = isStrongBeat ? [4, 4, 6, 8] : [2, 2, 4];
+          let noteSteps = selectrandom(lenOptions);
+          if (s + noteSteps > 16) noteSteps = 16 - s;
+
+          const vel = isStrongBeat ? (0.85 + Math.random() * 0.15) : (0.65 + Math.random() * 0.15);
+          this.pattern[s] = { deg: this.melodyDeg, dur: noteSteps * 0.96, vel };
+          s += noteSteps;
+        } else {
+          s += 2;
+        }
+      }
+    } else if (this.role === "woodwind") {
+      // Flöte / Oboe: Gegenmelodie / Echo in den Lücken der Hauptmelodie
+      if (isPhraseEnd) {
+        this.pattern[8] = { deg: base + chord[2], dur: 6.5, vel: 0.72 };
+        return;
+      }
+      for (let s = 4; s < 16; s += 4) {
+        if (Math.random() < 0.65) {
+          const toneChoice = selectrandom([chord[1], chord[2], chord[3]]);
+          this.pattern[s] = { deg: base + toneChoice, dur: 3.6, vel: 0.68 + Math.random() * 0.15 };
+        }
+      }
+    } else if (this.role === "horn") {
+      // Waldhorn: majestätische Akzente auf Takt 1 oder am Phrasenschluss
+      if (barIndex % 2 === 0 || isPhraseEnd) {
+        this.pattern[0] = { deg: base + chord[0], dur: 11.0, vel: 0.76 };
+      }
+    } else if (this.role === "timpani") {
+      // Pauke: nur auf Grundton oder Dominante bei Phrasenbeginn / Höhepunkt
+      if (barIndex % 4 === 0 || isPhraseEnd) {
+        this.pattern[0] = { deg: chordRoot, dur: 4.0, vel: isPhraseEnd ? 0.85 : 0.62 };
+        if (isPhraseEnd) {
+          this.pattern[12] = { deg: chordRoot, dur: 2.0, vel: 0.55 };
+        }
+      }
+    }
+  }
+
+  playStep(buffer, offset, stepIndex, barIndex, stepDurationSec, phraseEnvelope) {
+    // 16-Takt-Formteile: 0 = Exposition, 1 = Entwicklung, 2 = Lyrisches Zwischenspiel, 3 = Tutti-Finale
+    const section = Math.floor(barIndex / 8) % 4;
+    if (!this.activeSections.includes(section)) return;
+
+    const s = stepIndex % 16;
+    const ev = this.pattern[s];
+    if (!ev) return;
+
+    const idx = Math.max(0, Math.min(scale.length - 1, ev.deg));
+    const noteToPlay = scale[idx];
+    const durSec = ev.dur * stepDurationSec;
+    const finalVel = ev.vel * phraseEnvelope;
+
+    this.instrument.render(buffer, offset, noteToPlay, durSec, finalVel);
+  }
+}
+
+var audioCtx = null;
+var channels = 2;
+var seconds = 120;
+var frameCount;
+
+var computingBuffer = null;
+var readyBuffer = null;
+var activeBuffer = null;
+
+var voices = [];
+var currentStep = 0;
+var totalSteps = 0;
+var baseStepSamples = 0;
+var stepDurationSec = 0;
+var currentBpm = 84;
+var currentCadence = [0, 3, 4, 0];
+
+var source = null;
+var playing = false;
+var needNewTrack = true;
+var gainNode;
+var isRunning = false;
+var makeTimer = null;
+var playTimer = null;
+
+var startTime = 0;
+var pauseOffset = 0;
+
+function addConcertHallReverb(buffer, options = {}) {
+  const wet = options.wet ?? 0.36;
+  const decay = options.decay ?? 0.58;
+  const taps = options.taps ?? 7;
+
+  const sr = buffer.sampleRate;
+  const numChannels = buffer.numberOfChannels;
+  // Größere Laufzeiten für warmen Konzertsaal-Raumklang
+  const baseDelaysSec = [0.083, 0.113];
+
+  for (let ch = 0; ch < numChannels; ch++) {
+    const data = buffer.getChannelData(ch);
+    const original = new Float32Array(data);
+    const baseDelay = baseDelaysSec[ch % baseDelaysSec.length];
+
+    for (let t = 1; t <= taps; t++) {
+      const delaySec = baseDelay * t * (0.93 + 0.14 * ((t * 29) % 13) / 12);
+      const delaySamples = Math.floor(delaySec * sr);
+      const gain = wet * Math.pow(decay, t - 1);
+
+      for (let i = delaySamples; i < data.length; i++) {
+        data[i] += original[i - delaySamples] * gain;
+      }
+    }
+
+    // Sanfte Sättigung ohne Verzerrung
+    for (let i = 0; i < data.length; i++) {
+      data[i] = Math.tanh(data[i] * 1.05);
+    }
+  }
+}
+
+let instrumentGPU = null;
+let percussionGPU = null;
+
+function buildClassicalArrangement() {
+  // Klassisches Moderato / Andante Tempo: 72 - 96 BPM
+  currentBpm = 72 + rand(25);
+  stepDurationSec = 60 / currentBpm / 4; // 16tel-Raster
+  baseStepSamples = Math.round(stepDurationSec * audioCtx.sampleRate);
+  totalSteps = Math.floor(frameCount / baseStepSamples);
+  currentStep = 0;
+
+  makeClassicalScale();
+  currentCadence = selectrandom(CADENCES);
+  voices = [];
+
+  // 1. Cello & Kontrabass (Fundament, links-mitte im Orchester)
+  const bassInst = new Instrument(0, wave, instrument, {
+    pan: 0.44,
+    gainMult: 1.15,
+    allowedInstTypes: [9, 3, 0],
+    randsOverride: {
+      0: 0.32, // Warmer Tiefpass
+      4: 0.45, // Weiches Ausklingen
+      5: 0.35, // Weicher Bogenstrich
+      19: 0.65 // Sub-Oktave für Kontrabass-Tiefe
+    }
+  });
+  voices.push(new ClassicalVoice(bassInst, "bass", {
+    octaveOffset: 0,
+    activeSections: [0, 1, 2, 3]
+  }));
+
+  // 2. Konzertflügel / Harfe (Begleit-Arpeggien, leicht links)
+  const pianoInst = new Instrument(0, wave, instrument, {
+    pan: 0.36,
+    gainMult: 0.92,
+    allowedInstTypes: [1, 3],
+    randsOverride: {
+      0: 0.48,
+      2: 0.38,
+      4: 0.55,
+      5: 0.88, // Klarer Hammer-/Zupf-Anschlag
+      19: 0.15
+    }
+  });
+  voices.push(new ClassicalVoice(pianoInst, "arpeggio", {
+    octaveOffset: 7,
+    activeSections: [0, 1, 2, 3]
+  }));
+
+  // 3. Streicher-Ensemble / Bratschen & 2. Violinen (Fläche, rechts-mitte)
+  const stringsPadInst = new Instrument(0, wave, instrument, {
+    pan: 0.62,
+    gainMult: 0.85,
+    allowedInstTypes: [9],
+    randsOverride: {
+      0: 0.42,
+      4: 0.35,
+      5: 0.22, // Sehr langsamer, streicherartiger Einschwingvorgang
+      19: 0.10,
+      21: 0.65
+    }
+  });
+  voices.push(new ClassicalVoice(stringsPadInst, "stringsPad", {
+    octaveOffset: 7,
+    activeSections: [0, 1, 3]
+  }));
+
+  // 4. Erste Violine / Solostimme (Hauptmelodie, links)
+  const leadViolinInst = new Instrument(0, wave, instrument, {
+    pan: 0.28,
+    gainMult: 1.18,
+    allowedInstTypes: [9, 7],
+    randsOverride: {
+      0: 0.58,
+      4: 0.45,
+      5: 0.32,
+      19: 0.05,
+      21: 0.72
+    }
+  });
+  voices.push(new ClassicalVoice(leadViolinInst, "lead", {
+    octaveOffset: 14,
+    density: 0.72,
+    activeSections: [0, 1, 2, 3]
+  }));
+
+  // 5. Holzbläser: Flöte / Oboe (Gegenmelodie, mitte-rechts)
+  const woodwindInst = new Instrument(0, wave, instrument, {
+    pan: 0.56,
+    gainMult: 0.82,
+    allowedInstTypes: [0, 2],
+    randsOverride: {
+      0: 0.36,
+      2: 0.82, // Weicher Sinus-Anteil wie bei Querflöte
+      4: 0.50,
+      5: 0.40,
+      19: 0.0
+    }
+  });
+  voices.push(new ClassicalVoice(woodwindInst, "woodwind", {
+    octaveOffset: 14,
+    activeSections: [1, 2, 3]
+  }));
+
+  // 6. Waldhorn / Blechbläser (Wärme & Fülle im Tutti, rechts)
+  const hornInst = new Instrument(0, wave, instrument, {
+    pan: 0.68,
+    gainMult: 0.75,
+    allowedInstTypes: [6],
+    randsOverride: {
+      0: 0.35,
+      2: 0.25,
+      4: 0.42,
+      5: 0.28,
+      19: 0.12,
+      21: 0.25
+    }
+  });
+  voices.push(new ClassicalVoice(hornInst, "horn", {
+    octaveOffset: 7,
+    activeSections: [1, 3]
+  }));
+
+  // 7. Konzertpauke (Dezente Akzente auf Phrasenbeginn & Kadenz)
+  const timpaniInst = new Instrument(0, wave, percussion, {
+    pan: 0.50,
+    gainMult: 0.65,
+    randsOverride: {
+      10: 0.95, // percType 9 (Tom/Pauke)
+      0: 0.15,
+      2: 0.35,
+      5: 0.25,
+      6: 0.50,
+      8: 0.05,
+      17: 0.05
+    }
+  });
+  voices.push(new ClassicalVoice(timpaniInst, "timpani", {
+    octaveOffset: 0,
+    activeSections: [1, 3]
+  }));
+}
+
+function startPlayback(buffer, offset = 0) {
+  source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  activeBuffer = buffer;
+
+  source.onended = () => {
+    if (isRunning) {
+      playing = false;
+      activeBuffer = null;
+      pauseOffset = 0;
+    }
+  };
+
+  gainNode = audioCtx.createGain();
+  gainNode.connect(audioCtx.destination);
+  gainNode.gain.value = 0.38;
+
+  source.connect(gainNode);
+  startTime = audioCtx.currentTime - offset;
+  source.start(0, offset);
+  playing = true;
+}
+
+function playLoop() {
+  if (!isRunning) return;
+
+  if (!playing) {
+    if (activeBuffer && pauseOffset < activeBuffer.duration) {
+      startPlayback(activeBuffer, pauseOffset);
+    } else if (readyBuffer) {
+      const buf = readyBuffer;
+      readyBuffer = null;
+      needNewTrack = true;
+      pauseOffset = 0;
+      startPlayback(buf, 0);
+    }
+  }
+
+  playTimer = window.setTimeout(playLoop, 100);
+}
+
+function makeLoop() {
+  if (!isRunning) return;
+
+  if (needNewTrack && !readyBuffer) {
+    frameCount = audioCtx.sampleRate * seconds;
+    computingBuffer = audioCtx.createBuffer(channels, frameCount, audioCtx.sampleRate);
+    buildClassicalArrangement();
+    needNewTrack = false;
+  }
+
+  if (computingBuffer) {
+    const perc = Math.min(100, (currentStep / totalSteps) * 100);
+    document.getElementById("progress").value = perc;
+    document.getElementById("status").textContent =
+      perc < 100
+        ? `Komponiere (${currentModeName}, ${currentBpm} BPM): ${Math.round(perc)}%`
+        : `Spielt (${currentModeName}, ${currentBpm} BPM)`;
+
+    if (currentStep < totalSteps) {
+      const stepsPerChunk = 4;
+      for (let c = 0; c < stepsPerChunk && currentStep < totalSteps; c++) {
+        const barIndex = Math.floor(currentStep / 16);
+        const stepInBar = currentStep % 16;
+
+        // Am Anfang jedes Taktes neue Harmonie aus der Kadenz bestimmen & Stimmen komponieren
+        if (stepInBar === 0) {
+          // Nach 16 Takten optional eine neue Kadenz wählen
+          if (barIndex > 0 && barIndex % 16 === 0 && Math.random() < 0.6) {
+            currentCadence = selectrandom(CADENCES);
+          }
+          const chordRoot = currentCadence[barIndex % currentCadence.length];
+          const isPhraseEnd = (barIndex % 4 === 3);
+
+          voices.forEach(v => {
+            v.generateBar(barIndex, chordRoot, isPhraseEnd);
+          });
+        }
+
+        // Expressiver Dynamikbogen (Crescendo & Decrescendo über 8 Takte)
+        const phraseProgress = ((barIndex % 8) * 16 + stepInBar) / 128;
+        const phraseEnvelope = 0.72 + 0.35 * Math.sin(phraseProgress * Math.PI);
+
+        // Leichtes Rubato (Tempo-Atmung) am Phrasenende
+        const rubatoFactor = 1.0 + 0.04 * Math.sin(phraseProgress * Math.PI * 2);
+        const offset = Math.floor(currentStep * baseStepSamples);
+
+        if (offset < frameCount) {
+          voices.forEach(v => {
+            v.playStep(computingBuffer, offset, currentStep, barIndex, stepDurationSec * rubatoFactor, phraseEnvelope);
+          });
+        }
+
+        currentStep++;
+      }
+    } else {
+      addConcertHallReverb(computingBuffer, {
+        wet: 0.36,
+        decay: 0.58,
+        taps: 7
+      });
+      readyBuffer = computingBuffer;
+      computingBuffer = null;
+    }
+  }
+
+  makeTimer = window.setTimeout(makeLoop, 1);
+}
+
+function initKernels() {
+  instrumentGPU = gpu.createKernel(function(sampleRate, tone, rands, duration) {
+    const t = this.thread.x / sampleRate;
+    const idx = this.thread.x;
+    const pi2 = 6.283185307179586;
+    const n = Math.floor(6.0 * rands[1]) + 1;
+
+    const instType = Math.floor(rands[6] * 10.0);
+
+    const baseCutoff = 400.0 + rands[0] * 4500.0;
+    const releaseRate = 40.0 * (0.9 * rands[4] + 0.1);
+    const attackRate = 40.0 * (0.9 * rands[5] + 0.1);
+
+    const overTime = Math.max(0.0, t - duration);
+    const releaseTail = Math.exp(-overTime * (4.0 + rands[4] * 12.0));
+    const releaseEnv = ((-Math.atan((t - duration) * releaseRate) + Math.PI / 2.0) / Math.PI) * releaseTail;
+    const attackEnv = (Math.atan((t - 0.01) * attackRate) + Math.PI / 2.0) / Math.PI;
+    const env = releaseEnv * attackEnv;
+
+    const baseFreq = 440.0 * Math.pow(2.0, tone / 12.0);
+    const dynamicCutoff = baseCutoff * (0.35 + 0.65 * env);
+
+    let y = 0.0;
+    let a = 1.0;
+
+    if (instType === 1) {
+      const ratioStep = Math.floor(rands[20] * 5.0);
+      let modRatio = 1.0;
+      if (ratioStep === 1) modRatio = 2.0;
+      else if (ratioStep === 2) modRatio = 3.0;
+      else if (ratioStep === 3) modRatio = 0.5;
+      else if (ratioStep === 4) modRatio = 4.0;
+
+      const modFreq = baseFreq * modRatio;
+      const modIndex = (0.25 + rands[2] * 1.6) * Math.exp(-t * (2.5 + rands[3] * 10.0));
+      const modulator = Math.sin(modFreq * t * pi2) * modIndex;
+
+      const carrier1 = Math.sin(baseFreq * t * pi2 + modulator);
+      const carrier2 = Math.sin(baseFreq * 2.0 * t * pi2 + modulator * 0.5) * (rands[7] * 0.45);
+      y = carrier1 + carrier2;
+    } else if (instType === 2) {
+      const pwmLfo = 0.5 + 0.35 * Math.sin(t * (1.5 + rands[20] * 4.0) * pi2);
+      for (let i = 0; i < 6; i++) {
+        if (i < n) {
+          const harmonic = i * 2 + 1;
+          const freq = baseFreq * harmonic;
+          const phase = freq * t * pi2;
+          const pulse = Math.tanh(3.0 * (Math.sin(phase) + (pwmLfo - 0.5)));
+          const ratio = freq / dynamicCutoff;
+          const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+          const harmonicDecay = Math.exp(-t * (0.4 + i * 0.9) * (1.0 - rands[3 + i * 2]));
+
+          y += a * pulse * lowpassGain * harmonicDecay;
+          a *= 0.4 + 0.4 * rands[3 + i * 2 + 1];
+        }
+      }
+    } else if (instType === 3) {
+      const detune = 0.0005 + rands[21] * 0.002;
+      for (let i = 0; i < 6; i++) {
+        if (i < n) {
+          const harmonic = i + 1;
+          const freq = baseFreq * harmonic;
+          const p1 = freq * (1.0 - detune) * t * pi2;
+          const p2 = freq * (1.0 + detune) * t * pi2;
+
+          const tri1 = Math.asin(Math.sin(p1)) * 0.63661977;
+          const saw2 = Math.tanh(1.8 * Math.sin(p2) + 0.9 * Math.sin(2.0 * p2));
+          const wave = 0.5 * (tri1 + saw2);
+
+          const pluckDecay = Math.exp(-t * (1.2 + i * i * 1.4));
+          const ratio = freq / dynamicCutoff;
+          const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+
+          y += a * wave * pluckDecay * lowpassGain;
+          a *= 0.55 + 0.35 * rands[3 + i * 2 + 1];
+        }
+      }
+    } else if (instType === 4) {
+      const rawPhase = baseFreq * t;
+      const frac = rawPhase - Math.floor(rawPhase);
+      const knee = 0.08 + 0.42 * (1.0 - env * (0.3 + 0.7 * rands[22]));
+      let distortedPhase = 0.0;
+      if (frac < knee) {
+        distortedPhase = 0.5 * (frac / knee);
+      } else {
+        distortedPhase = 0.5 + 0.5 * ((frac - knee) / (1.0 - knee));
+      }
+      const pdWave = Math.cos(distortedPhase * pi2);
+      const pdSub = Math.sin(frac * pi2) * 0.4;
+      y = pdWave * 0.75 + pdSub;
+    } else if (instType === 5) {
+      const rotary = 1.0 + 0.12 * Math.sin(t * (5.2 + rands[20] * 2.0) * pi2);
+      for (let i = 0; i < 6; i++) {
+        let mult = 0.5;
+        if (i === 1) mult = 1.5;
+        else if (i === 2) mult = 1.0;
+        else if (i === 3) mult = 2.0;
+        else if (i === 4) mult = 3.0;
+        else if (i === 5) mult = 4.0;
+
+        const freq = baseFreq * mult;
+        const barLevel = rands[3 + i * 2];
+        const keyClick = (i >= 3) ? Math.exp(-t * 45.0) * 0.35 : 0.0;
+        y += (barLevel + keyClick) * Math.sin(freq * t * pi2) * 0.32;
+      }
+      y *= rotary;
+    } else if (instType === 6) {
+      const lipAttack = 1.0 - 0.035 * Math.exp(-t * 35.0) * rands[22];
+      const sweepCutoff = baseFreq * (1.2 + (2.0 + rands[2] * 6.0) * Math.pow(env, 1.5));
+      const resonance = 1.2 + rands[21] * 2.2;
+      for (let i = 0; i < 6; i++) {
+        const harmonic = i + 1;
+        const freq = baseFreq * harmonic * lipAttack;
+        const phase = freq * t * pi2;
+        const sawComp = Math.sin(phase) / harmonic;
+        const ratio = freq / sweepCutoff;
+        const diff = ratio - 1.0;
+        const filterGain = 1.0 / (1.0 + ratio * ratio * ratio * ratio) + 0.35 * resonance * Math.exp(-diff * diff * 6.0);
+        y += sawComp * filterGain;
+      }
+      y = Math.tanh(y * 1.4);
+    } else if (instType === 7) {
+      const vowel = Math.floor(rands[23] * 4.0);
+      let f1 = 700.0;
+      let f2 = 1200.0;
+      if (vowel === 1) { f1 = 450.0; f2 = 1900.0; }
+      else if (vowel === 2) { f1 = 400.0; f2 = 800.0; }
+      else if (vowel === 3) { f1 = 320.0; f2 = 700.0; }
+
+      f1 *= (0.9 + 0.2 * env);
+      f2 *= (0.95 + 0.1 * Math.sin(t * 2.0 * pi2));
+
+      for (let i = 0; i < 6; i++) {
+        const harmonic = i + 1;
+        const freq = baseFreq * harmonic;
+        const d1 = (freq - f1) / 180.0;
+        const d2 = (freq - f2) / 260.0;
+        const formantGain = Math.exp(-d1 * d1) + 0.75 * Math.exp(-d2 * d2) + 0.12 / harmonic;
+        const phase = freq * t * pi2;
+        y += Math.sin(phase) * formantGain;
+      }
+      y *= 0.65;
+    } else if (instType === 8) {
+      const foldDrive = 1.2 + (rands[2] * 3.5) * env;
+      const rawSin = Math.sin(baseFreq * t * pi2);
+      const subSin = Math.sin(baseFreq * 2.0 * t * pi2) * (rands[22] * 0.35);
+      const folded1 = Math.sin((rawSin + subSin) * foldDrive * 1.5707963);
+      const folded2 = Math.sin(folded1 * (1.2 + rands[21] * 1.8));
+      y = folded2 * 0.85;
+    } else if (instType === 9) {
+      const spread = 0.0005 + rands[21] * 0.0015;
+      for (let v = 0; v < 5; v++) {
+        const detuneMult = v - 2.0;
+        const f = baseFreq * (1.0 + detuneMult * spread);
+        const p = f * t * pi2 + v * 0.2;
+        const voice = Math.sin(p) + 0.5 * Math.sin(2.0 * p) + 0.25 * Math.sin(3.0 * p);
+        const weight = (v === 2) ? 0.32 : 0.19;
+        y += voice * weight;
+      }
+      y += Math.sin(baseFreq * 2.0 * t * pi2) * 0.15 * env;
+    } else {
+      for (let i = 0; i < 6; i++) {
+        if (i < n) {
+          const harmonic = i + 1;
+          const freq = baseFreq * harmonic;
+          const phase = freq * t * pi2;
+
+          const sineWave = Math.sin(phase);
+          const softSquare = Math.tanh(2.5 * sineWave);
+          const mix = rands[2];
+          const wave = mix * sineWave + (1.0 - mix) * softSquare;
+
+          const ratio = freq / dynamicCutoff;
+          const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+          const harmonicDecay = Math.exp(-t * (0.5 + i * 1.2) * (1.0 - rands[3 + i * 2]));
+
+          y += a * wave * lowpassGain * harmonicDecay;
+          a *= 0.45 + 0.45 * rands[3 + i * 2 + 1];
+        }
+      }
+    }
+
+    const subOsc = Math.sin(baseFreq * 0.5 * t * pi2);
+    y += subOsc * (rands[19] * 0.3);
+
+    const noiseAmount = rands[17] * 0.06;
+    const burstDuration = 0.04 + rands[18] * 0.22;
+
+    const s1 = idx * 0.7548776662 + tone * 0.137;
+    const s2 = idx * 0.5698402910 + tone * 0.293;
+    const h1 = s1 - Math.floor(s1);
+    const h2 = s2 - Math.floor(s2);
+    const rawNoise = (h1 + h2) - 1.0;
+
+    const noiseRise = Math.max(0.0, Math.min(1.0, (t - 0.005) / 0.02));
+    const noiseFall = Math.exp(-Math.max(0.0, t - 0.01) / (burstDuration * 0.45));
+    const noiseCutoffRatio = (2200.0 + rands[0] * 3000.0) / dynamicCutoff;
+    const noiseFilterGain = 1.0 / (1.0 + noiseCutoffRatio * noiseCutoffRatio * 0.25);
+    const onsetNoise = rawNoise * noiseRise * noiseFall * noiseAmount * noiseFilterGain;
+
+    return (y * env + onsetNoise) * 0.4;
+  }).setOutput([audioCtx.sampleRate]);
+
+  percussionGPU = gpu.createKernel(function(sampleRate, tone, rands, duration, rootOffset) {
+    const t = this.thread.x / sampleRate;
+    const idx = this.thread.x;
+    const pi2 = 6.283185307179586;
+
+    const percType = Math.floor(rands[10] * 10.0);
+
+    const timeSquash = 0.48 + rands[6] * 0.75;
+    const envSquash = 0.55 + rands[7] * 1.1;
+    const tSquashed = t * timeSquash;
+
+    const stepMod = ((Math.floor(tone) % 7) + 7) % 7;
+    let degOffset = 0.0;
+    if (stepMod === 1) degOffset = 2.0;
+    else if (stepMod === 2) degOffset = 4.0;
+    else if (stepMod === 3) degOffset = 5.0;
+    else if (stepMod === 4) degOffset = 7.0;
+    else if (stepMod === 5) degOffset = 9.0;
+    else if (stepMod === 6) degOffset = 11.0;
+
+    const tn = rootOffset + degOffset - 12.0;
+    const baseFreq = 440.0 * Math.pow(2.0, tn / 12.0);
+
+    const s1 = idx * 0.7548776662 + tone * 0.173;
+    const s2 = idx * 0.5698402910 + tone * 0.311;
+    const h1 = s1 - Math.floor(s1);
+    const h2 = s2 - Math.floor(s2);
+    const rawNoise = (h1 + h2) - 1.0;
+
+    let y = 0.0;
+    let bodyEnv = Math.exp(-tSquashed * (3.2 + rands[5] * 8.0));
+    const tailFade = Math.exp(-Math.max(0.0, t - duration * 0.85) * 8.0);
+
+    if (percType === 1) {
+      const kickBase = baseFreq * 0.65;
+      const pitchEnv = 1.0 + (1.2 + rands[0] * 0.9) * Math.exp(-tSquashed * (18.0 + rands[4] * 18.0));
+      const freq = kickBase * pitchEnv;
+      const subWave = Math.sin(freq * t * pi2);
+      const octWave = Math.sin(freq * 2.0 * t * pi2) * 0.25 * Math.exp(-tSquashed * 14.0);
+      const satWave = Math.tanh((1.2 + rands[2] * 1.0) * (subWave + octWave));
+      bodyEnv = Math.exp(-tSquashed * (2.2 + rands[5] * 4.0));
+      y = satWave * bodyEnv;
+    } else if (percType === 2) {
+      const bend = 1.0 + 0.12 * Math.sin(Math.min(1.0, tSquashed * 6.0) * 3.14159265) * rands[0];
+      const f1 = baseFreq * 1.5 * bend;
+      const m1 = Math.sin(f1 * t * pi2);
+      const m2 = Math.sin(f1 * 2.0 * t * pi2) * 0.55 * Math.exp(-tSquashed * 4.5);
+      const m3 = Math.sin(f1 * 3.01 * t * pi2) * 0.3 * Math.exp(-tSquashed * 8.0);
+      bodyEnv = Math.exp(-tSquashed * (2.6 + rands[5] * 5.0));
+      y = Math.tanh((m1 + m2 + m3) * 0.95) * 0.72 * bodyEnv;
+    } else if (percType === 3) {
+      const woodFreq = baseFreq * 2.0;
+      const pDrop = 1.0 + 0.06 * Math.exp(-t * 90.0);
+      const w1 = Math.sin(woodFreq * pDrop * t * pi2);
+      const w2 = Math.sin(woodFreq * 2.756 * pDrop * t * pi2) * 0.52 * Math.exp(-tSquashed * 14.0);
+      bodyEnv = Math.exp(-tSquashed * (7.5 + rands[5] * 11.0));
+      y = (w1 + w2) * 0.72 * bodyEnv;
+    } else if (percType === 4) {
+      const kFreq = baseFreq * 1.5;
+      const tine1 = Math.sin(kFreq * t * pi2);
+      const tineBuzz = Math.sin(kFreq * 6.24 * t * pi2) * 0.35 * Math.exp(-tSquashed * 16.0);
+      const tineOct = Math.sin(kFreq * 2.0 * t * pi2) * 0.35 * Math.exp(-tSquashed * 5.0);
+      bodyEnv = Math.exp(-tSquashed * (2.0 + rands[5] * 4.2));
+      y = (tine1 + tineBuzz + tineOct) * 0.75 * bodyEnv;
+    } else if (percType === 5) {
+      const hFreq = baseFreq * 1.5;
+      const shimmer = 1.0;
+      const fund = Math.sin(hFreq * t * pi2);
+      const oct = Math.sin(hFreq * 2.0 * shimmer * t * pi2) * 0.62 * Math.exp(-tSquashed * 2.8);
+      const fifth = Math.sin(hFreq * 2.98 * t * pi2) * 0.42 * Math.exp(-tSquashed * 4.8);
+      bodyEnv = Math.exp(-tSquashed * (1.8 + rands[5] * 3.6));
+      y = (fund + oct + fifth) * 0.75 * bodyEnv;
+    } else if (percType === 6) {
+      const bellFreq = baseFreq * 2.0;
+      const modRatio = (rands[20] < 0.5) ? 1.41421356 : 1.7320508;
+      const modIdx = (1.2 + rands[2] * 1.8) * Math.exp(-tSquashed * (5.5 + rands[4] * 8.0));
+      const mod = Math.sin(bellFreq * modRatio * t * pi2) * modIdx;
+      const bell = Math.sin(bellFreq * t * pi2 + mod);
+      bodyEnv = Math.exp(-tSquashed * (3.0 + rands[5] * 6.5));
+      y = bell * 0.8 * bodyEnv;
+    } else if (percType === 7) {
+      const shellFreq = baseFreq * 1.3 * (1.0 + 0.25 * Math.exp(-t * 55.0));
+      const shell = Math.sin(shellFreq * t * pi2) * Math.exp(-tSquashed * 9.0);
+      const rim = Math.sin(shellFreq * 2.38 * t * pi2) * 0.45 * Math.exp(-tSquashed * 22.0);
+      const snareNoise = rawNoise * Math.exp(-tSquashed * (6.5 + rands[5] * 10.0)) * (0.52 + rands[2] * 0.3);
+      y = (shell + rim) * 0.65 + snareNoise;
+    } else if (percType === 8) {
+      const mFreq = baseFreq * 4.0;
+      const metal = (
+        Math.sin(mFreq * 1.0 * t * pi2) +
+        Math.sin(mFreq * 1.48 * t * pi2) +
+        Math.sin(mFreq * 2.13 * t * pi2)
+      ) * 0.22;
+      const hatDecay = Math.exp(-tSquashed * (10.0 + rands[5] * 20.0));
+      const shakerRise = (rands[21] > 0.5) ? Math.min(1.0, t / 0.025) : 1.0;
+      y = (rawNoise * 0.78 + metal) * hatDecay * shakerRise * 0.9;
+    } else if (percType === 9) {
+      const tomFreq = baseFreq * 0.85 * (1.0 + (0.2 + rands[0] * 0.25) * Math.exp(-tSquashed * 10.0));
+      const f1 = Math.sin(tomFreq * t * pi2);
+      const f2 = Math.sin(tomFreq * 1.59 * t * pi2) * 0.45 * Math.exp(-tSquashed * 5.0);
+      const f3 = Math.sin(tomFreq * 2.14 * t * pi2) * 0.28 * Math.exp(-tSquashed * 8.5);
+      bodyEnv = Math.exp(-tSquashed * (2.1 + rands[5] * 4.0));
+      y = Math.tanh((f1 + f2 + f3) * 1.15) * 0.8 * bodyEnv;
+    } else {
+      const n = Math.floor(4.0 * rands[1]) + 1;
+      const pitchDropAmount = rands[0] * 0.45;
+      const dropSpeed = 10.0 + rands[4] * 20.0;
+      const pitchMultiplier = 1.0 + pitchDropAmount * Math.exp(-tSquashed * dropSpeed);
+
+      const bodyDecayRate = 2.8 + rands[5] * 7.5;
+      const rawBodyEnv = Math.exp(-tSquashed * bodyDecayRate);
+      bodyEnv = Math.pow(Math.max(0.0001, rawBodyEnv), envSquash);
+
+      let a = 1.0;
+      for (let i = 0; i < 4; i++) {
+        if (i < n) {
+          const pMod = (((Math.floor(tone) + i) % 7) + 7) % 7;
+          let pDeg = 0.0;
+          if (pMod === 1) pDeg = 2.0;
+          else if (pMod === 2) pDeg = 4.0;
+          else if (pMod === 3) pDeg = 5.0;
+          else if (pMod === 4) pDeg = 7.0;
+          else if (pMod === 5) pDeg = 9.0;
+          else if (pMod === 6) pDeg = 11.0;
+
+          const pTn = rootOffset + pDeg - 12.0;
+          const pFreq = 440.0 * Math.pow(2.0, pTn / 12.0) * pitchMultiplier;
+          const sineWave = Math.sin(pFreq * t * pi2);
+          const softBody = Math.tanh(1.6 * sineWave);
+          const mix = rands[2];
+          const wave = mix * sineWave + (1.0 - mix) * softBody;
+
+          const partialDecay = Math.exp(-tSquashed * (1.8 + i * 3.5) * (1.2 - 0.5 * rands[3 + i * 4]));
+          y += a * wave * partialDecay;
+          a *= 0.42 + 0.45 * rands[3 + i * 4 + 1];
+        }
+      }
+      y *= bodyEnv;
+    }
+
+    const transientAmount = rands[17] * 0.16;
+    const transientDecay = Math.exp(-tSquashed * (14.0 + rands[18] * 24.0));
+    const transientNoise = rawNoise * transientDecay * transientAmount;
+
+    const clickAmount = rands[8] * 0.08;
+    const clickFreq = 1400.0 + rands[9] * 1800.0;
+    const clickEnv = Math.exp(-t * (160.0 + rands[9] * 160.0));
+    const clickWave = Math.sin(t * clickFreq * pi2) * 0.6 + rawNoise * 0.4;
+    const attackClick = clickWave * clickEnv * clickAmount;
+
+    return Math.tanh((y * tailFade + transientNoise + attackClick) * 0.95) * 0.8;
+  }).setOutput([audioCtx.sampleRate / 2]);
+}
+
+async function toggleAudio() {
+  const btn = document.getElementById("toggleBtn");
+
+  if (!isRunning) {
+    isRunning = true;
+    btn.textContent = "Stop";
+    btn.classList.add("running");
+
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      initKernels();
+    }
+    await audioCtx.resume();
+
+    makeLoop();
+    playLoop();
+  } else {
+    isRunning = false;
+    btn.textContent = "Start";
+    btn.classList.remove("running");
+    document.getElementById("status").textContent = "Pausiert";
+
+    clearTimeout(makeTimer);
+    clearTimeout(playTimer);
+
+    if (source && playing) {
+      pauseOffset = audioCtx.currentTime - startTime;
+      try { source.stop(); } catch (e) {}
+      source = null;
+    }
+    playing = false;
+  }
+}
+
+let normalize = function(xs) {
+  var min = 1000000;
+  var max = -1000000;
+  for (let i = 0; i < xs.length; ++i) {
+    if (xs[i] > max) max = xs[i];
+    else if (xs[i] < min) min = xs[i];
+  }
+  var a = Math.max(Math.abs(max), Math.abs(min));
+  if (a === 0) return xs;
+  for (let i = 0; i < xs.length; ++i) xs[i] /= a;
+  return xs;
+};
+
+const gpu = initGPU();
+gpu.addFunction(mypow);
+gpu.addFunction(function sawtooth(x) {
+  let y = x / Math.PI / 2;
+  return 2 * (y - Math.floor(y)) - 1;
+});
+gpu.addFunction(function rectangle(x) {
+  return Math.sign(Math.sin(x));
+});
+
+let wave = function(len, tone, rands, duration, waveGPU, rootOffset) {
+  const safeRoot = Number.isFinite(rootOffset) ? rootOffset : 0;
+  let xs = (waveGPU === percussionGPU)
+    ? waveGPU(len, tone, rands, duration, safeRoot)
+    : waveGPU(len, tone, rands, duration);
+  return normalize(xs);
+};
+
+function instrument(sampleRate, tone, rands, duration) {
+  let xs = instrumentGPU(sampleRate, tone, rands, duration);
+  return normalize(xs);
+}
+
+function percussion(sampleRate, tone, rands, duration, rootOffset) {
+  const safeRoot = Number.isFinite(rootOffset) ? rootOffset : 0;
+  let xs = percussionGPU(sampleRate, tone, rands, duration, safeRoot);
+  xs = normalize(xs);
+  for (let i = 0; i < xs.length; ++i) xs[i] *= 2.2;
+  return xs;
+}
+</script>
+
+</body>
+</html>
