@@ -115,7 +115,9 @@ class Instrument {
     this.waveGPU = waveGPU;
     this.gainMult = options.gainMult ?? 1.0;
     this.allowedInstTypes = options.allowedInstTypes ?? null;
+    this.allowedPercTypes = options.allowedPercTypes ?? null;
     this.baseRandsOverride = options.randsOverride ? { ...options.randsOverride } : {};
+    this.randsRanges = options.randsRanges ? { ...options.randsRanges } : {};
 
     if (options.mono) {
       this.chVols = [0.5, 0.5];
@@ -139,6 +141,15 @@ class Instrument {
     if (this.allowedInstTypes && this.allowedInstTypes.length > 0) {
       const chosenType = selectrandom(this.allowedInstTypes);
       this.rands[6] = (chosenType + 0.5) / 10.0;
+    }
+
+    if (this.allowedPercTypes && this.allowedPercTypes.length > 0) {
+      const chosenPerc = selectrandom(this.allowedPercTypes);
+      this.rands[10] = (chosenPerc + 0.5) / 10.0;
+    }
+
+    for (const [idx, [minV, maxV]] of Object.entries(this.randsRanges)) {
+      this.rands[Number(idx)] = minV + Math.random() * (maxV - minV);
     }
 
     for (const [idx, val] of Object.entries(this.baseRandsOverride)) {
@@ -173,37 +184,37 @@ function sc2scale(sc, x0) {
 }
 
 function makeTechnoScale() {
-  // Phrygisch, Harmonisch Moll oder Äolisch über 3 Oktaven (22 Stufen)
   const modes = [
     [1, 2, 2, 2, 1, 2, 2], // Phrygisch
-    [2, 1, 2, 2, 1, 3, 1], // Harmonisch Moll (sehr melodisch/orientalisch-düster)
-    [2, 1, 2, 2, 1, 2, 2]  // Äolisch (Natürliches Moll)
+    [2, 1, 2, 2, 1, 3, 1], // Harmonisch Moll
+    [2, 1, 2, 2, 1, 2, 2]  // Äolisch
   ];
   const intervals = selectrandom(modes);
   const sc = intervals.concat(intervals, intervals);
-  const root = -19 + rand(7); // Tiefer Grundton (F1 bis H1)
+  const root = -19 + rand(7);
   scale = sc2scale(sc, root);
 }
 
 class TechnoTrack {
   constructor(instrument, pattern, options = {}) {
     this.instrument = instrument;
-    this.loopLen = pattern.length; // 16 oder 32 Steps
+    this.loopLen = pattern.length;
     this.pattern = [...pattern];
     this.notes = options.notes ?? new Array(this.loopLen).fill(0);
     this.durations = options.durations ?? new Array(this.loopLen).fill(options.durationSteps ?? 0.5);
     this.durationSteps = options.durationSteps ?? 0.5;
-    this.melodyStyle = options.melodyStyle ?? "static"; // "static", "acidLead", "arp", "stab", "bassProg"
+    this.melodyStyle = options.melodyStyle ?? "static";
     this.mutateEveryBars = options.mutateEveryBars ?? 0;
     this.timbreEveryBars = options.timbreEveryBars ?? 0;
     this.filterSweep = options.filterSweep ?? false;
+    this.bassSweep = options.bassSweep ?? false;
     this.dropMode = options.dropMode ?? "always";
-    this.bassProgression = [0, 0, 0, 0, 3, 3, 2, 4]; // Harmonische Stufen für Bass-Wechsel
+    this.keepMono = options.keepMono ?? false;
+    this.bassProgression = [0, 0, 0, 0, 3, 3, 2, 4];
   }
 
   generatePhrase(barIndex = 0) {
     if (this.melodyStyle === "acidLead") {
-      // 32-Step Call-and-Response Melodie
       const density = 0.55 + Math.random() * 0.25;
       let currentDeg = rand(5);
       const octaveBoost = (Math.floor(barIndex / 16) % 2 === 1) ? 7 : 0;
@@ -216,12 +227,11 @@ class TechnoTrack {
         if (Math.random() < (isAccentBeat ? density + 0.15 : density * 0.7)) {
           this.pattern[s] = isAccentBeat ? (0.75 + Math.random() * 0.25) : (0.45 + Math.random() * 0.3);
 
-          // Melodische Schrittbewegung + gelegentliche Oktav-/Quint-Sprünge
-          const move = rand(5) - 2; // -2 bis +2 Skalenstufen
+          const move = rand(5) - 2;
           currentDeg = Math.max(0, Math.min(12, currentDeg + move));
           let jump = 0;
           if (!isCallHalf && stepInBar >= 8 && Math.random() < 0.45) {
-            jump = selectrandom([4, 7]); // Quinte oder Oktave in der Antwort-Phrase
+            jump = selectrandom([4, 7]);
           }
           const idx = Math.min(scale.length - 1, currentDeg + jump + octaveBoost);
           this.notes[s] = scale[idx];
@@ -231,19 +241,18 @@ class TechnoTrack {
         }
       }
     } else if (this.melodyStyle === "arp") {
-      // Treibendes Arpeggio über Akkordtöne (Grundton, Terz, Quinte, Septime, Oktave)
       const chordDegrees = selectrandom([
         [0, 2, 4, 7, 9],
         [0, 3, 4, 7, 11],
         [0, 2, 5, 7, 10],
         [0, 4, 7, 9, 12]
       ]);
-      const dir = rand(3); // 0: hoch, 1: runter, 2: pendelnd
+      const dir = rand(3);
       const baseOct = 7;
 
       for (let s = 0; s < this.loopLen; s++) {
         if (s % 4 === 0 && Math.random() < 0.4) {
-          this.pattern[s] = 0; // Platz für die Kick lassen
+          this.pattern[s] = 0;
           continue;
         }
         this.pattern[s] = 0.45 + (s % 4) * 0.12;
@@ -257,7 +266,6 @@ class TechnoTrack {
         this.durations[s] = 0.35;
       }
     } else if (this.melodyStyle === "stab") {
-      // Synkopierte Dub-/Melodic-Stabs
       const stabDegrees = [7, 9, 11, 12, 14];
       const chosenDeg = selectrandom(stabDegrees);
       for (let s = 0; s < this.loopLen; s++) {
@@ -271,11 +279,25 @@ class TechnoTrack {
           this.pattern[s] = 0;
         }
       }
+    } else if (this.melodyStyle === "metallic") {
+      const rootDeg = selectrandom([7, 9, 11, 14]);
+      const accentDeg = rootDeg + selectrandom([2, 4, 7]);
+      for (let s = 0; s < this.loopLen; s++) {
+        const isPolyHit = (s % 3 === 1 || s % 5 === 2 || s % 16 === 14);
+        if (isPolyHit && Math.random() < 0.62) {
+          this.pattern[s] = 0.38 + Math.random() * 0.45;
+          const useAccent = (s % 4 === 2 || Math.random() < 0.35);
+          const deg = useAccent ? accentDeg : rootDeg;
+          this.notes[s] = scale[Math.min(scale.length - 1, deg)];
+          this.durations[s] = 0.16 + Math.random() * 0.28;
+        } else {
+          this.pattern[s] = 0;
+        }
+      }
     }
   }
 
   playStep(buffer, offset, stepIndex, barIndex, stepDurationSec) {
-    // 16-Takt-Struktur: Takte 12-14 eines 16er-Blocks sind Breakdown (ohne Kick/Sub), Takt 15 Build-Up
     const barInPhrase = barIndex % 16;
     const isBreakdown = (barInPhrase >= 12 && barInPhrase <= 14);
     const isBuildFill = (barInPhrase === 15);
@@ -286,25 +308,27 @@ class TechnoTrack {
     const s = stepIndex % this.loopLen;
     let vel = this.pattern[s];
 
-    // Im Breakdown spielen Melodie & Arps präsenter
-    if (isBreakdown && (this.melodyStyle === "acidLead" || this.melodyStyle === "arp" || this.melodyStyle === "stab")) {
+    if (isBreakdown && (this.melodyStyle === "acidLead" || this.melodyStyle === "arp" || this.melodyStyle === "stab" || this.melodyStyle === "metallic")) {
       vel *= 1.25;
     }
 
-    // Snare/Clap-Wirbel im letzten Takt vor dem Drop
     if (isBuildFill && this.dropMode === "fill" && (stepIndex % 16) >= 8) {
       vel = 0.5 + ((stepIndex % 16) - 8) * 0.06;
     }
 
     if (vel > 0) {
-      // Filter-Cutoff bei Acid/Synth langsam über 8 Takte öffnen
       if (this.filterSweep) {
         const sweep = (barIndex % 8) / 7;
         this.instrument.rands[0] = 0.18 + sweep * 0.75;
         this.instrument.rands[2] = 0.25 + sweep * 0.65;
       }
 
-      // Harmonische Bass-Progression alle 4 Takte
+      if (this.bassSweep) {
+        const bSweep = (barIndex % 4) / 3;
+        const stepAccent = (s % 4 === 2) ? 0.14 : 0.0;
+        this.instrument.rands[0] = Math.min(0.85, 0.14 + bSweep * 0.28 + stepAccent);
+      }
+
       let noteToPlay = this.notes[s];
       if (this.melodyStyle === "bassProg") {
         const progStep = Math.floor(barIndex / 4) % this.bassProgression.length;
@@ -380,8 +404,8 @@ let instrumentGPU = null;
 let percussionGPU = null;
 
 function buildTechnoArrangement() {
-  currentBpm = 131 + rand(7); // 131 - 137 BPM
-  stepDurationSec = 60 / currentBpm / 4; // 16tel-Note
+  currentBpm = 127 + rand(8); // 127 - 134 BPM
+  stepDurationSec = 60 / currentBpm / 4;
   stepSamples = Math.round(stepDurationSec * audioCtx.sampleRate);
   totalSteps = Math.floor(frameCount / stepSamples);
   currentStep = 0;
@@ -410,21 +434,27 @@ function buildTechnoArrangement() {
   ], {
     notes: new Array(16).fill(scale[0]),
     durationSteps: 1.4,
-    dropMode: "dropOnly"
+    dropMode: "dropOnly",
+    keepMono: true
   }));
 
-  // 2. Rolling Sub-Bassline mit harmonischer Progression (instType = 0)
+  // 2. Rolling Sub-Bassline mit wechselnder Synthese-Klangfarbe (Sub, FM, PWM, Phase-Distortion)
   const bassInst = new Instrument(-12, wave, instrument, {
     mono: true,
-    gainMult: 1.4,
+    gainMult: 1.38,
+    allowedInstTypes: [0, 1, 2, 4],
+    randsRanges: {
+      0: [0.14, 0.38],
+      1: [0.20, 0.65],
+      2: [0.25, 0.75],
+      3: [0.20, 0.80],
+      20: [0.0, 1.0],
+      22: [0.20, 0.85]
+    },
     randsOverride: {
-      6: 0.05,
-      0: 0.20,
-      1: 0.3,
-      2: 0.4,
-      4: 0.7,
-      5: 0.9,
-      19: 0.9
+      4: 0.72,
+      5: 0.92,
+      19: 0.95
     }
   });
   tracks.push(new TechnoTrack(bassInst, [
@@ -435,17 +465,25 @@ function buildTechnoArrangement() {
   ], {
     melodyStyle: "bassProg",
     durationSteps: 0.65,
-    dropMode: "dropOnly"
+    timbreEveryBars: 8,
+    bassSweep: true,
+    dropMode: "dropOnly",
+    keepMono: true
   }));
 
-  // 3. Offbeat Open Hi-Hat (percType = 8)
+  // 3. Offbeat Open Hi-Hat mit variabler Metall-Resonanz (percType = 8)
   const openHatInst = new Instrument(12, wave, percussion, {
     pan: 0.58,
-    gainMult: 0.70,
+    gainMult: 0.68,
+    randsRanges: {
+      5: [0.18, 0.42],
+      6: [0.42, 0.68],
+      17: [0.35, 0.85],
+      20: [0.0, 1.0],
+      22: [0.15, 0.90]
+    },
     randsOverride: {
       10: 0.85,
-      5: 0.25,
-      6: 0.55,
       21: 0.2
     }
   });
@@ -455,18 +493,25 @@ function buildTechnoArrangement() {
     0, 0, 0.95, 0,
     0, 0, 0.95, 0
   ], {
-    durationSteps: 0.9
+    durationSteps: 0.9,
+    timbreEveryBars: 8
   }));
 
-  // 4. Geschlossene 16tel-Hi-Hat (percType = 8)
+  // 4. Geschlossene 16tel-Hi-Hat mit laufender Klangfarben-Variation (percType = 8)
   const closedHatInst = new Instrument(19, wave, percussion, {
     pan: 0.42,
-    gainMult: 0.42,
+    gainMult: 0.44,
+    randsRanges: {
+      5: [0.65, 0.98],
+      6: [0.75, 1.00],
+      8: [0.15, 0.75],
+      9: [0.20, 0.95],
+      20: [0.0, 1.0],
+      21: [0.0, 1.0],
+      22: [0.20, 0.95]
+    },
     randsOverride: {
-      10: 0.85,
-      5: 0.85,
-      6: 0.95,
-      21: 0.1
+      10: 0.85
     }
   });
   tracks.push(new TechnoTrack(closedHatInst, [
@@ -475,7 +520,8 @@ function buildTechnoArrangement() {
     0.3, 0.6, 0, 0.75,
     0.3, 0.6, 0, 0.8
   ], {
-    durationSteps: 0.25
+    durationSteps: 0.25,
+    timbreEveryBars: 4
   }));
 
   // 5. Clap / Industrial Snare auf 2 & 4 (percType = 7)
@@ -499,11 +545,11 @@ function buildTechnoArrangement() {
     dropMode: "fill"
   }));
 
-  // 6. Main Melodic / Acid Lead (32 Steps Call-and-Response, wechselt Synthese-Typen)
+  // 6. Main Melodic / Acid Lead (32 Steps Call-and-Response)
   const leadInst = new Instrument(0, wave, instrument, {
     pan: 0.36,
     gainMult: 1.15,
-    allowedInstTypes: [6, 4, 8], // Resonant Acid Saw, Phase Distortion, Wavefolder
+    allowedInstTypes: [6, 4, 8],
     randsOverride: {
       4: 0.72,
       5: 0.95,
@@ -512,8 +558,8 @@ function buildTechnoArrangement() {
   });
   const leadTrack = new TechnoTrack(leadInst, new Array(32).fill(0), {
     melodyStyle: "acidLead",
-    mutateEveryBars: 4, // Alle 4 Takte neue Melodie-Phrase
-    timbreEveryBars: 8, // Alle 8 Takte neuer Klangcharakter
+    mutateEveryBars: 4,
+    timbreEveryBars: 8,
     filterSweep: true
   });
   leadTrack.generatePhrase(0);
@@ -523,7 +569,7 @@ function buildTechnoArrangement() {
   const arpInst = new Instrument(12, wave, instrument, {
     pan: 0.65,
     gainMult: 0.95,
-    allowedInstTypes: [3, 1, 2], // Detuned Pluck, FM Synth, PWM
+    allowedInstTypes: [3, 1, 2],
     randsOverride: {
       4: 0.80,
       5: 0.98
@@ -531,7 +577,7 @@ function buildTechnoArrangement() {
   });
   const arpTrack = new TechnoTrack(arpInst, new Array(32).fill(0), {
     melodyStyle: "arp",
-    mutateEveryBars: 8, // Alle 8 Takte neues Arpeggio-Muster
+    mutateEveryBars: 8,
     timbreEveryBars: 8
   });
   arpTrack.generatePhrase(0);
@@ -541,7 +587,7 @@ function buildTechnoArrangement() {
   const stabInst = new Instrument(0, wave, instrument, {
     pan: 0.28,
     gainMult: 0.95,
-    allowedInstTypes: [9, 7, 5], // 5-Voice Detuned Supersaw, Formant Vowel, Rotary Organ
+    allowedInstTypes: [9, 7, 5],
     randsOverride: {
       4: 0.45,
       5: 0.75
@@ -554,6 +600,27 @@ function buildTechnoArrangement() {
   });
   stabTrack.generatePhrase(0);
   tracks.push(stabTrack);
+
+  // 9. Klirrende Polyrhythmik-Begleitung (FM-Bells, Metallic Shimmer & Kalimba-Tines)
+  const metallicInst = new Instrument(24, wave, percussion, {
+    pan: 0.72,
+    gainMult: 0.46,
+    allowedPercTypes: [6, 8, 4],
+    randsRanges: {
+      2: [0.40, 1.00],
+      5: [0.45, 0.90],
+      6: [0.60, 0.95],
+      20: [0.0, 1.0],
+      22: [0.35, 1.00]
+    }
+  });
+  const metallicTrack = new TechnoTrack(metallicInst, new Array(32).fill(0), {
+    melodyStyle: "metallic",
+    mutateEveryBars: 4,
+    timbreEveryBars: 4
+  });
+  metallicTrack.generatePhrase(0);
+  tracks.push(metallicTrack);
 }
 
 function startPlayback(buffer, offset = 0) {
@@ -619,7 +686,6 @@ function makeLoop() {
         const offset = currentStep * stepSamples;
         const barIndex = Math.floor(currentStep / 16);
 
-        // Am Taktanfang prüfen, ob Melodien oder Instrumenten-Timbres wechseln
         if (currentStep > 0 && currentStep % 16 === 0) {
           tracks.forEach(t => {
             if (t.mutateEveryBars > 0 && barIndex % t.mutateEveryBars === 0) {
@@ -627,9 +693,10 @@ function makeLoop() {
             }
             if (t.timbreEveryBars > 0 && barIndex % t.timbreEveryBars === 0) {
               t.instrument.randomizeTimbre();
-              // Stereoposition leicht mitbewegen
-              const newPan = 0.25 + Math.random() * 0.5;
-              t.instrument.chVols = [newPan, 1.0 - newPan];
+              if (!t.keepMono) {
+                const newPan = 0.22 + Math.random() * 0.56;
+                t.instrument.chVols = [newPan, 1.0 - newPan];
+              }
             }
           });
         }
@@ -944,15 +1011,22 @@ function initKernels() {
       const snareNoise = rawNoise * Math.exp(-tSquashed * (6.5 + rands[5] * 10.0)) * (0.52 + rands[2] * 0.3);
       y = (shell + rim) * 0.65 + snareNoise;
     } else if (percType === 8) {
-      const mFreq = baseFreq * 4.0;
+      const rStep = Math.floor(rands[20] * 3.0);
+      let m1 = 1.48;
+      let m2 = 2.13;
+      if (rStep === 1) { m1 = 1.62; m2 = 2.41; }
+      else if (rStep === 2) { m1 = 1.37; m2 = 2.79; }
+
+      const mFreq = baseFreq * (3.6 + rands[22] * 1.2);
       const metal = (
         Math.sin(mFreq * 1.0 * t * pi2) +
-        Math.sin(mFreq * 1.48 * t * pi2) +
-        Math.sin(mFreq * 2.13 * t * pi2)
-      ) * 0.22;
+        Math.sin(mFreq * m1 * t * pi2) +
+        Math.sin(mFreq * m2 * t * pi2)
+      ) * (0.20 + rands[22] * 0.10);
       const hatDecay = Math.exp(-tSquashed * (10.0 + rands[5] * 20.0));
       const shakerRise = (rands[21] > 0.5) ? Math.min(1.0, t / 0.025) : 1.0;
-      y = (rawNoise * 0.78 + metal) * hatDecay * shakerRise * 0.9;
+      const noiseMix = 0.78 - rands[22] * 0.25;
+      y = (rawNoise * noiseMix + metal) * hatDecay * shakerRise * 0.9;
     } else if (percType === 9) {
       const tomFreq = baseFreq * 0.85 * (1.0 + (0.2 + rands[0] * 0.25) * Math.exp(-tSquashed * 10.0));
       const f1 = Math.sin(tomFreq * t * pi2);
