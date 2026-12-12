@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Generative Heavy Metal (Refined Ha-Ha Voice)</title>
+<title>Generative Heavy Metal (Clear Ha-Ha Female Voice)</title>
 <script src="gpu-browser.min.js"></script>
 <style>
   html, body {
@@ -241,6 +241,13 @@ function applyBiquad(samples, type, freq, Q, gainDB, sampleRate) {
     a0 = 1 + alpha;
     a1 = -2 * cosW0;
     a2 = 1 - alpha;
+  } else if (type === "bandpass") {
+    b0 = alpha;
+    b1 = 0;
+    b2 = -alpha;
+    a0 = 1 + alpha;
+    a1 = -2 * cosW0;
+    a2 = 1 - alpha;
   } else if (type === "peaking") {
     b0 = 1 + alpha * A;
     b1 = -2 * cosW0;
@@ -264,7 +271,6 @@ function applyBiquad(samples, type, freq, Q, gainDB, sampleRate) {
   return out;
 }
 
-// Karplus-Strong mit sauberem Nachhall (Sustain), aber ohne Nachhall-Vibrieren/Eiern
 function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   const palmMute = options.palmMute || false;
   const bendSemis = options.bendSemis || 0;
@@ -336,12 +342,12 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   return out;
 }
 
-// Formant- & Glottis-Synthese für ein weicheres „ha ha ha...“ ohne künstliche Ring-Obertöne
+// Formant-Bank-Stimme für ein klareres, weicheres „ha ha ha...“
 function renderFemaleHaVoice(sampleRate, baseFreq, syllableDurationSec, count = 3) {
-  const gapSec = syllableDurationSec * 0.18;
+  const gapSec = syllableDurationSec * 0.16;
   const totalSec = count * (syllableDurationSec + gapSec);
   const totalLen = Math.ceil(totalSec * sampleRate);
-  let voice = new Float32Array(totalLen);
+  const glottalSource = new Float32Array(totalLen);
 
   let phase = 0;
 
@@ -353,31 +359,33 @@ function renderFemaleHaVoice(sampleRate, baseFreq, syllableDurationSec, count = 
 
     if (localT >= 0 && localT < syllableDurationSec) {
       const p = localT / syllableDurationSec;
-      // Weicherer „ha“-Verlauf: kurzes „h“-Rauschen, dann abgerundeter „a“-Vokal
-      const attack = Math.min(1.0, localT / 0.032);
-      const decay = Math.pow(Math.max(0.0, 1.0 - p), 1.6);
-      const env = Math.sin(Math.min(1.0, p * 1.15) * Math.PI * 0.5) * attack * decay;
+      const attack = Math.min(1.0, localT / 0.025);
+      const decay = Math.pow(Math.max(0.0, 1.0 - p), 1.45);
+      const env = attack * decay;
 
-      const vib = 1.0 + 0.006 * Math.sin(2 * Math.PI * 5.2 * t);
-      const f0 = Math.max(210.0, Math.min(310.0, baseFreq * vib));
-
+      const f0 = Math.max(220.0, Math.min(320.0, baseFreq * (1.0 + 0.015 * Math.sin(p * Math.PI))));
       phase += f0 / sampleRate;
       if (phase >= 1.0) phase -= 1.0;
 
-      // Glottaler Puls (Saw-Mix) + feines Luft-Rauschen
       const saw = 2.0 * phase - 1.0;
-      const breath = (Math.random() * 2 - 1) * (0.28 + 0.35 * Math.exp(-localT * 28.0));
-      voice[n] = (saw * 0.8 + breath) * env;
+      const breath = (Math.random() * 2 - 1) * (0.25 + 0.45 * Math.exp(-localT * 30.0));
+      glottalSource[n] = (saw * 0.85 + breath) * env;
     }
   }
 
-  // Formant-Filter für „a“ auf weiblicher Stimmlage
-  voice = applyBiquad(voice, "highpass", 200, 0.75, 0, sampleRate);
-  voice = applyBiquad(voice, "peaking", 780, 2.2, 6.5, sampleRate);
-  voice = applyBiquad(voice, "peaking", 1320, 2.5, 5.0, sampleRate);
-  voice = applyBiquad(voice, "lowpass", 3600, 0.8, 0, sampleRate);
+  const f1 = applyBiquad(glottalSource, "bandpass", 850, 5.5, 0, sampleRate);
+  const f2 = applyBiquad(glottalSource, "bandpass", 1450, 6.5, 0, sampleRate);
+  const f3 = applyBiquad(glottalSource, "bandpass", 2600, 7.0, 0, sampleRate);
 
-  return normalize(voice);
+  let mixed = new Float32Array(totalLen);
+  for (let i = 0; i < totalLen; i++) {
+    mixed[i] = f1[i] * 2.4 + f2[i] * 1.8 + f3[i] * 0.9;
+  }
+
+  mixed = applyBiquad(mixed, "highpass", 210, 0.8, 0, sampleRate);
+  mixed = applyBiquad(mixed, "lowpass", 4200, 0.8, 0, sampleRate);
+
+  return normalize(mixed);
 }
 
 function processThroughMetalRig(drySignal, sampleRate, drive = 1.0, isLead = false) {
@@ -819,6 +827,23 @@ function playMelodyNote(buffer, state, noteObj, offset, stepSec, bar, twinHarmon
   }
 }
 
+function triggerFemaleHaVoiceIfDue(buffer, state, bar, stepInBar, offset, stepSec) {
+  const isIntroLateCue = (bar >= 4 && bar < 8 && stepInBar === 0);
+  const isMainCue = (bar >= 8 && (stepInBar === 0 || (stepInBar === 8 && bar % 2 === 1)));
+  if (!isIntroLateCue && !isMainCue) return;
+
+  const sr = audioCtx.sampleRate;
+  const degPick = 12 + ((bar + stepInBar) % 6);
+  const midiVal = getScaleTone(state.scale, degPick);
+  const rawFreq = 440.0 * Math.pow(2.0, midiVal / 12.0);
+  let femaleFreq = rawFreq;
+  while (femaleFreq < 220.0) femaleFreq *= 2.0;
+  while (femaleFreq > 320.0) femaleFreq *= 0.5;
+
+  const haVoice = renderFemaleHaVoice(sr, femaleFreq, stepSec * 0.75, 3);
+  mixToBuffer(buffer, haVoice, offset, 0.48, 0.48);
+}
+
 function renderStep(buffer, state) {
   const sr = audioCtx.sampleRate;
   const step = state.step;
@@ -864,6 +889,7 @@ function renderStep(buffer, state) {
         mixToBuffer(buffer, fillDrum, offset, 0.28, 0.28);
       }
     }
+    triggerFemaleHaVoiceIfDue(buffer, state, bar, stepInBar, offset, stepSec);
     return;
   }
 
@@ -961,18 +987,7 @@ function renderStep(buffer, state) {
     if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, true);
   }
 
-  // Gezielter „ha ha ha...“-Gesang auf Beat 1 in jedem zweiten Takt nach dem Intro
-  if (stepInBar === 0 && bar % 2 === 1) {
-    const degPick = 12 + (bar % 5);
-    const midiVal = getScaleTone(state.scale, degPick);
-    const rawFreq = 440.0 * Math.pow(2.0, midiVal / 12.0);
-    let femaleFreq = rawFreq;
-    while (femaleFreq < 220.0) femaleFreq *= 2.0;
-    while (femaleFreq > 310.0) femaleFreq *= 0.5;
-
-    const haVoice = renderFemaleHaVoice(sr, femaleFreq, stepSec * 0.75, 3);
-    mixToBuffer(buffer, haVoice, offset, 0.34, 0.34);
-  }
+  triggerFemaleHaVoiceIfDue(buffer, state, bar, stepInBar, offset, stepSec);
 
   // 5. GITARRENSOLO (Takte 48..59)
   if (section === "SOLO") {
