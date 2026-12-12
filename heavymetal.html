@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Generative Heavy Metal (Heavy Sludge & Solo Edition)</title>
+<title>Generative Heavy Metal (Clean Sustain Edition)</title>
 <script src="gpu-browser.min.js"></script>
 <style>
   html, body {
@@ -264,7 +264,7 @@ function applyBiquad(samples, type, freq, Q, gainDB, sampleRate) {
   return out;
 }
 
-// Karplus-Strong mit wenig Nachschwingen und minimalem Vibrato ("weniger schwingen")
+// Karplus-Strong mit sauberem Nachhall (Sustain), aber ohne Nachhall-Vibrieren/Eiern
 function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   const palmMute = options.palmMute || false;
   const bendSemis = options.bendSemis || 0;
@@ -273,7 +273,7 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   const pinchHarmonic = options.pinchHarmonic || false;
   const pickBrightness = options.pickBrightness ?? 0.68;
 
-  const tailSec = palmMute ? 0.08 : 0.28;
+  const tailSec = palmMute ? 0.16 : 0.75;
   const totalLen = Math.ceil((durationSec + tailSec) * sampleRate);
   const out = new Float32Array(totalLen);
 
@@ -293,9 +293,8 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
     ring[i] = prevNoise * (0.62 + 0.38 * comb);
   }
 
-  // Stärkere Dämpfung als zuvor, damit das Saitenschwingen nicht verwaschen nachzieht
-  const damping = palmMute ? 0.952 : 0.992;
-  const brightness = palmMute ? 0.22 : 0.46;
+  const damping = palmMute ? 0.968 : 0.9968;
+  const brightness = palmMute ? 0.24 : 0.48;
 
   let writeIdx = 0;
   let lastFiltered = 0;
@@ -305,8 +304,10 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
 
     const slideEnv = Math.exp(-t * 24.0);
     const bendEnv = 1.0 - Math.exp(-t * 15.0);
-    const vibDelay = Math.max(0, Math.min(1, (t - 0.18) / 0.16));
-    const vib = Math.sin(2 * Math.PI * 5.2 * t) * vibratoDepth * vibDelay;
+    // Vibrato nur während des gehaltenen Tons aktiv, im Nachhall (t > durationSec) ausblenden
+    const releaseVibFade = t > durationSec ? Math.max(0.0, 1.0 - (t - durationSec) * 14.0) : 1.0;
+    const vibDelay = Math.max(0, Math.min(1, (t - 0.18) / 0.16)) * releaseVibFade;
+    const vib = Math.sin(2 * Math.PI * 5.0 * t) * vibratoDepth * vibDelay;
     const harmonicShift = pinchHarmonic ? 12.0 : 0.0;
 
     const currentMidi = midiTone + harmonicShift + slideFromSemis * slideEnv + bendSemis * bendEnv + vib;
@@ -325,7 +326,7 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
     const filtered = damping * (brightness * delayedSample + (1 - brightness) * lastFiltered);
     lastFiltered = filtered;
 
-    const noteOffEnv = t > durationSec ? Math.exp(-(t - durationSec) * (palmMute ? 45.0 : 28.0)) : 1.0;
+    const noteOffEnv = t > durationSec ? Math.exp(-(t - durationSec) * (palmMute ? 22.0 : 9.5)) : 1.0;
     const sampleVal = (n < initPeriod) ? ring[n] : filtered;
     ring[writeIdx] = sampleVal;
     out[n] = sampleVal * noteOffEnv;
@@ -336,17 +337,16 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   return out;
 }
 
-// Mehr "Matsch" & dichte Röhren-/Fuzz-Sättigung bei erhaltener Trennung von Lead und Rhythmus
 function processThroughMetalRig(drySignal, sampleRate, drive = 1.0, isLead = false) {
   let sig;
   if (!isLead) {
     sig = applyBiquad(drySignal, "highpass", 82, 0.8, 0, sampleRate);
-    sig = applyBiquad(sig, "peaking", 220, 1.1, 4.5, sampleRate);   // Fetterer Matsche-Körper
-    sig = applyBiquad(sig, "peaking", 880, 1.3, 6.0, sampleRate);   // Dichtes Metal-Knurren
+    sig = applyBiquad(sig, "peaking", 220, 1.1, 4.5, sampleRate);
+    sig = applyBiquad(sig, "peaking", 880, 1.3, 6.0, sampleRate);
   } else {
     sig = applyBiquad(drySignal, "highpass", 155, 0.85, 0, sampleRate);
     sig = applyBiquad(sig, "peaking", 620, 1.2, 4.5, sampleRate);
-    sig = applyBiquad(sig, "peaking", 2150, 1.5, 7.5, sampleRate);
+    sig = applyBiquad(sig, "peaking", 2150, 1.5, 8.0, sampleRate);
   }
 
   const chunkSize = sampleRate * 2;
@@ -362,14 +362,14 @@ function processThroughMetalRig(drySignal, sampleRate, drive = 1.0, isLead = fal
     dist = applyBiquad(dist, "highpass", 80, 0.85, 0, sampleRate);
     dist = applyBiquad(dist, "peaking", 130, 1.5, 5.0, sampleRate);
     dist = applyBiquad(dist, "peaking", 360, 1.1, -2.5, sampleRate);
-    dist = applyBiquad(dist, "peaking", 2100, 1.4, -4.0, sampleRate);
+    dist = applyBiquad(dist, "peaking", 2100, 1.4, -4.5, sampleRate);
     dist = applyBiquad(dist, "peaking", 3400, 1.5, 4.5, sampleRate);
     dist = applyBiquad(dist, "lowpass", 4200, 0.85, 0, sampleRate);
   } else {
     dist = applyBiquad(dist, "highpass", 150, 0.9, 0, sampleRate);
-    dist = applyBiquad(dist, "peaking", 1950, 1.5, 6.0, sampleRate);
+    dist = applyBiquad(dist, "peaking", 1950, 1.5, 6.5, sampleRate);
     dist = applyBiquad(dist, "peaking", 3800, 1.3, -3.5, sampleRate);
-    dist = applyBiquad(dist, "lowpass", 4800, 0.85, 0, sampleRate);
+    dist = applyBiquad(dist, "lowpass", 4900, 0.85, 0, sampleRate);
   }
 
   return normalize(dist);
@@ -402,12 +402,13 @@ function renderBassNote(sampleRate, midiTone, durationSec, isDownbeat = false) {
   return normalize(bass);
 }
 
+// Ohne Echo-Taps: reiner, stabiler Nachhall aus den Saiten + sanfte Master-Sättigung
 function applyMasterGlue(buffer) {
   const numChannels = buffer.numberOfChannels;
   for (let ch = 0; ch < numChannels; ch++) {
     const data = buffer.getChannelData(ch);
     for (let i = 0; i < data.length; i++) {
-      data[i] = Math.tanh(data[i] * 1.18) * 0.94;
+      data[i] = Math.tanh(data[i] * 1.15) * 0.94;
     }
   }
 }
@@ -482,7 +483,6 @@ function downloadWav() {
 function initKernels() {
   const sr = audioCtx.sampleRate;
 
-  // Kräftigerer Gain-Matsch für mehr Zerr-Dichte
   ampSaturationGPU = gpu.createKernel(function(inputSignal, drive, isLead) {
     const x = inputSignal[this.thread.x];
     const preGain = (isLead > 0.5 ? 23.0 : 25.5) * drive;
@@ -567,7 +567,7 @@ function generateEvolvingMelody(startDeg, minDeg, maxDeg, density = 0.62) {
 
       barNotes[s] = {
         deg,
-        durSteps: isLong ? Math.min(5.0, gap * 0.85) : Math.max(1.2, gap * 0.80),
+        durSteps: isLong ? Math.min(5.5, gap * 0.90) : Math.max(1.3, gap * 0.85),
         bend: (isLong && Math.random() < 0.4) ? selectRandom([1.0, 2.0]) : 0.0,
         slide: (!isLong && Math.random() < 0.3) ? selectRandom([-3, -2, -1, 2]) : 0.0,
         pinch: (isLong && b >= 4 && Math.random() < 0.25),
@@ -715,7 +715,6 @@ function getScaleTone(scale, deg) {
   return scale[safeIdx];
 }
 
-// Dichter Powerchord inkl. Sub-Oktave für mehr "Matsch"
 function renderDistortedPowerchord(sampleRate, rootTone, durationSec, palmMute, drive) {
   const sRoot = pluckString(sampleRate, rootTone, durationSec, {
     palmMute,
@@ -750,12 +749,11 @@ function playMelodyNote(buffer, state, noteObj, offset, stepSec, bar, twinHarmon
   const melTone = getScaleTone(state.scale, noteObj.deg + cycleShift);
   const melDur = stepSec * noteObj.durSteps;
 
-  // Kaum Vibrato ("weniger schwingen"), damit Töne stabiler stehen
   const dryLead = pluckString(sr, melTone, melDur, {
     palmMute: false,
     bendSemis: noteObj.bend || 0,
     slideFromSemis: noteObj.slide || 0,
-    vibratoDepth: 0.05,
+    vibratoDepth: 0.03,
     pinchHarmonic: noteObj.pinch || false,
     pickBrightness: 0.84
   });
@@ -767,15 +765,15 @@ function playMelodyNote(buffer, state, noteObj, offset, stepSec, bar, twinHarmon
       palmMute: false,
       bendSemis: noteObj.bend || 0,
       slideFromSemis: noteObj.slide || 0,
-      vibratoDepth: 0.04,
+      vibratoDepth: 0.02,
       pickBrightness: 0.80
     });
     const harmGtr = processThroughMetalRig(dryHarm, sr, 1.10, true);
 
-    mixToBuffer(buffer, leadGtr, offset, 0.29, 0.17);
-    mixToBuffer(buffer, harmGtr, offset + Math.round(sr * 0.005), 0.13, 0.25);
+    mixToBuffer(buffer, leadGtr, offset, 0.22, 0.13);
+    mixToBuffer(buffer, harmGtr, offset, 0.10, 0.19);
   } else {
-    mixToBuffer(buffer, leadGtr, offset, 0.28, 0.28);
+    mixToBuffer(buffer, leadGtr, offset, 0.21, 0.21);
   }
 }
 
@@ -796,13 +794,13 @@ function renderStep(buffer, state) {
       const barShift = (bar % 2 === 1) ? 1 : 0;
       const tone = getScaleTone(state.scale, 7 + pattern[arpIdx] + barShift);
 
-      const dryString = pluckString(sr, tone, stepSec * 3.0, {
+      const dryString = pluckString(sr, tone, stepSec * 4.2, {
         palmMute: false,
         vibratoDepth: 0.0,
         pickBrightness: 0.62
       });
       const cleanGtr = processThroughCleanRig(dryString, sr);
-      mixToBuffer(buffer, cleanGtr, offset, 0.16, 0.26);
+      mixToBuffer(buffer, cleanGtr, offset, 0.14, 0.22);
     }
 
     if (bar >= 3) {
@@ -843,26 +841,26 @@ function renderStep(buffer, state) {
     mixToBuffer(buffer, drum, offset, 0.29, 0.26);
   } else {
     if (isDoubleBass) {
-      mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+      mixToBuffer(buffer, state.drums.kickSample, offset, 0.35, 0.35);
       kickHit = true;
     } else if (section === "BREAKDOWN") {
       if (stepInBar === 0 || stepInBar === 3 || stepInBar === 5 || stepInBar === 9 || stepInBar === 12) {
-        mixToBuffer(buffer, state.drums.kickSample, offset, 0.35, 0.35);
+        mixToBuffer(buffer, state.drums.kickSample, offset, 0.36, 0.36);
         kickHit = true;
       }
     } else if (grooveMode === 0) {
       if (stepInBar === 0 || stepInBar === 3 || stepInBar === 6 || stepInBar === 8 || stepInBar === 14) {
-        mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+        mixToBuffer(buffer, state.drums.kickSample, offset, 0.35, 0.35);
         kickHit = true;
       }
     } else if (grooveMode === 1) {
       if (stepInBar === 0 || stepInBar === 2 || stepInBar === 7 || stepInBar === 10 || stepInBar === 11) {
-        mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+        mixToBuffer(buffer, state.drums.kickSample, offset, 0.35, 0.35);
         kickHit = true;
       }
     } else {
       if (stepInBar === 0 || stepInBar === 4 || stepInBar === 6 || stepInBar === 9 || stepInBar === 12 || stepInBar === 15) {
-        mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+        mixToBuffer(buffer, state.drums.kickSample, offset, 0.35, 0.35);
         kickHit = true;
       }
     }
@@ -877,7 +875,7 @@ function renderStep(buffer, state) {
 
     if (stepInBar % 2 === 0) {
       const hat = ((stepInBar + bar * 2) % 6 === 2) ? state.drums.hatOpen : state.drums.hatClosed;
-      mixToBuffer(buffer, hat, offset, 0.13, 0.16);
+      mixToBuffer(buffer, hat, offset, 0.14, 0.17);
     }
   }
 
@@ -888,22 +886,22 @@ function renderStep(buffer, state) {
   else if (section === "MELODY_2" || section === "SOLO" || section === "TWIN_2") activeRiffBlock = state.riffBlockD;
 
   const riffNote = activeRiffBlock[bar % 8][stepInBar];
-  const hasLead = (section === "MELODY_1" || section === "TWIN_1" || section === "MELODY_2" || section === "SOLO" || section === "TWIN_2");
-  const rhythmGain = hasLead ? 0.22 : 0.28;
+  const hasLead = (section === "MELODY_1" || section === "TWIN_1" || section === "MELODY_2" || section === "TWIN_2");
+  const rhythmGain = (section === "SOLO") ? 0.16 : (hasLead ? 0.18 : 0.22);
 
   if (riffNote && riffNote.active) {
     const tone = getScaleTone(state.scale, riffNote.deg);
-    const dur = riffNote.mute ? stepSec * 1.1 : stepSec * 3.0;
+    const dur = riffNote.mute ? stepSec * 1.2 : stepSec * 3.5;
 
     const gtrL = renderDistortedPowerchord(sr, tone, dur, riffNote.mute, 1.15);
     const gtrR = renderDistortedPowerchord(sr, tone, dur, riffNote.mute, 1.25);
 
     mixToBuffer(buffer, gtrL, offset, rhythmGain, 0.02);
-    mixToBuffer(buffer, gtrR, offset + Math.round(sr * 0.007), 0.02, rhythmGain);
+    mixToBuffer(buffer, gtrR, offset, 0.02, rhythmGain);
 
     const bassTone = riffNote.bassOctaveJump ? tone + 12 : tone;
     const bass = renderBassNote(sr, bassTone, dur * 1.15, kickHit);
-    mixToBuffer(buffer, bass, offset, 0.31, 0.31);
+    mixToBuffer(buffer, bass, offset, 0.32, 0.32);
   }
 
   // 4. MELODIE-SEKTIONEN
@@ -921,7 +919,7 @@ function renderStep(buffer, state) {
     if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, true);
   }
 
-  // 5. GITARRENSOLO (Takte 48..59 – straffer Ton ohne starkes Nachschwingen/Vibrato)
+  // 5. GITARRENSOLO (Takte 48..59)
   if (section === "SOLO") {
     const soloBar = bar - 48;
     const isShredPhase = (soloBar >= 5 && soloBar < 10) && (stepInBar >= 6);
@@ -940,10 +938,10 @@ function renderStep(buffer, state) {
 
       const soloTone = getScaleTone(state.scale, state.soloDeg);
       const isLongNote = !isShredPhase && (stepInBar % 4 === 0 && Math.random() < 0.7);
-      const dur = isLongNote ? stepSec * 3.2 : stepSec * 1.1;
+      const dur = isLongNote ? stepSec * 4.2 : stepSec * 1.4;
       const bend = isLongNote ? selectRandom([1.0, 2.0]) : 0.0;
       const slide = (!isLongNote && Math.random() < 0.3) ? selectRandom([-3, -2, 2, 3]) : 0.0;
-      const vib = isLongNote ? 0.06 : 0.0;
+      const vib = isLongNote ? 0.03 : 0.0;
       const pinch = isLongNote && Math.random() < 0.30;
 
       const drySolo = pluckString(sr, soloTone, dur, {
@@ -955,7 +953,7 @@ function renderStep(buffer, state) {
         pickBrightness: 0.86
       });
       const soloGtr = processThroughMetalRig(drySolo, sr, 1.25, true);
-      mixToBuffer(buffer, soloGtr, offset, 0.28, 0.28);
+      mixToBuffer(buffer, soloGtr, offset, 0.38, 0.38);
     }
   }
 }
@@ -977,7 +975,7 @@ function startPlayback(buffer, offset = 0) {
 
   gainNode = audioCtx.createGain();
   gainNode.connect(audioCtx.destination);
-  gainNode.gain.value = 0.48;
+  gainNode.gain.value = 0.42;
 
   source.connect(gainNode);
   startTime = audioCtx.currentTime - offset;
