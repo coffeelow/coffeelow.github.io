@@ -16,7 +16,7 @@
             background-color: #1b4d3e;
             color: #ffffff;
             font-family: system-ui, -apple-system, sans-serif;
-            padding: 12px 20px 285px 20px;
+            padding: 12px 20px 180px 20px;
             margin: 0;
             overflow-x: hidden;
         }
@@ -697,29 +697,41 @@
         handEl.innerHTML = "";
 
         if (hand.length > 0) {
-            const splitIndex = Math.ceil(hand.length / 2);
-            const topRow = document.createElement("div");
-            topRow.className = "hand-row";
+            const isMobile = window.matchMedia("(max-width: 900px)").matches;
 
-            const bottomRow = document.createElement("div");
-            bottomRow.className = "hand-row";
+            if (!isMobile) {
+                const singleRow = document.createElement("div");
+                singleRow.className = "hand-row";
+                hand.forEach((card, idx) => {
+                    singleRow.appendChild(createCardElement(card, idx));
+                });
+                handEl.appendChild(singleRow);
+            } else {
+                const splitIndex = Math.ceil(hand.length / 2);
+                const topRow = document.createElement("div");
+                topRow.className = "hand-row";
 
-            hand.forEach((card, idx) => {
-                const el = createCardElement(card, idx);
-                if (idx < splitIndex) {
-                    topRow.appendChild(el);
-                } else {
-                    bottomRow.appendChild(el);
+                const bottomRow = document.createElement("div");
+                bottomRow.className = "hand-row";
+
+                hand.forEach((card, idx) => {
+                    const el = createCardElement(card, idx);
+                    if (idx < splitIndex) {
+                        topRow.appendChild(el);
+                    } else {
+                        bottomRow.appendChild(el);
+                    }
+                });
+
+                handEl.appendChild(topRow);
+                if (bottomRow.children.length > 0) {
+                    handEl.appendChild(bottomRow);
                 }
-            });
-
-            handEl.appendChild(topRow);
-            if (bottomRow.children.length > 0) {
-                handEl.appendChild(bottomRow);
             }
         }
     }
 
+    window.addEventListener("resize", render);
     document.getElementById("btn-execute").addEventListener("click", executeMove);
     document.getElementById("btn-clear-sel").addEventListener("click", clearSelection);
     document.getElementById("btn-restart").addEventListener("click", startNewGame);
@@ -730,3 +742,4 @@
 
 </body>
 </html>
+
