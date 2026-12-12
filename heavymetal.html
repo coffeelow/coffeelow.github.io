@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Generative Heavy Metal (Clean Sustain Edition)</title>
+<title>Generative Heavy Metal (Quieter Lead & Ha-Ha Voice Edition)</title>
 <script src="gpu-browser.min.js"></script>
 <style>
   html, body {
@@ -304,7 +304,6 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
 
     const slideEnv = Math.exp(-t * 24.0);
     const bendEnv = 1.0 - Math.exp(-t * 15.0);
-    // Vibrato nur während des gehaltenen Tons aktiv, im Nachhall (t > durationSec) ausblenden
     const releaseVibFade = t > durationSec ? Math.max(0.0, 1.0 - (t - durationSec) * 14.0) : 1.0;
     const vibDelay = Math.max(0, Math.min(1, (t - 0.18) / 0.16)) * releaseVibFade;
     const vib = Math.sin(2 * Math.PI * 5.0 * t) * vibratoDepth * vibDelay;
@@ -335,6 +334,62 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   }
 
   return out;
+}
+
+// Frauenstimme, die im Rhythmus „ha ha ha...“ singt
+function renderFemaleHaVoice(sampleRate, baseFreq, syllableDurationSec, count = 4) {
+  const gapSec = syllableDurationSec * 0.16;
+  const totalSec = count * (syllableDurationSec + gapSec);
+  const totalLen = Math.ceil(totalSec * sampleRate);
+  let voice = new Float32Array(totalLen);
+
+  let phase = 0;
+  let lp1 = 0, lp2 = 0;
+
+  for (let n = 0; n < totalLen; n++) {
+    const t = n / sampleRate;
+    const unitLen = syllableDurationSec + gapSec;
+    const sylIdx = Math.min(count - 1, Math.floor(t / unitLen));
+    const localT = t - sylIdx * unitLen;
+
+    if (localT >= 0 && localT < syllableDurationSec) {
+      const p = localT / syllableDurationSec;
+      const attack = Math.min(1.0, localT / 0.025);
+      const release = Math.pow(Math.max(0.0, 1.0 - p), 1.4);
+      const vowelEnv = attack * release;
+
+      const pitchBend = (sylIdx === count - 1 ? 1.06 : 1.0 + 0.02 * Math.sin(p * Math.PI));
+      const vib = 1.0 + 0.008 * Math.sin(2 * Math.PI * 5.6 * t);
+      const f0 = Math.max(195.0, Math.min(340.0, baseFreq * pitchBend * vib));
+
+      phase += (2 * Math.PI * f0) / sampleRate;
+      if (phase > 2 * Math.PI) phase -= 2 * Math.PI;
+
+      const glottal =
+        0.52 * Math.sin(phase) +
+        0.34 * Math.sin(2 * phase) +
+        0.22 * Math.sin(3 * phase) +
+        0.15 * Math.sin(4 * phase) +
+        0.09 * Math.sin(5 * phase);
+
+      const hBreathNoise = (Math.random() * 2 - 1) * Math.exp(-localT * 38.0) * 0.45;
+      const raw = (glottal + hBreathNoise) * vowelEnv;
+
+      const cA = Math.min(0.45, (2 * Math.PI * 820) / sampleRate);
+      const cB = Math.min(0.55, (2 * Math.PI * 1450) / sampleRate);
+      lp1 += cA * (raw - lp1);
+      lp2 += cB * (lp1 - lp2);
+
+      voice[n] = (raw * 0.45 + lp2 * 0.85);
+    }
+  }
+
+  voice = applyBiquad(voice, "highpass", 210, 0.8, 0, sampleRate);
+  voice = applyBiquad(voice, "peaking", 860, 1.8, 6.0, sampleRate);
+  voice = applyBiquad(voice, "peaking", 2400, 1.5, 4.5, sampleRate);
+  voice = applyBiquad(voice, "lowpass", 4400, 0.85, 0, sampleRate);
+
+  return normalize(voice);
 }
 
 function processThroughMetalRig(drySignal, sampleRate, drive = 1.0, isLead = false) {
@@ -402,7 +457,6 @@ function renderBassNote(sampleRate, midiTone, durationSec, isDownbeat = false) {
   return normalize(bass);
 }
 
-// Ohne Echo-Taps: reiner, stabiler Nachhall aus den Saiten + sanfte Master-Sättigung
 function applyMasterGlue(buffer) {
   const numChannels = buffer.numberOfChannels;
   for (let ch = 0; ch < numChannels; ch++) {
@@ -770,10 +824,10 @@ function playMelodyNote(buffer, state, noteObj, offset, stepSec, bar, twinHarmon
     });
     const harmGtr = processThroughMetalRig(dryHarm, sr, 1.10, true);
 
-    mixToBuffer(buffer, leadGtr, offset, 0.22, 0.13);
-    mixToBuffer(buffer, harmGtr, offset, 0.10, 0.19);
+    mixToBuffer(buffer, leadGtr, offset, 0.14, 0.08);
+    mixToBuffer(buffer, harmGtr, offset, 0.07, 0.13);
   } else {
-    mixToBuffer(buffer, leadGtr, offset, 0.21, 0.21);
+    mixToBuffer(buffer, leadGtr, offset, 0.13, 0.13);
   }
 }
 
@@ -800,7 +854,7 @@ function renderStep(buffer, state) {
         pickBrightness: 0.62
       });
       const cleanGtr = processThroughCleanRig(dryString, sr);
-      mixToBuffer(buffer, cleanGtr, offset, 0.14, 0.22);
+      mixToBuffer(buffer, cleanGtr, offset, 0.11, 0.17);
     }
 
     if (bar >= 3) {
@@ -887,7 +941,7 @@ function renderStep(buffer, state) {
 
   const riffNote = activeRiffBlock[bar % 8][stepInBar];
   const hasLead = (section === "MELODY_1" || section === "TWIN_1" || section === "MELODY_2" || section === "TWIN_2");
-  const rhythmGain = (section === "SOLO") ? 0.16 : (hasLead ? 0.18 : 0.22);
+  const rhythmGain = (section === "SOLO") ? 0.14 : (hasLead ? 0.16 : 0.20);
 
   if (riffNote && riffNote.active) {
     const tone = getScaleTone(state.scale, riffNote.deg);
@@ -904,7 +958,7 @@ function renderStep(buffer, state) {
     mixToBuffer(buffer, bass, offset, 0.32, 0.32);
   }
 
-  // 4. MELODIE-SEKTIONEN
+  // 4. MELODIE-SEKTIONEN & FRAUENSTIMME („ha ha ha...“)
   if (section === "MELODY_1") {
     const melNote = state.verse1Melody[bar % 8][stepInBar];
     if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, false);
@@ -917,6 +971,23 @@ function renderStep(buffer, state) {
   } else if (section === "TWIN_2") {
     const melNote = state.chorus2Melody[bar % 8][stepInBar];
     if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, true);
+  }
+
+  const shouldSingHa =
+    (stepInBar === 0 || stepInBar === 8) &&
+    (section === "MELODY_1" || section === "TWIN_1" || section === "MELODY_2" || section === "TWIN_2" || section === "SOLO" || (section === "BREAKDOWN" && bar % 2 === 1));
+
+  if (shouldSingHa) {
+    const degPick = 12 + ((bar * 2 + (stepInBar === 8 ? 1 : 0)) % 7);
+    const midiVal = getScaleTone(state.scale, degPick);
+    const rawFreq = 440.0 * Math.pow(2.0, midiVal / 12.0);
+    let femaleFreq = rawFreq;
+    while (femaleFreq < 215.0) femaleFreq *= 2.0;
+    while (femaleFreq > 325.0) femaleFreq *= 0.5;
+
+    const haCount = (stepInBar === 8 || section === "SOLO") ? 4 : 3;
+    const haVoice = renderFemaleHaVoice(sr, femaleFreq, stepSec * 0.72, haCount);
+    mixToBuffer(buffer, haVoice, offset, 0.22, 0.24);
   }
 
   // 5. GITARRENSOLO (Takte 48..59)
@@ -953,7 +1024,7 @@ function renderStep(buffer, state) {
         pickBrightness: 0.86
       });
       const soloGtr = processThroughMetalRig(drySolo, sr, 1.25, true);
-      mixToBuffer(buffer, soloGtr, offset, 0.38, 0.38);
+      mixToBuffer(buffer, soloGtr, offset, 0.22, 0.22);
     }
   }
 }
@@ -975,7 +1046,7 @@ function startPlayback(buffer, offset = 0) {
 
   gainNode = audioCtx.createGain();
   gainNode.connect(audioCtx.destination);
-  gainNode.gain.value = 0.42;
+  gainNode.gain.value = 0.38;
 
   source.connect(gainNode);
   startTime = audioCtx.currentTime - offset;
@@ -1084,4 +1155,3 @@ async function toggleAudio() {
 
 </body>
 </html>
-
