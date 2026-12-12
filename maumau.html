@@ -7,15 +7,15 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
     <style>
         :root {
-            --card-w: 96px;
-            --card-h: 138px;
+            --card-w: 88px;
+            --card-h: 126px;
         }
 
         body {
             background-color: #1b4d3e;
             color: #ffffff;
             font-family: system-ui, -apple-system, sans-serif;
-            padding: 12px 20px 210px 20px;
+            padding: 12px 20px 295px 20px;
             margin: 0;
             overflow-x: hidden;
         }
@@ -129,11 +129,13 @@
             bottom: 0;
             left: 0;
             right: 0;
-            background: linear-gradient(to top, rgba(10, 32, 25, 0.96) 75%, rgba(10, 32, 25, 0));
-            padding: 24px 20px 14px 20px;
+            background: linear-gradient(to top, rgba(10, 32, 25, 0.98) 82%, rgba(10, 32, 25, 0));
+            padding: 20px 16px 14px 16px;
             display: flex;
-            justify-content: center;
-            align-items: flex-end;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
             z-index: 100;
         }
 
@@ -142,14 +144,14 @@
             flex-direction: row;
             flex-wrap: nowrap;
             justify-content: center;
-            align-items: flex-end;
+            align-items: center;
             max-width: 100%;
         }
 
         .hand-card {
             position: relative;
             flex: 0 0 auto;
-            margin-left: -34px;
+            margin-left: -24px;
             cursor: pointer;
             transition: transform 0.15s ease, filter 0.15s ease;
             border-radius: 7px;
@@ -171,12 +173,12 @@
         }
 
         .hand-card:hover {
-            transform: translateY(-20px);
+            transform: translateY(-10px);
             z-index: 50 !important;
         }
 
         .hand-card.selected {
-            transform: translateY(-28px);
+            transform: translateY(-16px);
             z-index: 60 !important;
         }
 
@@ -197,8 +199,8 @@
 
         @media (max-width: 900px) {
             :root {
-                --card-w: 66px;
-                --card-h: 96px;
+                --card-w: 62px;
+                --card-h: 90px;
             }
 
             body {
@@ -206,28 +208,20 @@
             }
 
             .hand-dock {
-                padding: 16px 10px 12px 10px;
+                padding: 14px 10px 12px 10px;
+                gap: 8px;
             }
 
-            .hand-row {
-                flex-wrap: wrap;
-                justify-content: center;
-                align-items: center;
-                gap: 8px 6px;
-                max-width: 460px;
-            }
-
-            .hand-card,
-            .hand-card:first-child {
-                margin-left: 0;
+            .hand-card {
+                margin-left: -18px;
             }
 
             .hand-card:hover {
-                transform: translateY(-8px);
+                transform: translateY(-7px);
             }
 
             .hand-card.selected {
-                transform: translateY(-12px);
+                transform: translateY(-11px);
             }
         }
     </style>
@@ -286,9 +280,7 @@
     <div id="piles" class="piles-container"></div>
 </div>
 
-<div class="hand-dock">
-    <div id="hand" class="hand-row"></div>
-</div>
+<div id="hand" class="hand-dock"></div>
 
 <script>
     function createDeck() {
@@ -421,6 +413,28 @@
         render();
     }
 
+    function createHandCardElement(card, idx) {
+        const cardDiv = document.createElement("div");
+        cardDiv.className = "hand-card";
+        cardDiv.style.zIndex = idx + 1;
+
+        if (idx === selectedHandIndex) {
+            cardDiv.classList.add("selected");
+        }
+        if (!gameOver && !isCardPlayableNow(card)) {
+            cardDiv.classList.add("unplayable");
+        }
+
+        const img = document.createElement("img");
+        img.src = card.src;
+        img.alt = card.label;
+        img.title = card.label;
+
+        cardDiv.appendChild(img);
+        cardDiv.addEventListener("click", () => selectHandCard(idx));
+        return cardDiv;
+    }
+
     function render() {
         const pilesEl = document.getElementById("piles");
         const handEl = document.getElementById("hand");
@@ -483,27 +497,28 @@
         });
 
         handEl.innerHTML = "";
-        hand.forEach((card, idx) => {
-            const cardDiv = document.createElement("div");
-            cardDiv.className = "hand-card";
-            cardDiv.style.zIndex = idx + 1;
+        if (hand.length > 0) {
+            const splitIndex = Math.ceil(hand.length / 2);
+            const topRow = document.createElement("div");
+            topRow.className = "hand-row";
 
-            if (idx === selectedHandIndex) {
-                cardDiv.classList.add("selected");
+            const bottomRow = document.createElement("div");
+            bottomRow.className = "hand-row";
+
+            hand.forEach((card, idx) => {
+                const el = createHandCardElement(card, idx);
+                if (idx < splitIndex) {
+                    topRow.appendChild(el);
+                } else {
+                    bottomRow.appendChild(el);
+                }
+            });
+
+            handEl.appendChild(topRow);
+            if (bottomRow.children.length > 0) {
+                handEl.appendChild(bottomRow);
             }
-            if (!gameOver && !isCardPlayableNow(card)) {
-                cardDiv.classList.add("unplayable");
-            }
-
-            const img = document.createElement("img");
-            img.src = card.src;
-            img.alt = card.label;
-            img.title = card.label;
-
-            cardDiv.appendChild(img);
-            cardDiv.addEventListener("click", () => selectHandCard(idx));
-            handEl.appendChild(cardDiv);
-        });
+        }
     }
 
     document.getElementById("btn-restart").addEventListener("click", startNewGame);
@@ -513,4 +528,3 @@
 
 </body>
 </html>
-
