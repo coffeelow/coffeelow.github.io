@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generative Heavy Metal (Sludge & Melodic Edition)</title>
+<script src="gpu-browser.min.js"></script>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #0b0b0d;
+    color: #eee;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.4rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #c82828;
+    text-shadow: 0 0 12px rgba(200, 40, 40, 0.45);
+  }
+
+  #toggleBtn {
+    width: 240px;
+    height: 80px;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 2px solid #8a1c1c;
+    border-radius: 12px;
+    cursor: pointer;
+    background: #b82020;
+    color: #fff;
+    box-shadow: 0 0 20px rgba(184, 32, 32, 0.35);
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  #toggleBtn:hover {
+    background: #d42626;
+  }
+
+  #toggleBtn:active {
+    transform: scale(0.98);
+  }
+
+  #toggleBtn.running {
+    background: #222;
+    border-color: #555;
+    box-shadow: none;
+  }
+
+  #toggleBtn.running:hover {
+    background: #333;
+  }
+
+  #downloadBtn {
+    width: 240px;
+    height: 44px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border: 1px solid #444;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #1c1c22;
+    color: #eee;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  #downloadBtn:hover:not(:disabled) {
+    background: #2a2a33;
+    border-color: #c82828;
+  }
+
+  #downloadBtn:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  #progress {
+    width: 240px;
+    height: 16px;
+    appearance: none;
+    border: 1px solid #333;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1a1a1e;
+  }
+
+  #progress::-webkit-progress-bar {
+    background: #1a1a1e;
+  }
+
+  #progress::-webkit-progress-value {
+    background: linear-gradient(90deg, #8a1c1c, #e63939);
+    transition: width 0.08s linear;
+  }
+
+  #progress::-moz-progress-bar {
+    background: #d42626;
+  }
+
+  #status {
+    font-size: 0.9rem;
+    color: #999;
+    letter-spacing: 0.05em;
+    min-height: 1.2em;
+  }
+</style>
+</head>
+<body>
+
+<h1>Heavy Metal Engine</h1>
+<button id="toggleBtn" onclick="toggleAudio()">Start</button>
+<progress id="progress" value="0" max="100"></progress>
+<button id="downloadBtn" onclick="downloadWav()" disabled>Download WAV</button>
+<div id="status">Bereit</div>
+
+<script>
+function initGPU() {
+  try {
+    return new window.GPU.GPU();
+  } catch (e) {
+    return new GPU();
+  }
+}
+
+const gpu = initGPU();
+
+var audioCtx = null;
+var channels = 2;
+var seconds = 120;
+var frameCount = 0;
+
+var computingBuffer = null;
+var readyBuffer = null;
+var activeBuffer = null;
+var downloadableBuffer = null;
+var downloadableBpm = 136;
+
+var source = null;
+var playing = false;
+var needNewTrack = true;
+var gainNode = null;
+var isRunning = false;
+var makeTimer = null;
+var playTimer = null;
+
+var startTime = 0;
+var pauseOffset = 0;
+
+let ampSaturationGPU = null;
+let metalDrumGPU = null;
+let songState = null;
+
+function rand(n) {
+  return Math.floor(n * Math.random() * 0.9999);
+}
+
+function selectRandom(xs) {
+  return xs[Math.floor(Math.random() * xs.length)];
+}
+
+const METAL_SCALES = [
+  [0, 2, 3, 5, 7, 8, 10], // Natural Minor (E-Moll / Iron Maiden / Black Sabbath)
+  [0, 1, 4, 5, 7, 8, 10], // Phrygian Dominant (Metallica / Slayer)
+  [0, 2, 3, 5, 7, 8, 11], // Harmonic Minor (Neoclassical Metal)
+  [0, 1, 3, 5, 7, 8, 10]  // Phrygian (Doom / Sludge Metal)
+];
+
+function buildExtendedScale(intervals, rootMidiOffset) {
+  let out = [];
+  for (let oct = -1; oct <= 3; oct++) {
+    for (let i = 0; i < intervals.length; i++) {
+      out.push(rootMidiOffset + oct * 12 + intervals[i]);
+    }
+  }
+  return out;
+}
+
+function normalize(xs) {
+  let max = 0.00001;
+  for (let i = 0; i < xs.length; i++) {
+    const a = Math.abs(xs[i]);
+    if (a > max) max = a;
+  }
+  for (let i = 0; i < xs.length; i++) {
+    xs[i] /= max;
+  }
+  return xs;
+}
+
+function mixToBuffer(buffer, samples, offset, gainL, gainR) {
+  const ch0 = buffer.getChannelData(0);
+  const ch1 = buffer.getChannelData(1);
+  const len = samples.length;
+  const maxLen = ch0.length;
+
+  for (let i = 0; i < len; i++) {
+    const idx = offset + i;
+    if (idx >= 0 && idx < maxLen) {
+      const s = samples[i];
+      ch0[idx] += s * gainL;
+      ch1[idx] += s * gainR;
+    }
+  }
+}
+
+function applyBiquad(samples, type, freq, Q, gainDB, sampleRate) {
+  const out = new Float32Array(samples.length);
+  const w0 = (2 * Math.PI * freq) / sampleRate;
+  const cosW0 = Math.cos(w0);
+  const sinW0 = Math.sin(w0);
+  const alpha = sinW0 / (2 * Q);
+  const A = Math.pow(10, gainDB / 40);
+
+  let b0 = 1, b1 = 0, b2 = 0, a0 = 1, a1 = 0, a2 = 0;
+
+  if (type === "lowpass") {
+    b0 = (1 - cosW0) / 2;
+    b1 = 1 - cosW0;
+    b2 = (1 - cosW0) / 2;
+    a0 = 1 + alpha;
+    a1 = -2 * cosW0;
+    a2 = 1 - alpha;
+  } else if (type === "highpass") {
+    b0 = (1 + cosW0) / 2;
+    b1 = -(1 + cosW0);
+    b2 = (1 + cosW0) / 2;
+    a0 = 1 + alpha;
+    a1 = -2 * cosW0;
+    a2 = 1 - alpha;
+  } else if (type === "peaking") {
+    b0 = 1 + alpha * A;
+    b1 = -2 * cosW0;
+    b2 = 1 - alpha * A;
+    a0 = 1 + alpha / A;
+    a1 = -2 * cosW0;
+    a2 = 1 - alpha / A;
+  }
+
+  b0 /= a0; b1 /= a0; b2 /= a0;
+  a1 /= a0; a2 /= a0;
+
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < samples.length; i++) {
+    const x0 = samples[i];
+    const y0 = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    out[i] = y0;
+    x2 = x1; x1 = x0;
+    y2 = y1; y1 = y0;
+  }
+  return out;
+}
+
+// Karplus-Strong Physical Modeling mit Slide-Unterstützung & schwerem Sustain
+function pluckString(sampleRate, midiTone, durationSec, options = {}) {
+  const palmMute = options.palmMute || false;
+  const bendSemis = options.bendSemis || 0;
+  const slideFromSemis = options.slideFromSemis || 0;
+  const vibratoDepth = options.vibratoDepth || 0;
+  const pinchHarmonic = options.pinchHarmonic || false;
+  const pickBrightness = options.pickBrightness ?? 0.65;
+
+  const tailSec = palmMute ? 0.24 : 0.65;
+  const totalLen = Math.ceil((durationSec + tailSec) * sampleRate);
+  const out = new Float32Array(totalLen);
+
+  const startTone = midiTone + slideFromSemis;
+  const baseFreq = 440.0 * Math.pow(2.0, startTone / 12.0);
+  const minFreq = 440.0 * Math.pow(2.0, (midiTone + Math.min(0, bendSemis, slideFromSemis)) / 12.0) * 0.85;
+  const maxDelay = Math.max(4, Math.ceil(sampleRate / minFreq) + 6);
+  const ring = new Float32Array(maxDelay);
+
+  const initPeriod = Math.max(2, Math.round(sampleRate / baseFreq));
+  let prevNoise = 0;
+  for (let i = 0; i < initPeriod; i++) {
+    const white = Math.random() * 2 - 1;
+    const pickPos = pinchHarmonic ? 0.24 : 0.16;
+    const comb = Math.sin((i / initPeriod) * Math.PI / pickPos);
+    prevNoise = prevNoise * (1 - pickBrightness) + white * pickBrightness;
+    ring[i] = prevNoise * (0.62 + 0.38 * comb);
+  }
+
+  // Etwas längeres Sustain auch bei Palm-Mutes für den "matschigeren" Heavy-Wall-Sound
+  const damping = palmMute ? 0.974 : 0.9978;
+  const brightness = palmMute ? 0.26 : 0.46;
+
+  let writeIdx = 0;
+  let lastFiltered = 0;
+
+  for (let n = 0; n < totalLen; n++) {
+    const t = n / sampleRate;
+
+    // Schneller Finger-Slide am Anfang + Bend + verzögertes Vibrato
+    const slideEnv = Math.exp(-t * 18.0);
+    const bendEnv = 1.0 - Math.exp(-t * 11.0);
+    const vibDelay = Math.max(0, Math.min(1, (t - 0.14) / 0.16));
+    const vib = Math.sin(2 * Math.PI * 5.5 * t) * vibratoDepth * vibDelay;
+    const harmonicShift = pinchHarmonic ? 12.0 : 0.0;
+
+    const currentMidi = midiTone + harmonicShift + slideFromSemis * slideEnv + bendSemis * bendEnv + vib;
+    const instFreq = 440.0 * Math.pow(2.0, currentMidi / 12.0);
+    const exactDelay = Math.max(2.0, Math.min(maxDelay - 2, sampleRate / instFreq));
+
+    const intDelay = Math.floor(exactDelay);
+    const frac = exactDelay - intDelay;
+
+    let idx1 = writeIdx - intDelay;
+    if (idx1 < 0) idx1 += maxDelay;
+    let idx2 = idx1 - 1;
+    if (idx2 < 0) idx2 += maxDelay;
+
+    const delayedSample = ring[idx1] * (1 - frac) + ring[idx2] * frac;
+    const filtered = damping * (brightness * delayedSample + (1 - brightness) * lastFiltered);
+    lastFiltered = filtered;
+
+    const noteOffEnv = t > durationSec ? Math.exp(-(t - durationSec) * (palmMute ? 26.0 : 14.0)) : 1.0;
+    const sampleVal = (n < initPeriod) ? ring[n] : filtered;
+    ring[writeIdx] = sampleVal;
+    out[n] = sampleVal * noteOffEnv;
+
+    writeIdx = (writeIdx + 1) % maxDelay;
+  }
+
+  return out;
+}
+
+// MATSCHIGER HIGH-GAIN AMP (Mesa Rectifier / Fuzz-Sludge Sag) + 4x12" Cabinet
+function processThroughMetalRig(drySignal, sampleRate, drive = 1.0, isLead = false) {
+  // 1. Pre-EQ: Tieferer Bass-Anteil bleibt drin (62 Hz statt 95 Hz) + fetter Low-Mid-Boost (220 Hz)
+  // Genau das macht den Amp "matschiger", dicker und drückender!
+  let sig = applyBiquad(drySignal, "highpass", 62, 0.7, 0, sampleRate);
+  if (!isLead) {
+    sig = applyBiquad(sig, "peaking", 210, 1.1, 6.5, sampleRate);  // Dicker Tiefmitten-Schub
+    sig = applyBiquad(sig, "peaking", 780, 1.3, 6.0, sampleRate);  // Röhren-Sättigung
+  } else {
+    sig = applyBiquad(sig, "peaking", 380, 1.0, 4.0, sampleRate);  // Warmer Lead-Körper
+    sig = applyBiquad(sig, "peaking", 1150, 1.4, 9.5, sampleRate); // Singender Lead-Fokus
+  }
+
+  // 2. GPU High-Gain Röhren- & Fuzz-Sättigung
+  const chunkSize = sampleRate * 2;
+  const padded = new Float32Array(chunkSize);
+  const copyLen = Math.min(sig.length, chunkSize);
+  for (let i = 0; i < copyLen; i++) padded[i] = sig[i];
+
+  const distFull = ampSaturationGPU(padded, drive, isLead ? 1.0 : 0.0);
+  let dist = new Float32Array(copyLen);
+  for (let i = 0; i < copyLen; i++) dist[i] = distFull[i];
+
+  // 3. 4x12" Oversized Heavy Cabinet (dunkler, wärmer & wuchtiger abgestimmt)
+  dist = applyBiquad(dist, "highpass", 68, 0.85, 0, sampleRate);
+  dist = applyBiquad(dist, "peaking", 105, 1.6, 6.0, sampleRate);   // Fetter 4x12" Sub-Punch
+  dist = applyBiquad(dist, "peaking", 480, 1.1, -3.5, sampleRate);  // Nicht zu stark ausgedünnt -> mehr Matsch/Fülle
+  dist = applyBiquad(dist, "peaking", 2150, 1.5, 4.5, sampleRate);  // Durchsetzungsfähigkeit
+  dist = applyBiquad(dist, "lowpass", isLead ? 4300 : 3750, 0.85, 0, sampleRate); // Dunkler, fetter Metal-Ton
+
+  return normalize(dist);
+}
+
+function processThroughCleanRig(drySignal, sampleRate) {
+  let sig = applyBiquad(drySignal, "highpass", 75, 0.7, 0, sampleRate);
+  sig = applyBiquad(sig, "peaking", 280, 1.1, 3.5, sampleRate);
+  sig = applyBiquad(sig, "peaking", 2600, 1.3, 2.5, sampleRate);
+  sig = applyBiquad(sig, "lowpass", 5200, 0.75, 0, sampleRate);
+  return normalize(sig);
+}
+
+function renderBassNote(sampleRate, midiTone, durationSec) {
+  const dry = pluckString(sampleRate, midiTone, durationSec, {
+    palmMute: false,
+    pickBrightness: 0.32
+  });
+  let bass = applyBiquad(dry, "lowpass", 880, 0.8, 0, sampleRate);
+  bass = applyBiquad(bass, "peaking", 68, 1.5, 7.5, sampleRate);
+  bass = applyBiquad(bass, "peaking", 680, 1.4, 4.0, sampleRate);
+  for (let i = 0; i < bass.length; i++) {
+    bass[i] = Math.tanh(bass[i] * 2.8);
+  }
+  return normalize(bass);
+}
+
+function applyMasterGlue(buffer) {
+  const sr = buffer.sampleRate;
+  const numChannels = buffer.numberOfChannels;
+
+  // Dichter Stereo-Raum + Slapback-Echo für den breiten "Wall of Sound"-Matsch
+  const delays = [
+    Math.floor(0.036 * sr),
+    Math.floor(0.074 * sr),
+    Math.floor(0.118 * sr)
+  ];
+
+  for (let ch = 0; ch < numChannels; ch++) {
+    const data = buffer.getChannelData(ch);
+    const dry = new Float32Array(data);
+    const d1 = delays[ch % 3];
+    const d2 = delays[(ch + 1) % 3];
+    const d3 = delays[(ch + 2) % 3];
+
+    for (let i = d1; i < data.length; i++) data[i] += dry[i - d1] * 0.16;
+    for (let i = d2; i < data.length; i++) data[i] += dry[i - d2] * 0.09;
+    for (let i = d3; i < data.length; i++) data[i] += dry[i - d3] * 0.04;
+
+    for (let i = 0; i < data.length; i++) {
+      data[i] = Math.tanh(data[i] * 1.28) * 0.94;
+    }
+  }
+}
+
+function audioBufferToWavBlob(buffer) {
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const numFrames = buffer.length;
+  const bytesPerSample = 2;
+  const blockAlign = numChannels * bytesPerSample;
+  const byteRate = sampleRate * blockAlign;
+  const dataSize = numFrames * blockAlign;
+
+  const wavBuffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(wavBuffer);
+
+  function writeString(offset, str) {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  }
+
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, 16, true);
+  writeString(36, "data");
+  view.setUint32(40, dataSize, true);
+
+  const channelData = [];
+  for (let ch = 0; ch < numChannels; ch++) {
+    channelData.push(buffer.getChannelData(ch));
+  }
+
+  let offset = 44;
+  for (let i = 0; i < numFrames; i++) {
+    for (let ch = 0; ch < numChannels; ch++) {
+      let sample = Math.max(-1, Math.min(1, channelData[ch][i]));
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+      offset += 2;
+    }
+  }
+
+  return new Blob([wavBuffer], { type: "audio/wav" });
+}
+
+function downloadWav() {
+  if (!downloadableBuffer) return;
+
+  const blob = audioBufferToWavBlob(downloadableBuffer);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.style.display = "none";
+  a.href = url;
+  a.download = `heavymetal_${downloadableBpm}bpm.wav`;
+  document.body.appendChild(a);
+  a.click();
+
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 200);
+}
+
+function initKernels() {
+  const sr = audioCtx.sampleRate;
+
+  // GPU Kernel: Dreistufige High-Gain-Röhren- & Fuzz-Sättigung (mehr Gain & Kompressions-Matsch)
+  ampSaturationGPU = gpu.createKernel(function(inputSignal, drive, isLead) {
+    const x = inputSignal[this.thread.x];
+    const preGain = (isLead > 0.5 ? 28.0 : 25.0) * drive;
+
+    // Stufe 1: Asymmetrische Preamp-Röhre
+    const s1 = Math.tanh(x * preGain + 0.18) - 0.178;
+    // Stufe 2: Harte Fuzz/Rectifier-Zerre für dichte Intermodulation
+    const s2 = Math.tanh(s1 * 4.8 - 0.11) + 0.109;
+    // Stufe 3: Endstufen-Sag & Sättigung
+    const s3 = Math.tanh(s2 * 2.5);
+
+    return s3;
+  }).setOutput([sr * 2]);
+
+  metalDrumGPU = gpu.createKernel(function(sampleRate, drumType, pitchMod) {
+    const t = this.thread.x / sampleRate;
+    const idx = this.thread.x;
+    const pi2 = 6.283185307179586;
+
+    const s1 = idx * 0.7548776662 + drumType * 1.137;
+    const s2 = idx * 0.5698402910 + pitchMod * 2.293;
+    const noise = ((s1 - Math.floor(s1)) + (s2 - Math.floor(s2))) - 1.0;
+
+    if (drumType === 0) {
+      if (t > 0.35) return 0.0;
+      const pitchEnv = 46.0 + 185.0 * Math.exp(-t * 44.0);
+      const body = Math.sin(pitchEnv * t * pi2) * Math.exp(-t * 11.5);
+      const click = Math.sin(3600.0 * t * pi2) * Math.exp(-t * 150.0) * 0.48;
+      return Math.tanh((body + click) * 2.3);
+    } else if (drumType === 1) {
+      if (t > 0.45) return 0.0;
+      const shellFreq = 182.0 * (1.0 + 0.48 * Math.exp(-t * 58.0));
+      const shell = Math.sin(shellFreq * t * pi2) * Math.exp(-t * 14.5);
+      const snareWire = noise * Math.exp(-t * 9.0) * 0.88;
+      return Math.tanh((shell * 0.82 + snareWire) * 2.1);
+    } else if (drumType === 2) {
+      if (t > 0.22) return 0.0;
+      const metal = Math.sin(6420.0 * t * pi2) + Math.sin(8910.0 * t * pi2) + Math.sin(11340.0 * t * pi2);
+      const env = Math.exp(-t * (26.0 - pitchMod * 12.0));
+      return (noise * 0.65 + metal * 0.14) * env * 0.75;
+    } else if (drumType === 3) {
+      if (t > 1.45) return 0.0;
+      const c1 = Math.sin(3120.0 * t * pi2) + Math.sin(4670.0 * t * pi2);
+      const c2 = Math.sin(6890.0 * t * pi2) + Math.sin(9430.0 * t * pi2);
+      const env = Math.exp(-t * 2.3) * (1.0 - Math.exp(-t * 180.0));
+      return (noise * 0.6 + (c1 + c2) * 0.12) * env * 0.85;
+    } else {
+      if (t > 0.55) return 0.0;
+      const tomBase = (85.0 + pitchMod * 55.0) * (1.0 + 0.35 * Math.exp(-t * 22.0));
+      const tomWave = Math.sin(tomBase * t * pi2) + 0.3 * Math.sin(tomBase * 1.58 * t * pi2);
+      return Math.tanh(tomWave * Math.exp(-t * 7.5) * 1.8);
+    }
+  }).setOutput([sr * 2]);
+}
+
+// Generator für eine abwechslungsreiche 4-taktige Melodie-Phrase (64 Sechzehntel-Schritte)
+// Struktur: Takt 1 (Frage) -> Takt 2 (Antwort) -> Takt 3 (Steigerung) -> Takt 4 (Auflösung / Turnaround)
+function generate4BarMelody(startDeg, minDeg, maxDeg, density = 0.65) {
+  const bars = [];
+
+  // Takt 1: Hauptmotiv ("Frage")
+  const motifA = new Array(16).fill(null);
+  let deg = startDeg;
+  const motifANotes = [];
+
+  for (let s = 0; s < 16; s += 2) {
+    if (s === 0 || Math.random() < density) {
+      if (s > 0) {
+        const jump = selectRandom([-3, -2, -1, 1, 2, 3, 4]);
+        deg = Math.max(minDeg, Math.min(maxDeg, deg + jump));
+      }
+      const isLong = (s % 4 === 0 && Math.random() < 0.65);
+      const note = {
+        deg,
+        durSteps: isLong ? 3.8 : 2.1,
+        bend: (isLong && Math.random() < 0.35) ? selectRandom([1.0, 2.0]) : 0.0,
+        slide: (!isLong && Math.random() < 0.3) ? selectRandom([-2, -1, 2]) : 0.0,
+        harmonyOffset: 2 // Terz-Harmonie für Twin-Guitar-Passagen
+      };
+      motifA[s] = note;
+      motifANotes.push({ step: s, ...note });
+      if (isLong) s += 2; // Platz für lange Note lassen
+    }
+  }
+  bars.push(motifA);
+
+  // Takt 2: Variation von Takt 1 ("Antwort" auf anderer Tonstufe)
+  const motifB = new Array(16).fill(null);
+  const shiftB = selectRandom([-2, -1, 1, 2]);
+  for (const n of motifANotes) {
+    const newDeg = Math.max(minDeg, Math.min(maxDeg, n.deg + shiftB));
+    motifB[n.step] = { ...n, deg: newDeg, bend: (n.step === 8 ? 1.0 : 0.0) };
+  }
+  // Am Ende von Takt 2 eine kleine Überleitungs-Figur
+  if (!motifB[14]) {
+    motifB[14] = {
+      deg: Math.max(minDeg, Math.min(maxDeg, deg + 1)),
+      durSteps: 2.0,
+      bend: 0.0,
+      slide: -1,
+      harmonyOffset: 2
+    };
+  }
+  bars.push(motifB);
+
+  // Takt 3: Kontrastierende Steigerung (höhere Lage & mehr Bewegung)
+  const motifC = new Array(16).fill(null);
+  let degC = Math.min(maxDeg, startDeg + 3);
+  for (let s = 0; s < 16; s++) {
+    const stepChance = (s % 2 === 0) ? 0.78 : 0.32;
+    if (s === 0 || Math.random() < stepChance) {
+      degC += selectRandom([-2, -1, 1, 2, 3]);
+      degC = Math.max(minDeg + 2, Math.min(maxDeg + 2, degC));
+      const isLong = (s % 4 === 0 && Math.random() < 0.45);
+      motifC[s] = {
+        deg: degC,
+        durSteps: isLong ? 3.5 : 1.4,
+        bend: (s === 0) ? 2.0 : 0.0,
+        slide: 0.0,
+        harmonyOffset: 2
+      };
+      if (isLong) s += 2;
+    }
+  }
+  bars.push(motifC);
+
+  // Takt 4: Klimax & Auflösung zurück zum Grundton/Quinte
+  const motifD = new Array(16).fill(null);
+  const climaxDeg = Math.min(maxDeg + 2, degC + 2);
+  motifD[0] = { deg: climaxDeg, durSteps: 4.5, bend: 2.0, slide: 0.0, harmonyOffset: 2 };
+  motifD[6] = { deg: Math.max(minDeg, climaxDeg - 2), durSteps: 2.2, bend: 0.0, slide: 0.0, harmonyOffset: 2 };
+  motifD[8] = { deg: Math.max(minDeg, climaxDeg - 3), durSteps: 2.2, bend: 0.0, slide: 0.0, harmonyOffset: 2 };
+  motifD[10] = { deg: Math.max(minDeg, climaxDeg - 4), durSteps: 2.2, bend: 0.0, slide: 0.0, harmonyOffset: 2 };
+  // Zielnote auf der 4 (entweder Grundton-Oktave 7 oder Quinte 11)
+  const targetDeg = selectRandom([7, 11, 14]);
+  motifD[12] = { deg: targetDeg, durSteps: 4.2, bend: 0.0, slide: -2, harmonyOffset: 2 };
+  bars.push(motifD);
+
+  return bars;
+}
+
+function createSongBlueprint(sampleRate) {
+  // Etwas wuchtigeres Tempo (126 - 148 BPM) für mehr Groove & Schwere
+  const bpm = 126 + rand(22);
+  const sixteenthSamples = Math.round((60 / bpm / 4) * sampleRate);
+  const totalSixteenths = Math.floor((seconds * sampleRate) / sixteenthSamples);
+
+  // Tiefe Drop-D / D-Standard / C#-Stimmung (-31 = D2, -32 = C#2, -29 = E2)
+  const roots = [-31, -32, -29];
+  const root = selectRandom(roots);
+  const scaleIntervals = selectRandom(METAL_SCALES);
+  const scale = buildExtendedScale(scaleIntervals, root);
+
+  // Haupt-Riff (16 Sechzehntel) + zweites Variations-Riff für den Refrain
+  const mainRiff = [];
+  const chorusRiff = [];
+  for (let i = 0; i < 16; i++) {
+    if (i % 4 === 0) {
+      mainRiff.push({ deg: 0, mute: true, active: true });
+      chorusRiff.push({ deg: selectRandom([0, 3, 5]), mute: false, active: true });
+    } else if (i === 1 || i === 2 || i === 5 || i === 9 || i === 10) {
+      mainRiff.push({ deg: 0, mute: true, active: Math.random() < 0.85 });
+      chorusRiff.push({ deg: 0, mute: true, active: Math.random() < 0.65 });
+    } else if (i === 6 || i === 11 || i === 14) {
+      const deg = selectRandom([1, 3, 4, 5, 6]);
+      mainRiff.push({ deg, mute: false, active: true });
+      chorusRiff.push({ deg: selectRandom([3, 4, 5, 6]), mute: false, active: true });
+    } else {
+      mainRiff.push({ deg: 0, mute: true, active: Math.random() < 0.45 });
+      chorusRiff.push({ deg: 0, mute: false, active: Math.random() < 0.35 });
+    }
+  }
+
+  const introArp = [0, 4, 7, 8, 11, 8, 7, 4];
+
+  // Drei verschiedene 4-taktige Melodie-Themen für maximale Varianz!
+  const introLeadMelody = generate4BarMelody(11, 7, 16, 0.55);   // Atmosphärische Intro-Melodie
+  const verseMelody     = generate4BarMelody(10, 7, 17, 0.68);   // Treibende Strophen-Melodie
+  const chorusMelody    = generate4BarMelody(14, 10, 20, 0.78);  // Hymnischer Twin-Guitar-Refrain
+
+  const kickSample = normalize(Array.from(metalDrumGPU(sampleRate, 0, 0.5)));
+  const snareSample = normalize(Array.from(metalDrumGPU(sampleRate, 1, 0.5)));
+  const hatClosed = normalize(Array.from(metalDrumGPU(sampleRate, 2, 0.0)));
+  const hatOpen = normalize(Array.from(metalDrumGPU(sampleRate, 2, 0.85)));
+  const crashSample = normalize(Array.from(metalDrumGPU(sampleRate, 3, 0.5)));
+  const tomHigh = normalize(Array.from(metalDrumGPU(sampleRate, 4, 0.8)));
+  const tomLow = normalize(Array.from(metalDrumGPU(sampleRate, 4, 0.2)));
+
+  return {
+    bpm,
+    sixteenthSamples,
+    totalSixteenths,
+    step: 0,
+    root,
+    scale,
+    mainRiff,
+    chorusRiff,
+    introArp,
+    introLeadMelody,
+    verseMelody,
+    chorusMelody,
+    soloDeg: 15,
+    drums: { kickSample, snareSample, hatClosed, hatOpen, crashSample, tomHigh, tomLow }
+  };
+}
+
+// Erweiterter Song-Aufbau mit deutlich mehr Melodie-Anteil:
+// Takte 0..7:   INTRO (Clean Arpeggio + ab Takt 4 singende Intro-Lead-Melodie!)
+// Takte 8..15:  HEAVY RIFF (Verzerrte Sludge-Gitarrenwand + Drums)
+// Takte 16..27: MELODIE STROPHE (Verzerrtes Riff + abwechslungsreiche 4-Takt-Melodie)
+// Takte 28..35: TWIN-GUITAR REFRAIN (Zweistimmige Melodie-Gitarren + offene Powerchords)
+// Takte 36..51: GITARRENSOLO (Virtuoses Solo mit Arpeggios, Bends, Vibrato, Pinch-Harmonics)
+// Takte 52..end: FINALE TWIN-GUITAR REFRAIN & HEAVY OUTRO
+function getSectionInfo(bar) {
+  if (bar < 8) return { name: "Intro (Arpeggio & Lead)", id: "INTRO" };
+  if (bar < 16) return { name: "Heavy Sludge Riff", id: "RIFF" };
+  if (bar < 28) return { name: "Melodie-Strophe", id: "VERSE_MELODY" };
+  if (bar < 36) return { name: "Twin-Guitar Refrain", id: "CHORUS_MELODY" };
+  if (bar < 52) return { name: "Gitarrensolo!", id: "SOLO" };
+  return { name: "Twin-Guitar Finale", id: "CHORUS_MELODY" };
+}
+
+function getScaleTone(scale, deg) {
+  const safeIdx = Math.max(0, Math.min(scale.length - 1, deg));
+  return scale[safeIdx];
+}
+
+// Matschiger High-Gain Powerchord mit Sub-Oktave (Fuzz/Octaver-Schub)
+function renderDistortedPowerchord(sampleRate, rootTone, durationSec, palmMute, drive) {
+  const sRoot = pluckString(sampleRate, rootTone, durationSec, {
+    palmMute,
+    pickBrightness: palmMute ? 0.50 : 0.74
+  });
+  const sFifth = pluckString(sampleRate, rootTone + 7, durationSec, {
+    palmMute,
+    pickBrightness: palmMute ? 0.45 : 0.68
+  });
+  // Sub-Oktave (-12 Halbtöne) für den schweren, dichten Sludge-Matsch
+  const sSub = pluckString(sampleRate, rootTone - 12, durationSec, {
+    palmMute,
+    pickBrightness: 0.25
+  });
+
+  const combined = new Float32Array(sRoot.length);
+  for (let i = 0; i < sRoot.length; i++) {
+    combined[i] =
+      sRoot[i] * 0.62 +
+      (i < sFifth.length ? sFifth[i] * 0.56 : 0) +
+      (i < sSub.length ? sSub[i] * 0.34 : 0);
+  }
+
+  if (!palmMute) {
+    const sOct = pluckString(sampleRate, rootTone + 12, durationSec, {
+      palmMute: false,
+      pickBrightness: 0.72
+    });
+    for (let i = 0; i < combined.length; i++) {
+      if (i < sOct.length) combined[i] += sOct[i] * 0.35;
+    }
+  }
+
+  return processThroughMetalRig(combined, sampleRate, drive, false);
+}
+
+function playMelodyNote(buffer, state, noteObj, offset, stepSec, bar, twinHarmony = false) {
+  const sr = audioCtx.sampleRate;
+  // Zusätzliche Variation in jedem zweiten 4-Takt-Durchlauf
+  const cycleShift = (Math.floor(bar / 4) % 2 === 1 && noteObj.deg < 16) ? 1 : 0;
+  const melTone = getScaleTone(state.scale, noteObj.deg + cycleShift);
+  const melDur = stepSec * noteObj.durSteps;
+
+  const dryLead = pluckString(sr, melTone, melDur, {
+    palmMute: false,
+    bendSemis: noteObj.bend || 0,
+    slideFromSemis: noteObj.slide || 0,
+    vibratoDepth: 0.26,
+    pickBrightness: 0.80
+  });
+  const leadGtr = processThroughMetalRig(dryLead, sr, 1.2, true);
+
+  if (twinHarmony) {
+    // Zweite Harmonie-Gitarre (Terz höher) für den epischen Twin-Guitar-Sound!
+    const harmTone = getScaleTone(state.scale, noteObj.deg + cycleShift + (noteObj.harmonyOffset || 2));
+    const dryHarm = pluckString(sr, harmTone, melDur, {
+      palmMute: false,
+      bendSemis: noteObj.bend || 0,
+      slideFromSemis: noteObj.slide || 0,
+      vibratoDepth: 0.24,
+      pickBrightness: 0.76
+    });
+    const harmGtr = processThroughMetalRig(dryHarm, sr, 1.15, true);
+
+    mixToBuffer(buffer, leadGtr, offset, 0.24, 0.12);
+    mixToBuffer(buffer, harmGtr, offset + Math.round(sr * 0.006), 0.11, 0.22);
+  } else {
+    mixToBuffer(buffer, leadGtr, offset, 0.23, 0.25);
+  }
+}
+
+function renderStep(buffer, state) {
+  const sr = audioCtx.sampleRate;
+  const step = state.step;
+  const bar = Math.floor(step / 16);
+  const stepInBar = step % 16;
+  const offset = step * state.sixteenthSamples;
+  const stepSec = state.sixteenthSamples / sr;
+  const section = getSectionInfo(bar).id;
+
+  // 1. INTRO (Takte 0..7): Clean Arpeggio + ab Takt 4 einsetzende Lead-Melodie!
+  if (section === "INTRO") {
+    if (stepInBar % 2 === 0) {
+      const arpIdx = (stepInBar / 2) % state.introArp.length;
+      const barShift = (bar >= 4 && bar % 2 === 1) ? 1 : 0;
+      const tone = getScaleTone(state.scale, 7 + state.introArp[arpIdx] + barShift);
+
+      const dryString = pluckString(sr, tone, stepSec * 4.4, {
+        palmMute: false,
+        vibratoDepth: 0.04,
+        pickBrightness: 0.58
+      });
+      const cleanGtr = processThroughCleanRig(dryString, sr);
+      mixToBuffer(buffer, cleanGtr, offset, 0.20, 0.25);
+    }
+
+    if (bar >= 4) {
+      // Singende Intro-Melodie (4-taktig)
+      const introMelNote = state.introLeadMelody[bar % 4][stepInBar];
+      if (introMelNote) {
+        playMelodyNote(buffer, state, introMelNote, offset, stepSec, bar, false);
+      }
+
+      if (stepInBar === 0) {
+        const bassTone = getScaleTone(state.scale, 0);
+        const bass = renderBassNote(sr, bassTone, stepSec * 15);
+        mixToBuffer(buffer, bass, offset, 0.28, 0.28);
+        mixToBuffer(buffer, state.drums.crashSample, offset, 0.14, 0.16);
+      }
+      if (stepInBar === 8 || stepInBar === 12) {
+        mixToBuffer(buffer, state.drums.tomLow, offset, 0.22, 0.20);
+      }
+      if (bar === 7 && stepInBar >= 8) {
+        mixToBuffer(buffer, state.drums.snareSample, offset, 0.26, 0.26);
+      }
+    }
+    return;
+  }
+
+  // 2. DRUMS
+  const isDoubleBass = (section === "SOLO") || (bar % 4 === 3 && stepInBar >= 8);
+  const isFillBar = (bar % 4 === 3 && stepInBar >= 12);
+
+  if (stepInBar === 0 && bar % 2 === 0) {
+    mixToBuffer(buffer, state.drums.crashSample, offset, 0.22, 0.25);
+  }
+
+  if (isFillBar) {
+    const tom = (stepInBar < 14) ? state.drums.tomHigh : state.drums.tomLow;
+    mixToBuffer(buffer, tom, offset, 0.28, 0.26);
+    if (stepInBar === 15) {
+      mixToBuffer(buffer, state.drums.snareSample, offset, 0.30, 0.30);
+    }
+  } else {
+    if (isDoubleBass || stepInBar === 0 || stepInBar === 3 || stepInBar === 6 || stepInBar === 8 || stepInBar === 10 || stepInBar === 14) {
+      mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+    }
+    if (stepInBar === 4 || stepInBar === 12) {
+      mixToBuffer(buffer, state.drums.snareSample, offset, 0.34, 0.32);
+    }
+    if (stepInBar % 2 === 0) {
+      const hat = (stepInBar % 4 === 2) ? state.drums.hatOpen : state.drums.hatClosed;
+      mixToBuffer(buffer, hat, offset, 0.14, 0.17);
+    }
+  }
+
+  // 3. GEDOPPELTE MATSCHIGE HIGH-GAIN RHYTHMUSGITARRE + BASS
+  const activeRiff = (section === "CHORUS_MELODY") ? state.chorusRiff : state.mainRiff;
+  const riffNote = activeRiff[stepInBar];
+  const barTranspose = (bar % 4 === 3) ? 3 : ((bar % 4 === 2) ? 1 : 0);
+
+  if (riffNote && riffNote.active) {
+    const tone = getScaleTone(state.scale, riffNote.deg + barTranspose);
+    // Etwas längere Notendauer für mehr Überlappung und "Matsch"-Dichte
+    const dur = riffNote.mute ? stepSec * 1.25 : stepSec * 3.3;
+
+    const gtrL = renderDistortedPowerchord(sr, tone, dur, riffNote.mute, 1.08);
+    const gtrR = renderDistortedPowerchord(sr, tone, dur, riffNote.mute, 1.22);
+
+    mixToBuffer(buffer, gtrL, offset, 0.26, 0.06);
+    mixToBuffer(buffer, gtrR, offset + Math.round(sr * 0.005), 0.06, 0.26);
+
+    const bass = renderBassNote(sr, tone, dur * 1.2);
+    mixToBuffer(buffer, bass, offset, 0.29, 0.29);
+  }
+
+  // 4. MELODIE-STROPHE (4-Takt-Phrase)
+  if (section === "VERSE_MELODY") {
+    const melNote = state.verseMelody[bar % 4][stepInBar];
+    if (melNote) {
+      playMelodyNote(buffer, state, melNote, offset, stepSec, bar, false);
+    }
+  }
+
+  // 5. TWIN-GUITAR REFRAIN (Zweistimmige Melodie-Gitarren!)
+  if (section === "CHORUS_MELODY") {
+    const chorusNote = state.chorusMelody[bar % 4][stepInBar];
+    if (chorusNote) {
+      playMelodyNote(buffer, state, chorusNote, offset, stepSec, bar, true);
+    }
+  }
+
+  // 6. GITARRENSOLO (Takte 36..51)
+  if (section === "SOLO") {
+    const soloBar = bar - 36;
+    const isShredPhase = (soloBar >= 8 && soloBar < 14) || (stepInBar >= 8 && soloBar % 2 === 1);
+    const playStep = isShredPhase ? true : (stepInBar % 2 === 0 || Math.random() < 0.4);
+
+    if (playStep) {
+      if (isShredPhase) {
+        const dir = (Math.floor(stepInBar / 4) % 2 === 0) ? 1 : -1;
+        state.soloDeg += dir * selectRandom([1, 1, 2]);
+      } else {
+        state.soloDeg += selectRandom([-3, -2, -1, 1, 2, 3, 4]);
+      }
+
+      if (state.soloDeg > 23) state.soloDeg = 18 - rand(4);
+      if (state.soloDeg < 11) state.soloDeg = 14 + rand(4);
+
+      const soloTone = getScaleTone(state.scale, state.soloDeg);
+      const isLongNote = !isShredPhase && (stepInBar % 4 === 0);
+      const dur = isLongNote ? stepSec * 3.8 : stepSec * 1.25;
+      const bend = isLongNote ? selectRandom([1.0, 2.0]) : 0.0;
+      const slide = (!isLongNote && Math.random() < 0.25) ? selectRandom([-2, 2]) : 0.0;
+      const vib = isLongNote ? 0.36 : 0.08;
+      const pinch = isLongNote && Math.random() < 0.32;
+
+      const drySolo = pluckString(sr, soloTone, dur, {
+        palmMute: false,
+        bendSemis: bend,
+        slideFromSemis: slide,
+        vibratoDepth: vib,
+        pinchHarmonic: pinch,
+        pickBrightness: 0.85
+      });
+      const soloGtr = processThroughMetalRig(drySolo, sr, 1.3, true);
+      mixToBuffer(buffer, soloGtr, offset, 0.24, 0.26);
+    }
+  }
+}
+
+function startPlayback(buffer, offset = 0) {
+  source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  activeBuffer = buffer;
+  downloadableBuffer = buffer;
+  document.getElementById("downloadBtn").disabled = false;
+
+  source.onended = () => {
+    if (isRunning) {
+      playing = false;
+      activeBuffer = null;
+      pauseOffset = 0;
+    }
+  };
+
+  gainNode = audioCtx.createGain();
+  gainNode.connect(audioCtx.destination);
+  gainNode.gain.value = 0.45;
+
+  source.connect(gainNode);
+  startTime = audioCtx.currentTime - offset;
+  source.start(0, offset);
+  playing = true;
+}
+
+function playLoop() {
+  if (!isRunning) return;
+
+  if (!playing) {
+    if (activeBuffer && pauseOffset < activeBuffer.duration) {
+      startPlayback(activeBuffer, pauseOffset);
+    } else if (readyBuffer) {
+      const buf = readyBuffer;
+      readyBuffer = null;
+      needNewTrack = true;
+      pauseOffset = 0;
+      startPlayback(buf, 0);
+    }
+  }
+
+  if (playing && activeBuffer) {
+    const elapsed = (audioCtx.currentTime - startTime) % activeBuffer.duration;
+    const currentBar = Math.floor((elapsed / seconds) * (songState ? songState.totalSixteenths / 16 : 60));
+    const secInfo = getSectionInfo(currentBar);
+    document.getElementById("status").textContent = "Live: " + secInfo.name;
+  }
+
+  playTimer = window.setTimeout(playLoop, 100);
+}
+
+function makeLoop() {
+  if (!isRunning) return;
+
+  if (needNewTrack && !readyBuffer) {
+    frameCount = audioCtx.sampleRate * seconds;
+    computingBuffer = audioCtx.createBuffer(channels, frameCount, audioCtx.sampleRate);
+    songState = createSongBlueprint(audioCtx.sampleRate);
+    needNewTrack = false;
+  }
+
+  if (computingBuffer && songState) {
+    const perc = Math.min(100, (songState.step * 100) / songState.totalSixteenths);
+    document.getElementById("progress").value = perc;
+
+    if (!playing) {
+      const currentBar = Math.floor(songState.step / 16);
+      document.getElementById("status").textContent =
+        `Rendere Track (${songState.bpm} BPM) – ${getSectionInfo(currentBar).name}...`;
+    }
+
+    if (songState.step < songState.totalSixteenths) {
+      const stepsPerChunk = 4;
+      for (let k = 0; k < stepsPerChunk && songState.step < songState.totalSixteenths; k++) {
+        renderStep(computingBuffer, songState);
+        songState.step += 1;
+      }
+    } else {
+      applyMasterGlue(computingBuffer);
+      readyBuffer = computingBuffer;
+      downloadableBuffer = computingBuffer;
+      downloadableBpm = songState.bpm;
+      document.getElementById("downloadBtn").disabled = false;
+      computingBuffer = null;
+    }
+  }
+
+  makeTimer = window.setTimeout(makeLoop, 1);
+}
+
+async function toggleAudio() {
+  const btn = document.getElementById("toggleBtn");
+
+  if (!isRunning) {
+    isRunning = true;
+    btn.textContent = "Stop";
+    btn.classList.add("running");
+
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      initKernels();
+    }
+    await audioCtx.resume();
+
+    makeLoop();
+    playLoop();
+  } else {
+    isRunning = false;
+    btn.textContent = "Start";
+    btn.classList.remove("running");
+    document.getElementById("status").textContent = "Pausiert";
+
+    clearTimeout(makeTimer);
+    clearTimeout(playTimer);
+
+    if (source && playing) {
+      pauseOffset = audioCtx.currentTime - startTime;
+      try { source.stop(); } catch (e) {}
+      source = null;
+    }
+    playing = false;
+  }
+}
+</script>
+
+</body>
+</html>
