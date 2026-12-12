@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Generative Heavy Metal (Sludge & Melodic Edition)</title>
+<title>Generative Heavy Metal (Heavy Sludge & Solo Edition)</title>
 <script src="gpu-browser.min.js"></script>
 <style>
   html, body {
@@ -173,10 +173,10 @@ function selectRandom(xs) {
 }
 
 const METAL_SCALES = [
-  [0, 2, 3, 5, 7, 8, 10], // Natural Minor (E-Moll / Iron Maiden / Black Sabbath)
-  [0, 1, 4, 5, 7, 8, 10], // Phrygian Dominant (Metallica / Slayer)
-  [0, 2, 3, 5, 7, 8, 11], // Harmonic Minor (Neoclassical Metal)
-  [0, 1, 3, 5, 7, 8, 10]  // Phrygian (Doom / Sludge Metal)
+  [0, 2, 3, 5, 7, 8, 10], // Natural Minor
+  [0, 1, 4, 5, 7, 8, 10], // Phrygian Dominant
+  [0, 2, 3, 5, 7, 8, 11], // Harmonic Minor
+  [0, 1, 3, 5, 7, 8, 10]  // Phrygian
 ];
 
 function buildExtendedScale(intervals, rootMidiOffset) {
@@ -264,16 +264,16 @@ function applyBiquad(samples, type, freq, Q, gainDB, sampleRate) {
   return out;
 }
 
-// Karplus-Strong Physical Modeling mit Slide-Unterstützung & schwerem Sustain
+// Karplus-Strong mit wenig Nachschwingen und minimalem Vibrato ("weniger schwingen")
 function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   const palmMute = options.palmMute || false;
   const bendSemis = options.bendSemis || 0;
   const slideFromSemis = options.slideFromSemis || 0;
   const vibratoDepth = options.vibratoDepth || 0;
   const pinchHarmonic = options.pinchHarmonic || false;
-  const pickBrightness = options.pickBrightness ?? 0.65;
+  const pickBrightness = options.pickBrightness ?? 0.68;
 
-  const tailSec = palmMute ? 0.24 : 0.65;
+  const tailSec = palmMute ? 0.08 : 0.28;
   const totalLen = Math.ceil((durationSec + tailSec) * sampleRate);
   const out = new Float32Array(totalLen);
 
@@ -293,9 +293,9 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
     ring[i] = prevNoise * (0.62 + 0.38 * comb);
   }
 
-  // Etwas längeres Sustain auch bei Palm-Mutes für den "matschigeren" Heavy-Wall-Sound
-  const damping = palmMute ? 0.974 : 0.9978;
-  const brightness = palmMute ? 0.26 : 0.46;
+  // Stärkere Dämpfung als zuvor, damit das Saitenschwingen nicht verwaschen nachzieht
+  const damping = palmMute ? 0.952 : 0.992;
+  const brightness = palmMute ? 0.22 : 0.46;
 
   let writeIdx = 0;
   let lastFiltered = 0;
@@ -303,11 +303,10 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   for (let n = 0; n < totalLen; n++) {
     const t = n / sampleRate;
 
-    // Schneller Finger-Slide am Anfang + Bend + verzögertes Vibrato
-    const slideEnv = Math.exp(-t * 18.0);
-    const bendEnv = 1.0 - Math.exp(-t * 11.0);
-    const vibDelay = Math.max(0, Math.min(1, (t - 0.14) / 0.16));
-    const vib = Math.sin(2 * Math.PI * 5.5 * t) * vibratoDepth * vibDelay;
+    const slideEnv = Math.exp(-t * 24.0);
+    const bendEnv = 1.0 - Math.exp(-t * 15.0);
+    const vibDelay = Math.max(0, Math.min(1, (t - 0.18) / 0.16));
+    const vib = Math.sin(2 * Math.PI * 5.2 * t) * vibratoDepth * vibDelay;
     const harmonicShift = pinchHarmonic ? 12.0 : 0.0;
 
     const currentMidi = midiTone + harmonicShift + slideFromSemis * slideEnv + bendSemis * bendEnv + vib;
@@ -326,7 +325,7 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
     const filtered = damping * (brightness * delayedSample + (1 - brightness) * lastFiltered);
     lastFiltered = filtered;
 
-    const noteOffEnv = t > durationSec ? Math.exp(-(t - durationSec) * (palmMute ? 26.0 : 14.0)) : 1.0;
+    const noteOffEnv = t > durationSec ? Math.exp(-(t - durationSec) * (palmMute ? 45.0 : 28.0)) : 1.0;
     const sampleVal = (n < initPeriod) ? ring[n] : filtered;
     ring[writeIdx] = sampleVal;
     out[n] = sampleVal * noteOffEnv;
@@ -337,20 +336,19 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   return out;
 }
 
-// MATSCHIGER HIGH-GAIN AMP (Mesa Rectifier / Fuzz-Sludge Sag) + 4x12" Cabinet
+// Mehr "Matsch" & dichte Röhren-/Fuzz-Sättigung bei erhaltener Trennung von Lead und Rhythmus
 function processThroughMetalRig(drySignal, sampleRate, drive = 1.0, isLead = false) {
-  // 1. Pre-EQ: Tieferer Bass-Anteil bleibt drin (62 Hz statt 95 Hz) + fetter Low-Mid-Boost (220 Hz)
-  // Genau das macht den Amp "matschiger", dicker und drückender!
-  let sig = applyBiquad(drySignal, "highpass", 62, 0.7, 0, sampleRate);
+  let sig;
   if (!isLead) {
-    sig = applyBiquad(sig, "peaking", 210, 1.1, 6.5, sampleRate);  // Dicker Tiefmitten-Schub
-    sig = applyBiquad(sig, "peaking", 780, 1.3, 6.0, sampleRate);  // Röhren-Sättigung
+    sig = applyBiquad(drySignal, "highpass", 82, 0.8, 0, sampleRate);
+    sig = applyBiquad(sig, "peaking", 220, 1.1, 4.5, sampleRate);   // Fetterer Matsche-Körper
+    sig = applyBiquad(sig, "peaking", 880, 1.3, 6.0, sampleRate);   // Dichtes Metal-Knurren
   } else {
-    sig = applyBiquad(sig, "peaking", 380, 1.0, 4.0, sampleRate);  // Warmer Lead-Körper
-    sig = applyBiquad(sig, "peaking", 1150, 1.4, 9.5, sampleRate); // Singender Lead-Fokus
+    sig = applyBiquad(drySignal, "highpass", 155, 0.85, 0, sampleRate);
+    sig = applyBiquad(sig, "peaking", 620, 1.2, 4.5, sampleRate);
+    sig = applyBiquad(sig, "peaking", 2150, 1.5, 7.5, sampleRate);
   }
 
-  // 2. GPU High-Gain Röhren- & Fuzz-Sättigung
   const chunkSize = sampleRate * 2;
   const padded = new Float32Array(chunkSize);
   const copyLen = Math.min(sig.length, chunkSize);
@@ -360,62 +358,56 @@ function processThroughMetalRig(drySignal, sampleRate, drive = 1.0, isLead = fal
   let dist = new Float32Array(copyLen);
   for (let i = 0; i < copyLen; i++) dist[i] = distFull[i];
 
-  // 3. 4x12" Oversized Heavy Cabinet (dunkler, wärmer & wuchtiger abgestimmt)
-  dist = applyBiquad(dist, "highpass", 68, 0.85, 0, sampleRate);
-  dist = applyBiquad(dist, "peaking", 105, 1.6, 6.0, sampleRate);   // Fetter 4x12" Sub-Punch
-  dist = applyBiquad(dist, "peaking", 480, 1.1, -3.5, sampleRate);  // Nicht zu stark ausgedünnt -> mehr Matsch/Fülle
-  dist = applyBiquad(dist, "peaking", 2150, 1.5, 4.5, sampleRate);  // Durchsetzungsfähigkeit
-  dist = applyBiquad(dist, "lowpass", isLead ? 4300 : 3750, 0.85, 0, sampleRate); // Dunkler, fetter Metal-Ton
+  if (!isLead) {
+    dist = applyBiquad(dist, "highpass", 80, 0.85, 0, sampleRate);
+    dist = applyBiquad(dist, "peaking", 130, 1.5, 5.0, sampleRate);
+    dist = applyBiquad(dist, "peaking", 360, 1.1, -2.5, sampleRate);
+    dist = applyBiquad(dist, "peaking", 2100, 1.4, -4.0, sampleRate);
+    dist = applyBiquad(dist, "peaking", 3400, 1.5, 4.5, sampleRate);
+    dist = applyBiquad(dist, "lowpass", 4200, 0.85, 0, sampleRate);
+  } else {
+    dist = applyBiquad(dist, "highpass", 150, 0.9, 0, sampleRate);
+    dist = applyBiquad(dist, "peaking", 1950, 1.5, 6.0, sampleRate);
+    dist = applyBiquad(dist, "peaking", 3800, 1.3, -3.5, sampleRate);
+    dist = applyBiquad(dist, "lowpass", 4800, 0.85, 0, sampleRate);
+  }
 
   return normalize(dist);
 }
 
 function processThroughCleanRig(drySignal, sampleRate) {
-  let sig = applyBiquad(drySignal, "highpass", 75, 0.7, 0, sampleRate);
-  sig = applyBiquad(sig, "peaking", 280, 1.1, 3.5, sampleRate);
-  sig = applyBiquad(sig, "peaking", 2600, 1.3, 2.5, sampleRate);
-  sig = applyBiquad(sig, "lowpass", 5200, 0.75, 0, sampleRate);
+  let sig = applyBiquad(drySignal, "highpass", 110, 0.8, 0, sampleRate);
+  sig = applyBiquad(sig, "peaking", 320, 1.1, 2.5, sampleRate);
+  sig = applyBiquad(sig, "peaking", 2800, 1.4, 4.0, sampleRate);
+  sig = applyBiquad(sig, "lowpass", 5800, 0.75, 0, sampleRate);
   return normalize(sig);
 }
 
-function renderBassNote(sampleRate, midiTone, durationSec) {
+function renderBassNote(sampleRate, midiTone, durationSec, isDownbeat = false) {
   const dry = pluckString(sampleRate, midiTone, durationSec, {
     palmMute: false,
-    pickBrightness: 0.32
+    pickBrightness: 0.42
   });
-  let bass = applyBiquad(dry, "lowpass", 880, 0.8, 0, sampleRate);
-  bass = applyBiquad(bass, "peaking", 68, 1.5, 7.5, sampleRate);
-  bass = applyBiquad(bass, "peaking", 680, 1.4, 4.0, sampleRate);
+  let bass = applyBiquad(dry, "highpass", 42, 0.8, 0, sampleRate);
+  bass = applyBiquad(bass, "peaking", 84, 1.6, 6.5, sampleRate);
+  bass = applyBiquad(bass, "peaking", 240, 1.2, -4.0, sampleRate);
+  bass = applyBiquad(bass, "peaking", 760, 1.5, 5.0, sampleRate);
+  bass = applyBiquad(bass, "lowpass", 1450, 0.85, 0, sampleRate);
+
   for (let i = 0; i < bass.length; i++) {
-    bass[i] = Math.tanh(bass[i] * 2.8);
+    const t = i / sampleRate;
+    const duck = (isDownbeat && t < 0.065) ? (0.55 + 0.45 * (t / 0.065)) : 1.0;
+    bass[i] = Math.tanh(bass[i] * 2.2) * duck;
   }
   return normalize(bass);
 }
 
 function applyMasterGlue(buffer) {
-  const sr = buffer.sampleRate;
   const numChannels = buffer.numberOfChannels;
-
-  // Dichter Stereo-Raum + Slapback-Echo für den breiten "Wall of Sound"-Matsch
-  const delays = [
-    Math.floor(0.036 * sr),
-    Math.floor(0.074 * sr),
-    Math.floor(0.118 * sr)
-  ];
-
   for (let ch = 0; ch < numChannels; ch++) {
     const data = buffer.getChannelData(ch);
-    const dry = new Float32Array(data);
-    const d1 = delays[ch % 3];
-    const d2 = delays[(ch + 1) % 3];
-    const d3 = delays[(ch + 2) % 3];
-
-    for (let i = d1; i < data.length; i++) data[i] += dry[i - d1] * 0.16;
-    for (let i = d2; i < data.length; i++) data[i] += dry[i - d2] * 0.09;
-    for (let i = d3; i < data.length; i++) data[i] += dry[i - d3] * 0.04;
-
     for (let i = 0; i < data.length; i++) {
-      data[i] = Math.tanh(data[i] * 1.28) * 0.94;
+      data[i] = Math.tanh(data[i] * 1.18) * 0.94;
     }
   }
 }
@@ -490,17 +482,14 @@ function downloadWav() {
 function initKernels() {
   const sr = audioCtx.sampleRate;
 
-  // GPU Kernel: Dreistufige High-Gain-Röhren- & Fuzz-Sättigung (mehr Gain & Kompressions-Matsch)
+  // Kräftigerer Gain-Matsch für mehr Zerr-Dichte
   ampSaturationGPU = gpu.createKernel(function(inputSignal, drive, isLead) {
     const x = inputSignal[this.thread.x];
-    const preGain = (isLead > 0.5 ? 28.0 : 25.0) * drive;
+    const preGain = (isLead > 0.5 ? 23.0 : 25.5) * drive;
 
-    // Stufe 1: Asymmetrische Preamp-Röhre
-    const s1 = Math.tanh(x * preGain + 0.18) - 0.178;
-    // Stufe 2: Harte Fuzz/Rectifier-Zerre für dichte Intermodulation
-    const s2 = Math.tanh(s1 * 4.8 - 0.11) + 0.109;
-    // Stufe 3: Endstufen-Sag & Sättigung
-    const s3 = Math.tanh(s2 * 2.5);
+    const s1 = Math.tanh(x * preGain + 0.16) - 0.158;
+    const s2 = Math.tanh(s1 * 4.2 - 0.10) + 0.099;
+    const s3 = Math.tanh(s2 * 2.3);
 
     return s3;
   }).setOutput([sr * 2]);
@@ -515,161 +504,170 @@ function initKernels() {
     const noise = ((s1 - Math.floor(s1)) + (s2 - Math.floor(s2))) - 1.0;
 
     if (drumType === 0) {
-      if (t > 0.35) return 0.0;
-      const pitchEnv = 46.0 + 185.0 * Math.exp(-t * 44.0);
-      const body = Math.sin(pitchEnv * t * pi2) * Math.exp(-t * 11.5);
-      const click = Math.sin(3600.0 * t * pi2) * Math.exp(-t * 150.0) * 0.48;
-      return Math.tanh((body + click) * 2.3);
+      if (t > 0.26) return 0.0;
+      const pitchEnv = 46.0 + 175.0 * Math.exp(-t * 52.0);
+      const body = Math.sin(pitchEnv * t * pi2) * Math.exp(-t * 15.0);
+      const click = Math.sin(4200.0 * t * pi2) * Math.exp(-t * 180.0) * 0.55;
+      return Math.tanh((body + click) * 2.1);
     } else if (drumType === 1) {
-      if (t > 0.45) return 0.0;
-      const shellFreq = 182.0 * (1.0 + 0.48 * Math.exp(-t * 58.0));
-      const shell = Math.sin(shellFreq * t * pi2) * Math.exp(-t * 14.5);
-      const snareWire = noise * Math.exp(-t * 9.0) * 0.88;
-      return Math.tanh((shell * 0.82 + snareWire) * 2.1);
+      if (t > 0.36) return 0.0;
+      const shellFreq = 195.0 * (1.0 + 0.45 * Math.exp(-t * 65.0));
+      const shell = Math.sin(shellFreq * t * pi2) * Math.exp(-t * 16.5);
+      const snareWire = noise * Math.exp(-t * 11.5) * 0.85;
+      return Math.tanh((shell * 0.90 + snareWire) * 2.0);
     } else if (drumType === 2) {
-      if (t > 0.22) return 0.0;
-      const metal = Math.sin(6420.0 * t * pi2) + Math.sin(8910.0 * t * pi2) + Math.sin(11340.0 * t * pi2);
-      const env = Math.exp(-t * (26.0 - pitchMod * 12.0));
-      return (noise * 0.65 + metal * 0.14) * env * 0.75;
+      if (t > 0.18) return 0.0;
+      const metal = Math.sin(7420.0 * t * pi2) + Math.sin(9910.0 * t * pi2) + Math.sin(12340.0 * t * pi2);
+      const env = Math.exp(-t * (30.0 - pitchMod * 14.0));
+      return (noise * 0.55 + metal * 0.16) * env * 0.70;
     } else if (drumType === 3) {
-      if (t > 1.45) return 0.0;
-      const c1 = Math.sin(3120.0 * t * pi2) + Math.sin(4670.0 * t * pi2);
-      const c2 = Math.sin(6890.0 * t * pi2) + Math.sin(9430.0 * t * pi2);
-      const env = Math.exp(-t * 2.3) * (1.0 - Math.exp(-t * 180.0));
-      return (noise * 0.6 + (c1 + c2) * 0.12) * env * 0.85;
+      if (t > 1.25) return 0.0;
+      const c1 = Math.sin(4120.0 * t * pi2) + Math.sin(5670.0 * t * pi2);
+      const c2 = Math.sin(7890.0 * t * pi2) + Math.sin(10430.0 * t * pi2);
+      const env = Math.exp(-t * 2.8) * (1.0 - Math.exp(-t * 200.0));
+      return (noise * 0.50 + (c1 + c2) * 0.14) * env * 0.78;
     } else {
-      if (t > 0.55) return 0.0;
-      const tomBase = (85.0 + pitchMod * 55.0) * (1.0 + 0.35 * Math.exp(-t * 22.0));
-      const tomWave = Math.sin(tomBase * t * pi2) + 0.3 * Math.sin(tomBase * 1.58 * t * pi2);
-      return Math.tanh(tomWave * Math.exp(-t * 7.5) * 1.8);
+      if (t > 0.45) return 0.0;
+      const tomBase = (90.0 + pitchMod * 58.0) * (1.0 + 0.35 * Math.exp(-t * 24.0));
+      const tomWave = Math.sin(tomBase * t * pi2) + 0.25 * Math.sin(tomBase * 1.58 * t * pi2);
+      return Math.tanh(tomWave * Math.exp(-t * 9.0) * 1.75);
     }
   }).setOutput([sr * 2]);
 }
 
-// Generator für eine abwechslungsreiche 4-taktige Melodie-Phrase (64 Sechzehntel-Schritte)
-// Struktur: Takt 1 (Frage) -> Takt 2 (Antwort) -> Takt 3 (Steigerung) -> Takt 4 (Auflösung / Turnaround)
-function generate4BarMelody(startDeg, minDeg, maxDeg, density = 0.65) {
+function generateEvolvingMelody(startDeg, minDeg, maxDeg, density = 0.62) {
   const bars = [];
-
-  // Takt 1: Hauptmotiv ("Frage")
-  const motifA = new Array(16).fill(null);
   let deg = startDeg;
-  const motifANotes = [];
 
-  for (let s = 0; s < 16; s += 2) {
-    if (s === 0 || Math.random() < density) {
-      if (s > 0) {
-        const jump = selectRandom([-3, -2, -1, 1, 2, 3, 4]);
-        deg = Math.max(minDeg, Math.min(maxDeg, deg + jump));
-      }
-      const isLong = (s % 4 === 0 && Math.random() < 0.65);
-      const note = {
+  for (let b = 0; b < 8; b++) {
+    const barNotes = new Array(16).fill(null);
+    const rhythmTemplates = [
+      [0, 3, 6, 8, 12],
+      [0, 4, 7, 10, 14],
+      [0, 2, 4, 8, 11, 13],
+      [0, 6, 8, 12],
+      [2, 4, 6, 10, 12, 14],
+      [0, 3, 5, 8, 10, 14],
+      [0, 4, 6, 9, 12],
+      [0, 2, 6, 8, 12]
+    ];
+    const steps = rhythmTemplates[(b + rand(3)) % rhythmTemplates.length];
+
+    for (let i = 0; i < steps.length; i++) {
+      const s = steps[i];
+      if (i > 0 && Math.random() > density) continue;
+
+      const trend = (b < 5) ? 1 : -1;
+      const interval = selectRandom([-3, -2, -1, 1, 2, 3, 4]) + (Math.random() < 0.35 ? trend : 0);
+      deg = Math.max(minDeg, Math.min(maxDeg, deg + interval));
+
+      const nextS = (i + 1 < steps.length) ? steps[i + 1] : 16;
+      const gap = nextS - s;
+      const isLong = gap >= 4;
+
+      barNotes[s] = {
         deg,
-        durSteps: isLong ? 3.8 : 2.1,
-        bend: (isLong && Math.random() < 0.35) ? selectRandom([1.0, 2.0]) : 0.0,
-        slide: (!isLong && Math.random() < 0.3) ? selectRandom([-2, -1, 2]) : 0.0,
-        harmonyOffset: 2 // Terz-Harmonie für Twin-Guitar-Passagen
+        durSteps: isLong ? Math.min(5.0, gap * 0.85) : Math.max(1.2, gap * 0.80),
+        bend: (isLong && Math.random() < 0.4) ? selectRandom([1.0, 2.0]) : 0.0,
+        slide: (!isLong && Math.random() < 0.3) ? selectRandom([-3, -2, -1, 2]) : 0.0,
+        pinch: (isLong && b >= 4 && Math.random() < 0.25),
+        harmonyOffset: selectRandom([2, 4])
       };
-      motifA[s] = note;
-      motifANotes.push({ step: s, ...note });
-      if (isLong) s += 2; // Platz für lange Note lassen
     }
+    bars.push(barNotes);
   }
-  bars.push(motifA);
-
-  // Takt 2: Variation von Takt 1 ("Antwort" auf anderer Tonstufe)
-  const motifB = new Array(16).fill(null);
-  const shiftB = selectRandom([-2, -1, 1, 2]);
-  for (const n of motifANotes) {
-    const newDeg = Math.max(minDeg, Math.min(maxDeg, n.deg + shiftB));
-    motifB[n.step] = { ...n, deg: newDeg, bend: (n.step === 8 ? 1.0 : 0.0) };
-  }
-  // Am Ende von Takt 2 eine kleine Überleitungs-Figur
-  if (!motifB[14]) {
-    motifB[14] = {
-      deg: Math.max(minDeg, Math.min(maxDeg, deg + 1)),
-      durSteps: 2.0,
-      bend: 0.0,
-      slide: -1,
-      harmonyOffset: 2
-    };
-  }
-  bars.push(motifB);
-
-  // Takt 3: Kontrastierende Steigerung (höhere Lage & mehr Bewegung)
-  const motifC = new Array(16).fill(null);
-  let degC = Math.min(maxDeg, startDeg + 3);
-  for (let s = 0; s < 16; s++) {
-    const stepChance = (s % 2 === 0) ? 0.78 : 0.32;
-    if (s === 0 || Math.random() < stepChance) {
-      degC += selectRandom([-2, -1, 1, 2, 3]);
-      degC = Math.max(minDeg + 2, Math.min(maxDeg + 2, degC));
-      const isLong = (s % 4 === 0 && Math.random() < 0.45);
-      motifC[s] = {
-        deg: degC,
-        durSteps: isLong ? 3.5 : 1.4,
-        bend: (s === 0) ? 2.0 : 0.0,
-        slide: 0.0,
-        harmonyOffset: 2
-      };
-      if (isLong) s += 2;
-    }
-  }
-  bars.push(motifC);
-
-  // Takt 4: Klimax & Auflösung zurück zum Grundton/Quinte
-  const motifD = new Array(16).fill(null);
-  const climaxDeg = Math.min(maxDeg + 2, degC + 2);
-  motifD[0] = { deg: climaxDeg, durSteps: 4.5, bend: 2.0, slide: 0.0, harmonyOffset: 2 };
-  motifD[6] = { deg: Math.max(minDeg, climaxDeg - 2), durSteps: 2.2, bend: 0.0, slide: 0.0, harmonyOffset: 2 };
-  motifD[8] = { deg: Math.max(minDeg, climaxDeg - 3), durSteps: 2.2, bend: 0.0, slide: 0.0, harmonyOffset: 2 };
-  motifD[10] = { deg: Math.max(minDeg, climaxDeg - 4), durSteps: 2.2, bend: 0.0, slide: 0.0, harmonyOffset: 2 };
-  // Zielnote auf der 4 (entweder Grundton-Oktave 7 oder Quinte 11)
-  const targetDeg = selectRandom([7, 11, 14]);
-  motifD[12] = { deg: targetDeg, durSteps: 4.2, bend: 0.0, slide: -2, harmonyOffset: 2 };
-  bars.push(motifD);
 
   return bars;
 }
 
+function generateProgressiveRiff(style = "heavy") {
+  const bars = [];
+  const barRoots = [0, 3, 5, 1, 4, 6, 2, 0];
+
+  for (let b = 0; b < 8; b++) {
+    const bar = [];
+    const anchorDeg = barRoots[(b + rand(2)) % barRoots.length];
+    const subMode = b % 4;
+
+    for (let i = 0; i < 16; i++) {
+      if (style === "breakdown") {
+        const hit = (i === 0 || i === 3 || i === 5 || i === 9 || i === 12 || (b % 2 === 1 && i === 14));
+        bar.push({
+          deg: (i === 12 || i === 14) ? selectRandom([1, 3, 6]) : anchorDeg,
+          mute: (i !== 12 && i !== 14),
+          active: hit,
+          bassOctaveJump: (i === 14 && Math.random() < 0.5)
+        });
+      } else if (subMode === 0) {
+        const active = (i % 4 !== 3) || (Math.random() < 0.4);
+        const isAccent = (i === 6 || i === 14);
+        bar.push({
+          deg: isAccent ? selectRandom([3, 4, 5, 6]) : anchorDeg,
+          mute: !isAccent && i !== 0,
+          active,
+          bassOctaveJump: false
+        });
+      } else if (subMode === 1) {
+        const active = (i % 2 === 0) || (i === 7 || i === 15);
+        const deg = (i < 4) ? anchorDeg : (i < 8 ? (anchorDeg + 2) % 7 : (i < 12 ? (anchorDeg + 4) % 7 : selectRandom([1, 5, 6])));
+        bar.push({
+          deg,
+          mute: (i % 4 === 2),
+          active,
+          bassOctaveJump: (i === 6 || i === 14)
+        });
+      } else if (subMode === 2) {
+        const syncSteps = [0, 2, 5, 7, 8, 11, 13, 15];
+        const active = syncSteps.includes(i);
+        bar.push({
+          deg: (i >= 11) ? selectRandom([2, 4, 5, 6]) : anchorDeg,
+          mute: i < 11,
+          active,
+          bassOctaveJump: false
+        });
+      } else {
+        const active = (i % 2 === 0) || (i >= 12);
+        const deg = Math.floor(i / 3) % 7;
+        bar.push({
+          deg,
+          mute: i < 8,
+          active,
+          bassOctaveJump: (i === 12)
+        });
+      }
+    }
+    bars.push(bar);
+  }
+  return bars;
+}
+
 function createSongBlueprint(sampleRate) {
-  // Etwas wuchtigeres Tempo (126 - 148 BPM) für mehr Groove & Schwere
-  const bpm = 126 + rand(22);
+  const bpm = 132 + rand(18);
   const sixteenthSamples = Math.round((60 / bpm / 4) * sampleRate);
   const totalSixteenths = Math.floor((seconds * sampleRate) / sixteenthSamples);
 
-  // Tiefe Drop-D / D-Standard / C#-Stimmung (-31 = D2, -32 = C#2, -29 = E2)
-  const roots = [-31, -32, -29];
+  const roots = [-31, -29, -32];
   const root = selectRandom(roots);
   const scaleIntervals = selectRandom(METAL_SCALES);
   const scale = buildExtendedScale(scaleIntervals, root);
 
-  // Haupt-Riff (16 Sechzehntel) + zweites Variations-Riff für den Refrain
-  const mainRiff = [];
-  const chorusRiff = [];
-  for (let i = 0; i < 16; i++) {
-    if (i % 4 === 0) {
-      mainRiff.push({ deg: 0, mute: true, active: true });
-      chorusRiff.push({ deg: selectRandom([0, 3, 5]), mute: false, active: true });
-    } else if (i === 1 || i === 2 || i === 5 || i === 9 || i === 10) {
-      mainRiff.push({ deg: 0, mute: true, active: Math.random() < 0.85 });
-      chorusRiff.push({ deg: 0, mute: true, active: Math.random() < 0.65 });
-    } else if (i === 6 || i === 11 || i === 14) {
-      const deg = selectRandom([1, 3, 4, 5, 6]);
-      mainRiff.push({ deg, mute: false, active: true });
-      chorusRiff.push({ deg: selectRandom([3, 4, 5, 6]), mute: false, active: true });
-    } else {
-      mainRiff.push({ deg: 0, mute: true, active: Math.random() < 0.45 });
-      chorusRiff.push({ deg: 0, mute: false, active: Math.random() < 0.35 });
-    }
-  }
+  const riffBlockA = generateProgressiveRiff("heavy");
+  const riffBlockB = generateProgressiveRiff("heavy");
+  const riffBlockC = generateProgressiveRiff("breakdown");
+  const riffBlockD = generateProgressiveRiff("heavy");
 
-  const introArp = [0, 4, 7, 8, 11, 8, 7, 4];
+  const introArpPatterns = [
+    [0, 4, 7, 11, 8, 7, 4, 2],
+    [0, 3, 7, 10, 12, 10, 7, 3],
+    [2, 5, 9, 12, 11, 9, 5, 4],
+    [1, 4, 8, 11, 14, 11, 8, 4]
+  ];
 
-  // Drei verschiedene 4-taktige Melodie-Themen für maximale Varianz!
-  const introLeadMelody = generate4BarMelody(11, 7, 16, 0.55);   // Atmosphärische Intro-Melodie
-  const verseMelody     = generate4BarMelody(10, 7, 17, 0.68);   // Treibende Strophen-Melodie
-  const chorusMelody    = generate4BarMelody(14, 10, 20, 0.78);  // Hymnischer Twin-Guitar-Refrain
+  const introLeadMelody  = generateEvolvingMelody(10, 7, 16, 0.55);
+  const verse1Melody     = generateEvolvingMelody(9, 7, 16, 0.65);
+  const chorus1Melody    = generateEvolvingMelody(14, 10, 20, 0.72);
+  const verse2Melody     = generateEvolvingMelody(11, 8, 18, 0.68);
+  const chorus2Melody    = generateEvolvingMelody(15, 11, 21, 0.76);
 
   const kickSample = normalize(Array.from(metalDrumGPU(sampleRate, 0, 0.5)));
   const snareSample = normalize(Array.from(metalDrumGPU(sampleRate, 1, 0.5)));
@@ -686,31 +684,30 @@ function createSongBlueprint(sampleRate) {
     step: 0,
     root,
     scale,
-    mainRiff,
-    chorusRiff,
-    introArp,
+    riffBlockA,
+    riffBlockB,
+    riffBlockC,
+    riffBlockD,
+    introArpPatterns,
     introLeadMelody,
-    verseMelody,
-    chorusMelody,
-    soloDeg: 15,
+    verse1Melody,
+    chorus1Melody,
+    verse2Melody,
+    chorus2Melody,
+    soloDeg: 16,
     drums: { kickSample, snareSample, hatClosed, hatOpen, crashSample, tomHigh, tomLow }
   };
 }
 
-// Erweiterter Song-Aufbau mit deutlich mehr Melodie-Anteil:
-// Takte 0..7:   INTRO (Clean Arpeggio + ab Takt 4 singende Intro-Lead-Melodie!)
-// Takte 8..15:  HEAVY RIFF (Verzerrte Sludge-Gitarrenwand + Drums)
-// Takte 16..27: MELODIE STROPHE (Verzerrtes Riff + abwechslungsreiche 4-Takt-Melodie)
-// Takte 28..35: TWIN-GUITAR REFRAIN (Zweistimmige Melodie-Gitarren + offene Powerchords)
-// Takte 36..51: GITARRENSOLO (Virtuoses Solo mit Arpeggios, Bends, Vibrato, Pinch-Harmonics)
-// Takte 52..end: FINALE TWIN-GUITAR REFRAIN & HEAVY OUTRO
 function getSectionInfo(bar) {
-  if (bar < 8) return { name: "Intro (Arpeggio & Lead)", id: "INTRO" };
-  if (bar < 16) return { name: "Heavy Sludge Riff", id: "RIFF" };
-  if (bar < 28) return { name: "Melodie-Strophe", id: "VERSE_MELODY" };
-  if (bar < 36) return { name: "Twin-Guitar Refrain", id: "CHORUS_MELODY" };
-  if (bar < 52) return { name: "Gitarrensolo!", id: "SOLO" };
-  return { name: "Twin-Guitar Finale", id: "CHORUS_MELODY" };
+  if (bar < 8) return { name: "Intro (Arpeggio & Aufbau)", id: "INTRO" };
+  if (bar < 16) return { name: "Riff-Sektion I", id: "RIFF_1" };
+  if (bar < 24) return { name: "Melodie-Teil I", id: "MELODY_1" };
+  if (bar < 32) return { name: "Twin-Guitar Teil I", id: "TWIN_1" };
+  if (bar < 40) return { name: "Breakdown & Groove-Wechsel", id: "BREAKDOWN" };
+  if (bar < 48) return { name: "Melodie-Teil II", id: "MELODY_2" };
+  if (bar < 60) return { name: "Gitarrensolo!", id: "SOLO" };
+  return { name: "Twin-Guitar Finale", id: "TWIN_2" };
 }
 
 function getScaleTone(scale, deg) {
@@ -718,38 +715,30 @@ function getScaleTone(scale, deg) {
   return scale[safeIdx];
 }
 
-// Matschiger High-Gain Powerchord mit Sub-Oktave (Fuzz/Octaver-Schub)
+// Dichter Powerchord inkl. Sub-Oktave für mehr "Matsch"
 function renderDistortedPowerchord(sampleRate, rootTone, durationSec, palmMute, drive) {
   const sRoot = pluckString(sampleRate, rootTone, durationSec, {
     palmMute,
-    pickBrightness: palmMute ? 0.50 : 0.74
+    vibratoDepth: 0.0,
+    pickBrightness: palmMute ? 0.54 : 0.76
   });
   const sFifth = pluckString(sampleRate, rootTone + 7, durationSec, {
     palmMute,
-    pickBrightness: palmMute ? 0.45 : 0.68
+    vibratoDepth: 0.0,
+    pickBrightness: palmMute ? 0.48 : 0.70
   });
-  // Sub-Oktave (-12 Halbtöne) für den schweren, dichten Sludge-Matsch
   const sSub = pluckString(sampleRate, rootTone - 12, durationSec, {
     palmMute,
+    vibratoDepth: 0.0,
     pickBrightness: 0.25
   });
 
   const combined = new Float32Array(sRoot.length);
   for (let i = 0; i < sRoot.length; i++) {
     combined[i] =
-      sRoot[i] * 0.62 +
-      (i < sFifth.length ? sFifth[i] * 0.56 : 0) +
-      (i < sSub.length ? sSub[i] * 0.34 : 0);
-  }
-
-  if (!palmMute) {
-    const sOct = pluckString(sampleRate, rootTone + 12, durationSec, {
-      palmMute: false,
-      pickBrightness: 0.72
-    });
-    for (let i = 0; i < combined.length; i++) {
-      if (i < sOct.length) combined[i] += sOct[i] * 0.35;
-    }
+      sRoot[i] * 0.65 +
+      (i < sFifth.length ? sFifth[i] * 0.55 : 0) +
+      (i < sSub.length ? sSub[i] * 0.26 : 0);
   }
 
   return processThroughMetalRig(combined, sampleRate, drive, false);
@@ -757,36 +746,36 @@ function renderDistortedPowerchord(sampleRate, rootTone, durationSec, palmMute, 
 
 function playMelodyNote(buffer, state, noteObj, offset, stepSec, bar, twinHarmony = false) {
   const sr = audioCtx.sampleRate;
-  // Zusätzliche Variation in jedem zweiten 4-Takt-Durchlauf
-  const cycleShift = (Math.floor(bar / 4) % 2 === 1 && noteObj.deg < 16) ? 1 : 0;
+  const cycleShift = (bar >= 68) ? 2 : 0;
   const melTone = getScaleTone(state.scale, noteObj.deg + cycleShift);
   const melDur = stepSec * noteObj.durSteps;
 
+  // Kaum Vibrato ("weniger schwingen"), damit Töne stabiler stehen
   const dryLead = pluckString(sr, melTone, melDur, {
     palmMute: false,
     bendSemis: noteObj.bend || 0,
     slideFromSemis: noteObj.slide || 0,
-    vibratoDepth: 0.26,
-    pickBrightness: 0.80
+    vibratoDepth: 0.05,
+    pinchHarmonic: noteObj.pinch || false,
+    pickBrightness: 0.84
   });
-  const leadGtr = processThroughMetalRig(dryLead, sr, 1.2, true);
+  const leadGtr = processThroughMetalRig(dryLead, sr, 1.15, true);
 
   if (twinHarmony) {
-    // Zweite Harmonie-Gitarre (Terz höher) für den epischen Twin-Guitar-Sound!
     const harmTone = getScaleTone(state.scale, noteObj.deg + cycleShift + (noteObj.harmonyOffset || 2));
     const dryHarm = pluckString(sr, harmTone, melDur, {
       palmMute: false,
       bendSemis: noteObj.bend || 0,
       slideFromSemis: noteObj.slide || 0,
-      vibratoDepth: 0.24,
-      pickBrightness: 0.76
+      vibratoDepth: 0.04,
+      pickBrightness: 0.80
     });
-    const harmGtr = processThroughMetalRig(dryHarm, sr, 1.15, true);
+    const harmGtr = processThroughMetalRig(dryHarm, sr, 1.10, true);
 
-    mixToBuffer(buffer, leadGtr, offset, 0.24, 0.12);
-    mixToBuffer(buffer, harmGtr, offset + Math.round(sr * 0.006), 0.11, 0.22);
+    mixToBuffer(buffer, leadGtr, offset, 0.29, 0.17);
+    mixToBuffer(buffer, harmGtr, offset + Math.round(sr * 0.005), 0.13, 0.25);
   } else {
-    mixToBuffer(buffer, leadGtr, offset, 0.23, 0.25);
+    mixToBuffer(buffer, leadGtr, offset, 0.28, 0.28);
   }
 }
 
@@ -799,132 +788,163 @@ function renderStep(buffer, state) {
   const stepSec = state.sixteenthSamples / sr;
   const section = getSectionInfo(bar).id;
 
-  // 1. INTRO (Takte 0..7): Clean Arpeggio + ab Takt 4 einsetzende Lead-Melodie!
+  // 1. INTRO (Takte 0..7)
   if (section === "INTRO") {
     if (stepInBar % 2 === 0) {
-      const arpIdx = (stepInBar / 2) % state.introArp.length;
-      const barShift = (bar >= 4 && bar % 2 === 1) ? 1 : 0;
-      const tone = getScaleTone(state.scale, 7 + state.introArp[arpIdx] + barShift);
+      const pattern = state.introArpPatterns[Math.floor(bar / 2) % state.introArpPatterns.length];
+      const arpIdx = (stepInBar / 2) % pattern.length;
+      const barShift = (bar % 2 === 1) ? 1 : 0;
+      const tone = getScaleTone(state.scale, 7 + pattern[arpIdx] + barShift);
 
-      const dryString = pluckString(sr, tone, stepSec * 4.4, {
+      const dryString = pluckString(sr, tone, stepSec * 3.0, {
         palmMute: false,
-        vibratoDepth: 0.04,
-        pickBrightness: 0.58
+        vibratoDepth: 0.0,
+        pickBrightness: 0.62
       });
       const cleanGtr = processThroughCleanRig(dryString, sr);
-      mixToBuffer(buffer, cleanGtr, offset, 0.20, 0.25);
+      mixToBuffer(buffer, cleanGtr, offset, 0.16, 0.26);
     }
 
-    if (bar >= 4) {
-      // Singende Intro-Melodie (4-taktig)
-      const introMelNote = state.introLeadMelody[bar % 4][stepInBar];
+    if (bar >= 3) {
+      const introMelNote = state.introLeadMelody[bar % 8][stepInBar];
       if (introMelNote) {
         playMelodyNote(buffer, state, introMelNote, offset, stepSec, bar, false);
       }
 
-      if (stepInBar === 0) {
-        const bassTone = getScaleTone(state.scale, 0);
-        const bass = renderBassNote(sr, bassTone, stepSec * 15);
-        mixToBuffer(buffer, bass, offset, 0.28, 0.28);
-        mixToBuffer(buffer, state.drums.crashSample, offset, 0.14, 0.16);
+      if (stepInBar === 0 || (bar % 2 === 1 && stepInBar === 10)) {
+        const bassTone = getScaleTone(state.scale, (bar % 3) * 2);
+        const bass = renderBassNote(sr, bassTone, stepSec * 10, true);
+        mixToBuffer(buffer, bass, offset, 0.30, 0.30);
       }
-      if (stepInBar === 8 || stepInBar === 12) {
-        mixToBuffer(buffer, state.drums.tomLow, offset, 0.22, 0.20);
+      if (stepInBar === 0 && bar % 2 === 1) {
+        mixToBuffer(buffer, state.drums.crashSample, offset, 0.15, 0.17);
       }
-      if (bar === 7 && stepInBar >= 8) {
-        mixToBuffer(buffer, state.drums.snareSample, offset, 0.26, 0.26);
+      if (bar === 7 && stepInBar >= 6) {
+        const fillDrum = (stepInBar % 2 === 0) ? state.drums.snareSample : state.drums.tomLow;
+        mixToBuffer(buffer, fillDrum, offset, 0.28, 0.28);
       }
     }
     return;
   }
 
   // 2. DRUMS
-  const isDoubleBass = (section === "SOLO") || (bar % 4 === 3 && stepInBar >= 8);
-  const isFillBar = (bar % 4 === 3 && stepInBar >= 12);
+  const grooveMode = bar % 3;
+  const isDoubleBass = (section === "SOLO" && bar >= 52) || (section === "TWIN_2" && bar % 2 === 1);
+  const isFillBar = (bar % 4 === 3 && stepInBar >= 11);
+  let kickHit = false;
 
   if (stepInBar === 0 && bar % 2 === 0) {
-    mixToBuffer(buffer, state.drums.crashSample, offset, 0.22, 0.25);
+    mixToBuffer(buffer, state.drums.crashSample, offset, 0.20, 0.23);
   }
 
   if (isFillBar) {
-    const tom = (stepInBar < 14) ? state.drums.tomHigh : state.drums.tomLow;
-    mixToBuffer(buffer, tom, offset, 0.28, 0.26);
-    if (stepInBar === 15) {
-      mixToBuffer(buffer, state.drums.snareSample, offset, 0.30, 0.30);
-    }
+    const fillChoice = (bar + stepInBar) % 3;
+    const drum = fillChoice === 0 ? state.drums.tomHigh : (fillChoice === 1 ? state.drums.tomLow : state.drums.snareSample);
+    mixToBuffer(buffer, drum, offset, 0.29, 0.26);
   } else {
-    if (isDoubleBass || stepInBar === 0 || stepInBar === 3 || stepInBar === 6 || stepInBar === 8 || stepInBar === 10 || stepInBar === 14) {
+    if (isDoubleBass) {
       mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+      kickHit = true;
+    } else if (section === "BREAKDOWN") {
+      if (stepInBar === 0 || stepInBar === 3 || stepInBar === 5 || stepInBar === 9 || stepInBar === 12) {
+        mixToBuffer(buffer, state.drums.kickSample, offset, 0.35, 0.35);
+        kickHit = true;
+      }
+    } else if (grooveMode === 0) {
+      if (stepInBar === 0 || stepInBar === 3 || stepInBar === 6 || stepInBar === 8 || stepInBar === 14) {
+        mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+        kickHit = true;
+      }
+    } else if (grooveMode === 1) {
+      if (stepInBar === 0 || stepInBar === 2 || stepInBar === 7 || stepInBar === 10 || stepInBar === 11) {
+        mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+        kickHit = true;
+      }
+    } else {
+      if (stepInBar === 0 || stepInBar === 4 || stepInBar === 6 || stepInBar === 9 || stepInBar === 12 || stepInBar === 15) {
+        mixToBuffer(buffer, state.drums.kickSample, offset, 0.34, 0.34);
+        kickHit = true;
+      }
     }
-    if (stepInBar === 4 || stepInBar === 12) {
-      mixToBuffer(buffer, state.drums.snareSample, offset, 0.34, 0.32);
+
+    if (section === "BREAKDOWN" && bar % 2 === 1) {
+      if (stepInBar === 8) mixToBuffer(buffer, state.drums.snareSample, offset, 0.38, 0.36);
+    } else {
+      if (stepInBar === 4 || stepInBar === 12) {
+        mixToBuffer(buffer, state.drums.snareSample, offset, 0.36, 0.34);
+      }
     }
+
     if (stepInBar % 2 === 0) {
-      const hat = (stepInBar % 4 === 2) ? state.drums.hatOpen : state.drums.hatClosed;
-      mixToBuffer(buffer, hat, offset, 0.14, 0.17);
+      const hat = ((stepInBar + bar * 2) % 6 === 2) ? state.drums.hatOpen : state.drums.hatClosed;
+      mixToBuffer(buffer, hat, offset, 0.13, 0.16);
     }
   }
 
-  // 3. GEDOPPELTE MATSCHIGE HIGH-GAIN RHYTHMUSGITARRE + BASS
-  const activeRiff = (section === "CHORUS_MELODY") ? state.chorusRiff : state.mainRiff;
-  const riffNote = activeRiff[stepInBar];
-  const barTranspose = (bar % 4 === 3) ? 3 : ((bar % 4 === 2) ? 1 : 0);
+  // 3. RHYTHMUSGITARREN & BASS
+  let activeRiffBlock = state.riffBlockA;
+  if (section === "MELODY_1" || section === "TWIN_1") activeRiffBlock = state.riffBlockB;
+  else if (section === "BREAKDOWN") activeRiffBlock = state.riffBlockC;
+  else if (section === "MELODY_2" || section === "SOLO" || section === "TWIN_2") activeRiffBlock = state.riffBlockD;
+
+  const riffNote = activeRiffBlock[bar % 8][stepInBar];
+  const hasLead = (section === "MELODY_1" || section === "TWIN_1" || section === "MELODY_2" || section === "SOLO" || section === "TWIN_2");
+  const rhythmGain = hasLead ? 0.22 : 0.28;
 
   if (riffNote && riffNote.active) {
-    const tone = getScaleTone(state.scale, riffNote.deg + barTranspose);
-    // Etwas längere Notendauer für mehr Überlappung und "Matsch"-Dichte
-    const dur = riffNote.mute ? stepSec * 1.25 : stepSec * 3.3;
+    const tone = getScaleTone(state.scale, riffNote.deg);
+    const dur = riffNote.mute ? stepSec * 1.1 : stepSec * 3.0;
 
-    const gtrL = renderDistortedPowerchord(sr, tone, dur, riffNote.mute, 1.08);
-    const gtrR = renderDistortedPowerchord(sr, tone, dur, riffNote.mute, 1.22);
+    const gtrL = renderDistortedPowerchord(sr, tone, dur, riffNote.mute, 1.15);
+    const gtrR = renderDistortedPowerchord(sr, tone, dur, riffNote.mute, 1.25);
 
-    mixToBuffer(buffer, gtrL, offset, 0.26, 0.06);
-    mixToBuffer(buffer, gtrR, offset + Math.round(sr * 0.005), 0.06, 0.26);
+    mixToBuffer(buffer, gtrL, offset, rhythmGain, 0.02);
+    mixToBuffer(buffer, gtrR, offset + Math.round(sr * 0.007), 0.02, rhythmGain);
 
-    const bass = renderBassNote(sr, tone, dur * 1.2);
-    mixToBuffer(buffer, bass, offset, 0.29, 0.29);
+    const bassTone = riffNote.bassOctaveJump ? tone + 12 : tone;
+    const bass = renderBassNote(sr, bassTone, dur * 1.15, kickHit);
+    mixToBuffer(buffer, bass, offset, 0.31, 0.31);
   }
 
-  // 4. MELODIE-STROPHE (4-Takt-Phrase)
-  if (section === "VERSE_MELODY") {
-    const melNote = state.verseMelody[bar % 4][stepInBar];
-    if (melNote) {
-      playMelodyNote(buffer, state, melNote, offset, stepSec, bar, false);
-    }
+  // 4. MELODIE-SEKTIONEN
+  if (section === "MELODY_1") {
+    const melNote = state.verse1Melody[bar % 8][stepInBar];
+    if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, false);
+  } else if (section === "TWIN_1") {
+    const melNote = state.chorus1Melody[bar % 8][stepInBar];
+    if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, true);
+  } else if (section === "MELODY_2") {
+    const melNote = state.verse2Melody[bar % 8][stepInBar];
+    if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, false);
+  } else if (section === "TWIN_2") {
+    const melNote = state.chorus2Melody[bar % 8][stepInBar];
+    if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, true);
   }
 
-  // 5. TWIN-GUITAR REFRAIN (Zweistimmige Melodie-Gitarren!)
-  if (section === "CHORUS_MELODY") {
-    const chorusNote = state.chorusMelody[bar % 4][stepInBar];
-    if (chorusNote) {
-      playMelodyNote(buffer, state, chorusNote, offset, stepSec, bar, true);
-    }
-  }
-
-  // 6. GITARRENSOLO (Takte 36..51)
+  // 5. GITARRENSOLO (Takte 48..59 – straffer Ton ohne starkes Nachschwingen/Vibrato)
   if (section === "SOLO") {
-    const soloBar = bar - 36;
-    const isShredPhase = (soloBar >= 8 && soloBar < 14) || (stepInBar >= 8 && soloBar % 2 === 1);
-    const playStep = isShredPhase ? true : (stepInBar % 2 === 0 || Math.random() < 0.4);
+    const soloBar = bar - 48;
+    const isShredPhase = (soloBar >= 5 && soloBar < 10) && (stepInBar >= 6);
+    const playStep = isShredPhase ? (Math.random() < 0.85) : (stepInBar % 2 === 0 || Math.random() < 0.35);
 
     if (playStep) {
       if (isShredPhase) {
-        const dir = (Math.floor(stepInBar / 4) % 2 === 0) ? 1 : -1;
-        state.soloDeg += dir * selectRandom([1, 1, 2]);
+        const dir = ((soloBar + Math.floor(stepInBar / 4)) % 2 === 0) ? 1 : -1;
+        state.soloDeg += dir * selectRandom([1, 2, 3]);
       } else {
-        state.soloDeg += selectRandom([-3, -2, -1, 1, 2, 3, 4]);
+        state.soloDeg += selectRandom([-4, -3, -2, -1, 1, 2, 3, 4]);
       }
 
-      if (state.soloDeg > 23) state.soloDeg = 18 - rand(4);
+      if (state.soloDeg > 24) state.soloDeg = 17 - rand(4);
       if (state.soloDeg < 11) state.soloDeg = 14 + rand(4);
 
       const soloTone = getScaleTone(state.scale, state.soloDeg);
-      const isLongNote = !isShredPhase && (stepInBar % 4 === 0);
-      const dur = isLongNote ? stepSec * 3.8 : stepSec * 1.25;
+      const isLongNote = !isShredPhase && (stepInBar % 4 === 0 && Math.random() < 0.7);
+      const dur = isLongNote ? stepSec * 3.2 : stepSec * 1.1;
       const bend = isLongNote ? selectRandom([1.0, 2.0]) : 0.0;
-      const slide = (!isLongNote && Math.random() < 0.25) ? selectRandom([-2, 2]) : 0.0;
-      const vib = isLongNote ? 0.36 : 0.08;
-      const pinch = isLongNote && Math.random() < 0.32;
+      const slide = (!isLongNote && Math.random() < 0.3) ? selectRandom([-3, -2, 2, 3]) : 0.0;
+      const vib = isLongNote ? 0.06 : 0.0;
+      const pinch = isLongNote && Math.random() < 0.30;
 
       const drySolo = pluckString(sr, soloTone, dur, {
         palmMute: false,
@@ -932,10 +952,10 @@ function renderStep(buffer, state) {
         slideFromSemis: slide,
         vibratoDepth: vib,
         pinchHarmonic: pinch,
-        pickBrightness: 0.85
+        pickBrightness: 0.86
       });
-      const soloGtr = processThroughMetalRig(drySolo, sr, 1.3, true);
-      mixToBuffer(buffer, soloGtr, offset, 0.24, 0.26);
+      const soloGtr = processThroughMetalRig(drySolo, sr, 1.25, true);
+      mixToBuffer(buffer, soloGtr, offset, 0.28, 0.28);
     }
   }
 }
@@ -957,7 +977,7 @@ function startPlayback(buffer, offset = 0) {
 
   gainNode = audioCtx.createGain();
   gainNode.connect(audioCtx.destination);
-  gainNode.gain.value = 0.45;
+  gainNode.gain.value = 0.48;
 
   source.connect(gainNode);
   startTime = audioCtx.currentTime - offset;
@@ -1066,3 +1086,4 @@ async function toggleAudio() {
 
 </body>
 </html>
+
