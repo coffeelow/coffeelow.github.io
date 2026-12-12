@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generative Arabische Musik (GPU.js)</title>
+<script src="gpu-browser.min.js"></script>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #14110e;
+    color: #f5efe2;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  #toggleBtn {
+    width: 240px;
+    height: 80px;
+    font-size: 1.8rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: #d4882a;
+    color: #14110e;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  #toggleBtn:hover {
+    background: #e09638;
+  }
+
+  #toggleBtn:active {
+    transform: scale(0.98);
+  }
+
+  #toggleBtn.running {
+    background: #c83e37;
+    color: #fff;
+  }
+
+  #toggleBtn.running:hover {
+    background: #ad312a;
+  }
+
+  #downloadBtn {
+    width: 240px;
+    height: 46px;
+    font-size: 1rem;
+    font-weight: 600;
+    border: 1px solid #42392d;
+    border-radius: 10px;
+    cursor: pointer;
+    background: #211c17;
+    color: #f5efe2;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  #downloadBtn:hover:not(:disabled) {
+    background: #2c251e;
+    border-color: #d4882a;
+  }
+
+  #downloadBtn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  #progress {
+    width: 240px;
+    height: 16px;
+    appearance: none;
+    border: none;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #29231d;
+  }
+
+  #progress::-webkit-progress-bar {
+    background: #29231d;
+  }
+
+  #progress::-webkit-progress-value {
+    background: #d4882a;
+    transition: width 0.08s linear;
+  }
+
+  #progress::-moz-progress-bar {
+    background: #d4882a;
+  }
+
+  #status {
+    font-size: 0.9rem;
+    color: #b5a894;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    padding: 0 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <button id="toggleBtn" onclick="toggleAudio()">Start</button>
+  <button id="downloadBtn" onclick="downloadBufferWAV()" disabled>Download WAV</button>
+</div>
+<progress id="progress" value="0" max="100"></progress>
+<div id="status">Bereit</div>
+
+<script>
+function initGPU() {
+  try {
+    return new window.GPU.GPU();
+  } catch (e) {
+    return new GPU();
+  }
+}
+
+function mypow(x, y) {
+  return Math.sign(x) * Math.pow(Math.abs(x), y);
+}
+
+var scale = [0];
+var currentMaqamName = "Maqam Hijaz";
+var currentIqaName = "Maqsum";
+var currentEnsembleCount = 0;
+
+function rand(n) {
+  return Math.floor(n * Math.random() * 0.999);
+}
+
+function randRange(min, max) {
+  return min + rand(max - min + 1);
+}
+
+function selectrandom(xs) {
+  return xs[Math.floor(Math.random() * xs.length)];
+}
+
+class Instrument {
+  constructor(tone, waveFunction, waveGPU, options = {}) {
+    this.tone = tone;
+    this.wave = waveFunction;
+    this.waveGPU = waveGPU;
+    this.gainMult = options.gainMult ?? 1.0;
+    this.allowedInstTypes = options.allowedInstTypes ?? null;
+    this.allowedPercTypes = options.allowedPercTypes ?? null;
+    this.baseRandsOverride = options.randsOverride ? { ...options.randsOverride } : {};
+    this.randsRanges = options.randsRanges ? { ...options.randsRanges } : {};
+
+    let pan = options.pan ?? (0.18 + Math.random() * 0.64);
+    this.chVols = [pan, 1.0 - pan];
+
+    this.rands = new Float32Array(24);
+    this.randomizeTimbre();
+  }
+
+  randomizeTimbre() {
+    for (let i = 0; i < 24; ++i) {
+      this.rands[i] = Math.random();
+    }
+    this.rands[0] = 0.25 + Math.random() * 0.45;
+    this.rands[4] = 0.25 + Math.random() * 0.55;
+    this.rands[5] = 0.25 + Math.random() * 0.60;
+    this.rands[17] = Math.random() * 0.14;
+
+    if (this.allowedInstTypes && this.allowedInstTypes.length > 0) {
+      const chosenType = selectrandom(this.allowedInstTypes);
+      this.rands[6] = (chosenType + 0.5) / 10.0;
+    }
+
+    if (this.allowedPercTypes && this.allowedPercTypes.length > 0) {
+      const chosenPerc = selectrandom(this.allowedPercTypes);
+      this.rands[10] = (chosenPerc + 0.5) / 10.0;
+    }
+
+    for (const [idx, [minV, maxV]] of Object.entries(this.randsRanges)) {
+      this.rands[Number(idx)] = minV + Math.random() * (maxV - minV);
+    }
+
+    for (const [idx, val] of Object.entries(this.baseRandsOverride)) {
+      this.rands[Number(idx)] = val;
+    }
+  }
+
+  render(buffer, offset, tone, duration, vol) {
+    const channels = 2;
+    const isPerc = (this.waveGPU === percussionGPU);
+    // Etwas geringerer Basis-Gain pro Spur, damit 10 Spuren zusammen sauber und unverzerrt bleiben
+    const gainScale = (isPerc ? 0.44 : 0.068) * this.gainMult;
+    const effDuration = Math.min(0.95, isPerc ? Math.max(0.18, duration * 1.15) : duration);
+    const safeTone = Number.isFinite(tone) ? tone : 0;
+    const rootOffset = (Array.isArray(scale) && scale.length > 0 && Number.isFinite(scale[0])) ? scale[0] : 0;
+
+    const xs = this.wave(audioCtx.sampleRate, this.tone + safeTone, this.rands, effDuration, this.waveGPU, rootOffset);
+    const maxSamples = Math.min(
+      xs.length,
+      Math.max(2048, Math.ceil((effDuration + 0.20) * audioCtx.sampleRate))
+    );
+
+    const humanizeSamples = rand(Math.floor(audioCtx.sampleRate * 0.005));
+
+    for (let channel = 0; channel < channels; channel++) {
+      const nowBuffering = buffer.getChannelData(channel);
+      const chGain = gainScale * vol * this.chVols[channel];
+      for (let i = 0; i < maxSamples; ++i) {
+        const pos = i + offset + humanizeSamples;
+        if (pos < nowBuffering.length) {
+          nowBuffering[pos] += xs[i] * chGain;
+        }
+      }
+    }
+  }
+}
+
+function intervals2scale(intervals, x0) {
+  let s = [x0];
+  for (let i = 0; i < intervals.length; ++i) {
+    s.push(s[i] + intervals[i]);
+  }
+  return s;
+}
+
+const MAQAMAT = [
+  { name: "Maqam Hijaz",    intervals: [1, 3, 1, 2, 1, 2, 2] },
+  { name: "Maqam Nahawand", intervals: [2, 1, 2, 2, 1, 3, 1] },
+  { name: "Maqam Kurd",     intervals: [1, 2, 2, 2, 1, 2, 2] },
+  { name: "Maqam Bayati",   intervals: [1.5, 1.5, 2, 2, 1, 2, 2] }
+];
+
+const IQAAT = [
+  {
+    name: "Maqsum",
+    dum: [0, 6, 10],
+    tak: [3, 8, 12, 14]
+  },
+  {
+    name: "Baladi",
+    dum: [0, 4, 10],
+    tak: [6, 8, 12, 14]
+  },
+  {
+    name: "Malfuf",
+    dum: [0, 12],
+    tak: [4, 8]
+  }
+];
+
+const ARABIC_CADENCES = [
+  [0, 0, 4, 0],
+  [0, 4, 4, 0],
+  [0, 2, 4, 0],
+  [0, 0, 2, 4, 0, 4, 2, 0]
+];
+
+function makeMaqamScale() {
+  const chosen = selectrandom(MAQAMAT);
+  currentMaqamName = chosen.name;
+  const repeated = chosen.intervals.concat(chosen.intervals, chosen.intervals, chosen.intervals);
+  const root = -17 + rand(5);
+  scale = intervals2scale(repeated, root);
+}
+
+class ArabicVoice {
+  constructor(instrument, role, options = {}) {
+    this.instrument = instrument;
+    this.role = role;
+    this.octaveOffset = options.octaveOffset ?? 7;
+    this.density = options.density ?? 0.62;
+    this.subStyle = options.subStyle ?? 0;
+    this.activeModulo = options.activeModulo ?? 1;
+    this.activeRemainder = options.activeRemainder ?? 0;
+    this.ornamentProb = options.ornamentProb ?? 0.25;
+    this.melodyDeg = this.octaveOffset;
+    this.pattern = new Array(16).fill(null);
+  }
+
+  getAnchorTones(phraseCenter) {
+    return [phraseCenter, phraseCenter + 4, phraseCenter + 7];
+  }
+
+  generateBar(barIndex, phraseCenter, isPhraseEnd, iqa) {
+    this.pattern.fill(null);
+    if (this.activeModulo > 1 && (barIndex % this.activeModulo) !== this.activeRemainder) {
+      return;
+    }
+
+    const anchors = this.getAnchorTones(phraseCenter);
+    const base = this.octaveOffset;
+
+    if (this.role === "oudDrone") {
+      this.pattern[0] = { deg: base, dur: 7.5, vel: 0.72 };
+      if (barIndex % 2 === 1) {
+        this.pattern[8] = { deg: base + 4, dur: 6.5, vel: 0.56 };
+      }
+    } else if (this.role === "oudPattern") {
+      const steps = isPhraseEnd ? [0, 8] : [0, 4, 8, 12];
+      steps.forEach((s, idx) => {
+        const deg = base + anchors[idx % 2];
+        const dur = isPhraseEnd ? 5.0 : 2.6;
+        const vel = (s === 0) ? 0.80 : 0.62;
+        this.pattern[s] = { deg, dur, vel };
+      });
+    } else if (this.role === "qanun") {
+      // Feines Zupfmuster mit weichen Wechselnoten
+      const notes = [anchors[0], anchors[1], anchors[2], anchors[1]];
+      for (let s = 0; s < 16; s += 2) {
+        if (isPhraseEnd && s >= 12) break;
+        if (s % 4 === 0 || Math.random() < 0.65) {
+          const deg = base + notes[(s / 2) % notes.length];
+          this.pattern[s] = { deg, dur: 1.8, vel: (s % 4 === 0) ? 0.68 : 0.50 };
+        }
+      }
+    } else if (this.role === "padDrone") {
+      // Ruhige Hintergrund-Fläche auf Grundton oder Quinte
+      const deg = base + ((Math.floor(barIndex / 4) % 2 === 0) ? 0 : 4);
+      this.pattern[0] = { deg, dur: 12.0, vel: 0.45 };
+    } else if (this.role === "nayLead" || this.role === "violinLead") {
+      let s = 0;
+      while (s < 16) {
+        const isStrongBeat = (s % 4 === 0);
+        if (isPhraseEnd && s >= 8) {
+          this.melodyDeg = base + phraseCenter;
+          this.pattern[s] = { deg: this.melodyDeg, dur: 6.0, vel: 0.88 };
+          break;
+        }
+
+        if (isStrongBeat || Math.random() < this.density) {
+          if (isStrongBeat) {
+            const candidates = anchors.map(a => base + a);
+            let best = candidates[0];
+            let bestDist = 99;
+            for (const c of candidates) {
+              const d = Math.abs(c - this.melodyDeg);
+              if (d < bestDist || (d === bestDist && Math.random() < 0.5)) {
+                best = c;
+                bestDist = d;
+              }
+            }
+            this.melodyDeg = best;
+          } else {
+            const step = selectrandom([-1, 1]);
+            this.melodyDeg = Math.max(base, Math.min(base + 9, this.melodyDeg + step));
+          }
+
+          const lenOptions = isStrongBeat ? [4, 4, 6] : [2, 4];
+          let noteSteps = selectrandom(lenOptions);
+          if (s + noteSteps > 16) noteSteps = 16 - s;
+
+          const vel = isStrongBeat ? (0.80 + Math.random() * 0.12) : (0.64 + Math.random() * 0.12);
+          this.pattern[s] = { deg: this.melodyDeg, dur: noteSteps * 0.9, vel };
+
+          if (noteSteps >= 4 && s + 2 < 16 && Math.random() < this.ornamentProb) {
+            const graceDeg = Math.max(base, Math.min(base + 9, this.melodyDeg + selectrandom([-1, 1])));
+            this.pattern[s + 2] = { deg: graceDeg, dur: 1.3, vel: vel * 0.72 };
+          }
+          s += noteSteps;
+        } else {
+          s += 2;
+        }
+      }
+    } else if (this.role === "dum") {
+      (iqa.dum || [0, 8]).forEach((stepPos, idx) => {
+        this.pattern[stepPos] = {
+          deg: 0,
+          dur: 2.6,
+          vel: idx === 0 ? 0.90 : 0.78
+        };
+      });
+    } else if (this.role === "tak") {
+      (iqa.tak || [4, 12]).forEach((stepPos, idx) => {
+        const isFinalFill = isPhraseEnd && idx === (iqa.tak.length - 1);
+        this.pattern[stepPos] = {
+          deg: 4,
+          dur: isFinalFill ? 0.8 : 1.1,
+          vel: isFinalFill ? 0.85 : 0.66
+        };
+      });
+    } else if (this.role === "riqq") {
+      for (let s = 2; s < 16; s += 4) {
+        this.pattern[s] = {
+          deg: 4,
+          dur: 1.2,
+          vel: 0.56
+        };
+      }
+    } else if (this.role === "darbukaFill") {
+      // Nur am Ende jeder 4. Takt-Phrase für lebendige Übergänge
+      if (isPhraseEnd) {
+        this.pattern[13] = { deg: 2, dur: 0.6, vel: 0.52 };
+        this.pattern[14] = { deg: 4, dur: 0.6, vel: 0.62 };
+        this.pattern[15] = { deg: 0, dur: 0.8, vel: 0.74 };
+      }
+    }
+  }
+
+  playStep(buffer, offset, stepIndex, barIndex, stepDurationSec, phraseEnvelope) {
+    const s = stepIndex % 16;
+    const ev = this.pattern[s];
+    if (!ev) return;
+
+    const idx = Math.max(0, Math.min(scale.length - 1, Math.round(ev.deg)));
+    const noteToPlay = scale[idx];
+
+    const durSec = ev.dur * stepDurationSec;
+    const finalVel = ev.vel * phraseEnvelope;
+
+    this.instrument.render(buffer, offset, noteToPlay, durSec, finalVel);
+  }
+}
+
+var audioCtx = null;
+var channels = 2;
+var seconds = 120;
+var frameCount;
+
+var computingBuffer = null;
+var readyBuffer = null;
+var activeBuffer = null;
+var lastCompletedBuffer = null;
+
+var voices = [];
+var currentStep = 0;
+var totalSteps = 0;
+var baseStepSamples = 0;
+var stepDurationSec = 0;
+var currentBpm = 94;
+var currentCadence = [0, 0, 4, 0];
+var currentIqa = IQAAT[0];
+
+var source = null;
+var playing = false;
+var needNewTrack = true;
+var gainNode;
+var isRunning = false;
+var makeTimer = null;
+var playTimer = null;
+
+var startTime = 0;
+var pauseOffset = 0;
+
+function updateDownloadButtonState() {
+  const btn = document.getElementById("downloadBtn");
+  const available = Boolean(readyBuffer || lastCompletedBuffer || activeBuffer);
+  btn.disabled = !available;
+}
+
+function encodeWAV(audioBuffer) {
+  const numChannels = audioBuffer.numberOfChannels;
+  const sampleRate = audioBuffer.sampleRate;
+  const length = audioBuffer.length;
+  const bitsPerSample = 16;
+  const bytesPerSample = bitsPerSample / 8;
+  const blockAlign = numChannels * bytesPerSample;
+  const byteRate = sampleRate * blockAlign;
+  const dataSize = length * blockAlign;
+  const totalSize = 44 + dataSize;
+
+  const arrayBuffer = new ArrayBuffer(totalSize);
+  const view = new DataView(arrayBuffer);
+
+  function writeString(offset, str) {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  }
+
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + dataSize, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitsPerSample, true);
+  writeString(36, "data");
+  view.setUint32(40, dataSize, true);
+
+  const channelData = [];
+  for (let ch = 0; ch < numChannels; ch++) {
+    channelData.push(audioBuffer.getChannelData(ch));
+  }
+
+  let offset = 44;
+  for (let i = 0; i < length; i++) {
+    for (let ch = 0; ch < numChannels; ch++) {
+      let sample = channelData[ch][i];
+      sample = Math.max(-1, Math.min(1, sample));
+      const intSample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+      view.setInt16(offset, intSample, true);
+      offset += 2;
+    }
+  }
+
+  return new Blob([arrayBuffer], { type: "audio/wav" });
+}
+
+function downloadBufferWAV() {
+  const buf = readyBuffer || lastCompletedBuffer || activeBuffer;
+  if (!buf) return;
+
+  const wavBlob = encodeWAV(buf);
+  const url = URL.createObjectURL(wavBlob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "generative-arabic.wav";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function addSalonReverb(buffer, options = {}) {
+  const wet = options.wet ?? 0.22;
+  const decay = options.decay ?? 0.44;
+  const taps = options.taps ?? 4;
+
+  const sr = buffer.sampleRate;
+  const numChannels = buffer.numberOfChannels;
+  const baseDelaysSec = [0.064, 0.088];
+
+  for (let ch = 0; ch < numChannels; ch++) {
+    const data = buffer.getChannelData(ch);
+    const original = new Float32Array(data);
+    const baseDelay = baseDelaysSec[ch % baseDelaysSec.length];
+
+    for (let t = 1; t <= taps; t++) {
+      const delaySec = baseDelay * t * (0.93 + 0.14 * ((t * 29) % 13) / 12);
+      const delaySamples = Math.floor(delaySec * sr);
+      const gain = wet * Math.pow(decay, t - 1);
+
+      for (let i = delaySamples; i < data.length; i++) {
+        data[i] += original[i - delaySamples] * gain;
+      }
+    }
+
+    let peak = 0.0;
+    for (let i = 0; i < data.length; i++) {
+      const abs = Math.abs(data[i]);
+      if (abs > peak) peak = abs;
+    }
+    const norm = peak > 0.90 ? (0.90 / peak) : 1.0;
+
+    for (let i = 0; i < data.length; i++) {
+      data[i] = data[i] * norm;
+    }
+  }
+}
+
+let instrumentGPU = null;
+let percussionGPU = null;
+
+function buildArabicArrangement() {
+  currentBpm = 88 + rand(20);
+  stepDurationSec = 60 / currentBpm / 4;
+  baseStepSamples = Math.round(stepDurationSec * audioCtx.sampleRate);
+  totalSteps = Math.floor(frameCount / baseStepSamples);
+  currentStep = 0;
+
+  makeMaqamScale();
+  currentCadence = selectrandom(ARABIC_CADENCES);
+  currentIqa = selectrandom(IQAAT);
+  currentIqaName = currentIqa.name;
+  voices = [];
+
+  // Spur 1: Oud-Bordun / Fundament
+  const oudDroneInst = new Instrument(0, wave, instrument, {
+    pan: 0.25,
+    gainMult: 0.80,
+    allowedInstTypes: [3],
+    randsOverride: { 0: 0.36, 4: 0.35, 5: 0.80, 19: 0.25, 21: 0.25 }
+  });
+  voices.push(new ArabicVoice(oudDroneInst, "oudDrone", { octaveOffset: 0, activeModulo: 1, activeRemainder: 0 }));
+
+  // Spur 2: Oud-Zupfbegleitung
+  const oudPatternInst = new Instrument(0, wave, instrument, {
+    pan: 0.40,
+    gainMult: 0.84,
+    allowedInstTypes: [3],
+    randsOverride: { 0: 0.48, 4: 0.48, 5: 0.88, 19: 0.10, 21: 0.35 }
+  });
+  voices.push(new ArabicVoice(oudPatternInst, "oudPattern", { octaveOffset: 7, activeModulo: 1, activeRemainder: 0 }));
+
+  // Spur 3: Qanun-Zupfstimme (in jedem 2. Takt aktiv)
+  const qanunInst = new Instrument(0, wave, instrument, {
+    pan: 0.72,
+    gainMult: 0.68,
+    allowedInstTypes: [3, 5],
+    randsOverride: { 0: 0.56, 4: 0.58, 5: 0.90, 19: 0.0, 21: 0.40 }
+  });
+  voices.push(new ArabicVoice(qanunInst, "qanun", { octaveOffset: 14, activeModulo: 2, activeRemainder: 0 }));
+
+  // Spur 4: Nay-Hauptmelodie
+  const nayInst = new Instrument(0, wave, instrument, {
+    pan: 0.52,
+    gainMult: 0.96,
+    allowedInstTypes: [0],
+    randsOverride: { 0: 0.46, 2: 0.75, 4: 0.42, 5: 0.32, 17: 0.08, 19: 0.0 }
+  });
+  voices.push(new ArabicVoice(nayInst, "nayLead", { octaveOffset: 14, density: 0.65, ornamentProb: 0.28 }));
+
+  // Spur 5: Kamanja / Streicher-Gegenstimme (in den anderen Takten aktiv)
+  const violinInst = new Instrument(0, wave, instrument, {
+    pan: 0.20,
+    gainMult: 0.84,
+    allowedInstTypes: [9],
+    randsOverride: { 0: 0.52, 4: 0.40, 5: 0.30, 19: 0.05, 21: 0.55 }
+  });
+  voices.push(new ArabicVoice(violinInst, "violinLead", { octaveOffset: 7, density: 0.58, activeModulo: 2, activeRemainder: 1, ornamentProb: 0.22 }));
+
+  // Spur 6: Sanfter Klangteppich / Pad im Hintergrund (jeden 2. Takt)
+  const padDroneInst = new Instrument(0, wave, instrument, {
+    pan: 0.50,
+    gainMult: 0.42,
+    allowedInstTypes: [9],
+    randsOverride: { 0: 0.28, 4: 0.20, 5: 0.18, 19: 0.20, 21: 0.20 }
+  });
+  voices.push(new ArabicVoice(padDroneInst, "padDrone", { octaveOffset: 7, activeModulo: 2, activeRemainder: 0 }));
+
+  // Spuren 7–10: Percussion
+  const percVoices = [
+    {
+      role: "dum",
+      pan: 0.46,
+      gainMult: 1.12,
+      mod: 1,
+      rem: 0,
+      randsOverride: { 10: 0.95, 0: 0.22, 2: 0.40, 5: 0.24, 6: 0.52, 8: 0.10, 17: 0.06 }
+    },
+    {
+      role: "tak",
+      pan: 0.66,
+      gainMult: 0.92,
+      mod: 1,
+      rem: 0,
+      randsOverride: { 10: 0.75, 2: 0.55, 5: 0.46, 6: 0.65, 8: 0.18, 17: 0.14 }
+    },
+    {
+      role: "riqq",
+      pan: 0.82,
+      gainMult: 0.82,
+      mod: 2,
+      rem: 1,
+      randsOverride: { 10: 0.85, 2: 0.30, 4: 0.32, 5: 0.20, 6: 0.70, 8: 0.16, 17: 0.04, 21: 0.65 }
+    },
+    {
+      role: "darbukaFill",
+      pan: 0.32,
+      gainMult: 0.78,
+      mod: 1,
+      rem: 0,
+      randsOverride: { 10: 0.75, 2: 0.45, 5: 0.55, 6: 0.62, 8: 0.22, 17: 0.10 }
+    }
+  ];
+
+  currentEnsembleCount = 6 + percVoices.length;
+
+  percVoices.forEach(pv => {
+    const percInst = new Instrument(0, wave, percussion, {
+      pan: pv.pan,
+      gainMult: pv.gainMult,
+      randsOverride: pv.randsOverride
+    });
+    voices.push(new ArabicVoice(percInst, pv.role, {
+      octaveOffset: 0,
+      activeModulo: pv.mod,
+      activeRemainder: pv.rem
+    }));
+  });
+}
+
+function startPlayback(buffer, offset = 0) {
+  source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+  activeBuffer = buffer;
+  updateDownloadButtonState();
+
+  source.onended = () => {
+    if (isRunning) {
+      playing = false;
+      activeBuffer = null;
+      pauseOffset = 0;
+      updateDownloadButtonState();
+    }
+  };
+
+  gainNode = audioCtx.createGain();
+  gainNode.connect(audioCtx.destination);
+  gainNode.gain.value = 0.42;
+
+  source.connect(gainNode);
+  startTime = audioCtx.currentTime - offset;
+  source.start(0, offset);
+  playing = true;
+}
+
+function playLoop() {
+  if (!isRunning) return;
+
+  if (!playing) {
+    if (activeBuffer && pauseOffset < activeBuffer.duration) {
+      startPlayback(activeBuffer, pauseOffset);
+    } else if (readyBuffer) {
+      const buf = readyBuffer;
+      readyBuffer = null;
+      lastCompletedBuffer = buf;
+      needNewTrack = true;
+      pauseOffset = 0;
+      updateDownloadButtonState();
+      startPlayback(buf, 0);
+    }
+  }
+
+  playTimer = window.setTimeout(playLoop, 100);
+}
+
+function makeLoop() {
+  if (!isRunning) return;
+
+  if (needNewTrack && !readyBuffer) {
+    frameCount = audioCtx.sampleRate * seconds;
+    computingBuffer = audioCtx.createBuffer(channels, frameCount, audioCtx.sampleRate);
+    buildArabicArrangement();
+    needNewTrack = false;
+  }
+
+  if (computingBuffer) {
+    const perc = Math.min(100, (currentStep / totalSteps) * 100);
+    document.getElementById("progress").value = perc;
+    document.getElementById("status").textContent =
+      perc < 100
+        ? `Komponiere (${currentMaqamName}, ${currentIqaName}, ${currentBpm} BPM): ${Math.round(perc)}%`
+        : `Spielt (${currentMaqamName}, ${currentIqaName}, ${currentBpm} BPM | ${currentEnsembleCount} Spuren)`;
+
+    if (currentStep < totalSteps) {
+      const stepsPerChunk = 1;
+      for (let c = 0; c < stepsPerChunk && currentStep < totalSteps; c++) {
+        const barIndex = Math.floor(currentStep / 16);
+        const stepInBar = currentStep % 16;
+
+        if (stepInBar === 0) {
+          if (barIndex > 0 && barIndex % 16 === 0 && Math.random() < 0.5) {
+            currentCadence = selectrandom(ARABIC_CADENCES);
+          }
+          if (barIndex > 0 && barIndex % 12 === 0 && Math.random() < 0.4) {
+            currentIqa = selectrandom(IQAAT);
+            currentIqaName = currentIqa.name;
+          }
+          const phraseCenter = currentCadence[barIndex % currentCadence.length];
+          const isPhraseEnd = (barIndex % 4 === 3);
+
+          voices.forEach(v => {
+            v.generateBar(barIndex, phraseCenter, isPhraseEnd, currentIqa);
+          });
+        }
+
+        const phraseProgress = ((barIndex % 8) * 16 + stepInBar) / 128;
+        const phraseEnvelope = 0.80 + 0.22 * Math.sin(phraseProgress * Math.PI);
+        const offset = Math.floor(currentStep * baseStepSamples);
+
+        if (offset < frameCount) {
+          voices.forEach(v => {
+            v.playStep(computingBuffer, offset, currentStep, barIndex, stepDurationSec, phraseEnvelope);
+          });
+        }
+
+        currentStep++;
+      }
+    } else {
+      addSalonReverb(computingBuffer, {
+        wet: 0.22,
+        decay: 0.44,
+        taps: 4
+      });
+      readyBuffer = computingBuffer;
+      lastCompletedBuffer = computingBuffer;
+      computingBuffer = null;
+      updateDownloadButtonState();
+    }
+  }
+
+  makeTimer = window.setTimeout(makeLoop, 1);
+}
+
+function initKernels() {
+  instrumentGPU = gpu.createKernel(function(sampleRate, tone, rands, duration) {
+    const t = this.thread.x / sampleRate;
+    const idx = this.thread.x;
+    const pi2 = 6.283185307179586;
+    const n = Math.floor(6.0 * rands[1]) + 1;
+
+    const instType = Math.floor(rands[6] * 10.0);
+
+    const baseCutoff = 400.0 + rands[0] * 4500.0;
+    const releaseRate = 40.0 * (0.9 * rands[4] + 0.1);
+    const attackRate = 40.0 * (0.9 * rands[5] + 0.1);
+
+    const overTime = Math.max(0.0, t - duration);
+    const releaseTail = Math.exp(-overTime * (4.0 + rands[4] * 12.0));
+    const releaseEnv = ((-Math.atan((t - duration) * releaseRate) + Math.PI / 2.0) / Math.PI) * releaseTail;
+    const attackEnv = (Math.atan((t - 0.01) * attackRate) + Math.PI / 2.0) / Math.PI;
+    const env = releaseEnv * attackEnv;
+
+    const baseFreq = 440.0 * Math.pow(2.0, tone / 12.0);
+    const dynamicCutoff = baseCutoff * (0.35 + 0.65 * env);
+
+    let y = 0.0;
+    let a = 1.0;
+
+    if (instType === 1) {
+      const ratioStep = Math.floor(rands[20] * 5.0);
+      let modRatio = 1.0;
+      if (ratioStep === 1) modRatio = 2.0;
+      else if (ratioStep === 2) modRatio = 3.0;
+      else if (ratioStep === 3) modRatio = 0.5;
+      else if (ratioStep === 4) modRatio = 4.0;
+
+      const modFreq = baseFreq * modRatio;
+      const modIndex = (0.25 + rands[2] * 1.6) * Math.exp(-t * (2.5 + rands[3] * 10.0));
+      const modulator = Math.sin(modFreq * t * pi2) * modIndex;
+
+      const carrier1 = Math.sin(baseFreq * t * pi2 + modulator);
+      const carrier2 = Math.sin(baseFreq * 2.0 * t * pi2 + modulator * 0.5) * (rands[7] * 0.45);
+      y = carrier1 + carrier2;
+    } else if (instType === 2) {
+      const pwmLfo = 0.5 + 0.35 * Math.sin(t * (1.5 + rands[20] * 4.0) * pi2);
+      for (let i = 0; i < 6; i++) {
+        if (i < n) {
+          const harmonic = i * 2 + 1;
+          const freq = baseFreq * harmonic;
+          const phase = freq * t * pi2;
+          const pulse = Math.tanh(3.0 * (Math.sin(phase) + (pwmLfo - 0.5)));
+          const ratio = freq / dynamicCutoff;
+          const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+          const harmonicDecay = Math.exp(-t * (0.4 + i * 0.9) * (1.0 - rands[3 + i * 2]));
+
+          y += a * pulse * lowpassGain * harmonicDecay;
+          a *= 0.4 + 0.4 * rands[3 + i * 2 + 1];
+        }
+      }
+    } else if (instType === 3) {
+      const detune = 0.0005 + rands[21] * 0.002;
+      for (let i = 0; i < 6; i++) {
+        if (i < n) {
+          const harmonic = i + 1;
+          const freq = baseFreq * harmonic;
+          const p1 = freq * (1.0 - detune) * t * pi2;
+          const p2 = freq * (1.0 + detune) * t * pi2;
+
+          const tri1 = Math.asin(Math.sin(p1)) * 0.63661977;
+          const saw2 = Math.tanh(1.8 * Math.sin(p2) + 0.9 * Math.sin(2.0 * p2));
+          const wave = 0.5 * (tri1 + saw2);
+
+          const pluckDecay = Math.exp(-t * (1.2 + i * i * 1.4));
+          const ratio = freq / dynamicCutoff;
+          const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+
+          y += a * wave * pluckDecay * lowpassGain;
+          a *= 0.55 + 0.35 * rands[3 + i * 2 + 1];
+        }
+      }
+    } else if (instType === 4) {
+      const rawPhase = baseFreq * t;
+      const frac = rawPhase - Math.floor(rawPhase);
+      const knee = 0.08 + 0.42 * (1.0 - env * (0.3 + 0.7 * rands[22]));
+      let distortedPhase = 0.0;
+      if (frac < knee) {
+        distortedPhase = 0.5 * (frac / knee);
+      } else {
+        distortedPhase = 0.5 + 0.5 * ((frac - knee) / (1.0 - knee));
+      }
+      const pdWave = Math.cos(distortedPhase * pi2);
+      const pdSub = Math.sin(frac * pi2) * 0.4;
+      y = pdWave * 0.75 + pdSub;
+    } else if (instType === 5) {
+      const rotary = 1.0 + 0.12 * Math.sin(t * (5.2 + rands[20] * 2.0) * pi2);
+      for (let i = 0; i < 6; i++) {
+        let mult = 0.5;
+        if (i === 1) mult = 1.5;
+        else if (i === 2) mult = 1.0;
+        else if (i === 3) mult = 2.0;
+        else if (i === 4) mult = 3.0;
+        else if (i === 5) mult = 4.0;
+
+        const freq = baseFreq * mult;
+        const barLevel = rands[3 + i * 2];
+        const keyClick = (i >= 3) ? Math.exp(-t * 45.0) * 0.35 : 0.0;
+        y += (barLevel + keyClick) * Math.sin(freq * t * pi2) * 0.32;
+      }
+      y *= rotary;
+    } else if (instType === 6) {
+      const lipAttack = 1.0 - 0.035 * Math.exp(-t * 35.0) * rands[22];
+      const sweepCutoff = baseFreq * (1.2 + (2.0 + rands[2] * 6.0) * Math.pow(env, 1.5));
+      const resonance = 1.2 + rands[21] * 2.2;
+      for (let i = 0; i < 6; i++) {
+        const harmonic = i + 1;
+        const freq = baseFreq * harmonic * lipAttack;
+        const phase = freq * t * pi2;
+        const sawComp = Math.sin(phase) / harmonic;
+        const ratio = freq / sweepCutoff;
+        const diff = ratio - 1.0;
+        const filterGain = 1.0 / (1.0 + ratio * ratio * ratio * ratio) + 0.35 * resonance * Math.exp(-diff * diff * 6.0);
+        y += sawComp * filterGain;
+      }
+      y = Math.tanh(y * 1.4);
+    } else if (instType === 7) {
+      const vowel = Math.floor(rands[23] * 4.0);
+      let f1 = 700.0;
+      let f2 = 1200.0;
+      if (vowel === 1) { f1 = 450.0; f2 = 1900.0; }
+      else if (vowel === 2) { f1 = 400.0; f2 = 800.0; }
+      else if (vowel === 3) { f1 = 320.0; f2 = 700.0; }
+
+      f1 *= (0.9 + 0.2 * env);
+      f2 *= (0.95 + 0.1 * Math.sin(t * 2.0 * pi2));
+
+      for (let i = 0; i < 6; i++) {
+        const harmonic = i + 1;
+        const freq = baseFreq * harmonic;
+        const d1 = (freq - f1) / 180.0;
+        const d2 = (freq - f2) / 260.0;
+        const formantGain = Math.exp(-d1 * d1) + 0.75 * Math.exp(-d2 * d2) + 0.12 / harmonic;
+        const phase = freq * t * pi2;
+        y += Math.sin(phase) * formantGain;
+      }
+      y *= 0.65;
+    } else if (instType === 8) {
+      const foldDrive = 1.2 + (rands[2] * 3.5) * env;
+      const rawSin = Math.sin(baseFreq * t * pi2);
+      const subSin = Math.sin(baseFreq * 2.0 * t * pi2) * (rands[22] * 0.35);
+      const folded1 = Math.sin((rawSin + subSin) * foldDrive * 1.5707963);
+      const folded2 = Math.sin(folded1 * (1.2 + rands[21] * 1.8));
+      y = folded2 * 0.85;
+    } else if (instType === 9) {
+      const spread = 0.0005 + rands[21] * 0.0015;
+      for (let v = 0; v < 5; v++) {
+        const detuneMult = v - 2.0;
+        const f = baseFreq * (1.0 + detuneMult * spread);
+        const p = f * t * pi2 + v * 0.2;
+        const voice = Math.sin(p) + 0.5 * Math.sin(2.0 * p) + 0.25 * Math.sin(3.0 * p);
+        const weight = (v === 2) ? 0.32 : 0.19;
+        y += voice * weight;
+      }
+      y += Math.sin(baseFreq * 2.0 * t * pi2) * 0.15 * env;
+    } else {
+      for (let i = 0; i < 6; i++) {
+        if (i < n) {
+          const harmonic = i + 1;
+          const freq = baseFreq * harmonic;
+          const phase = freq * t * pi2;
+
+          const sineWave = Math.sin(phase);
+          const softSquare = Math.tanh(2.5 * sineWave);
+          const mix = rands[2];
+          const wave = mix * sineWave + (1.0 - mix) * softSquare;
+
+          const ratio = freq / dynamicCutoff;
+          const lowpassGain = 1.0 / (1.0 + ratio * ratio);
+          const harmonicDecay = Math.exp(-t * (0.5 + i * 1.2) * (1.0 - rands[3 + i * 2]));
+
+          y += a * wave * lowpassGain * harmonicDecay;
+          a *= 0.45 + 0.45 * rands[3 + i * 2 + 1];
+        }
+      }
+    }
+
+    const subOsc = Math.sin(baseFreq * 0.5 * t * pi2);
+    y += subOsc * (rands[19] * 0.3);
+
+    const noiseAmount = rands[17] * 0.06;
+    const burstDuration = 0.04 + rands[18] * 0.22;
+
+    const s1 = idx * 0.7548776662 + tone * 0.137;
+    const s2 = idx * 0.5698402910 + tone * 0.293;
+    const h1 = s1 - Math.floor(s1);
+    const h2 = s2 - Math.floor(s2);
+    const rawNoise = (h1 + h2) - 1.0;
+
+    const noiseRise = Math.max(0.0, Math.min(1.0, (t - 0.005) / 0.02));
+    const noiseFall = Math.exp(-Math.max(0.0, t - 0.01) / (burstDuration * 0.45));
+    const noiseCutoffRatio = (2200.0 + rands[0] * 3000.0) / dynamicCutoff;
+    const noiseFilterGain = 1.0 / (1.0 + noiseCutoffRatio * noiseCutoffRatio * 0.25);
+    const onsetNoise = rawNoise * noiseRise * noiseFall * noiseAmount * noiseFilterGain;
+
+    return (y * env + onsetNoise) * 0.4;
+  }).setOutput([audioCtx.sampleRate]);
+
+  percussionGPU = gpu.createKernel(function(sampleRate, tone, rands, duration, rootOffset) {
+    const t = this.thread.x / sampleRate;
+    const idx = this.thread.x;
+    const pi2 = 6.283185307179586;
+
+    const percType = Math.floor(rands[10] * 10.0);
+
+    const timeSquash = 0.48 + rands[6] * 0.75;
+    const envSquash = 0.55 + rands[7] * 1.1;
+    const tSquashed = t * timeSquash;
+
+    const stepMod = ((Math.floor(tone) % 7) + 7) % 7;
+    let degOffset = 0.0;
+    if (stepMod === 1) degOffset = 2.0;
+    else if (stepMod === 2) degOffset = 4.0;
+    else if (stepMod === 3) degOffset = 5.0;
+    else if (stepMod === 4) degOffset = 7.0;
+    else if (stepMod === 5) degOffset = 9.0;
+    else if (stepMod === 6) degOffset = 11.0;
+
+    const tn = rootOffset + degOffset - 12.0;
+    const baseFreq = 440.0 * Math.pow(2.0, tn / 12.0);
+
+    const s1 = idx * 0.7548776662 + tone * 0.173;
+    const s2 = idx * 0.5698402910 + tone * 0.311;
+    const h1 = s1 - Math.floor(s1);
+    const h2 = s2 - Math.floor(s2);
+    const rawNoise = (h1 + h2) - 1.0;
+
+    let y = 0.0;
+    let bodyEnv = Math.exp(-tSquashed * (3.2 + rands[5] * 8.0));
+    const tailFade = Math.exp(-Math.max(0.0, t - duration * 0.85) * 8.0);
+
+    if (percType === 1) {
+      const kickBase = baseFreq * 0.65;
+      const pitchEnv = 1.0 + (1.2 + rands[0] * 0.9) * Math.exp(-tSquashed * (18.0 + rands[4] * 18.0));
+      const freq = kickBase * pitchEnv;
+      const subWave = Math.sin(freq * t * pi2);
+      const octWave = Math.sin(freq * 2.0 * t * pi2) * 0.25 * Math.exp(-tSquashed * 14.0);
+      const satWave = Math.tanh((1.2 + rands[2] * 1.0) * (subWave + octWave));
+      bodyEnv = Math.exp(-tSquashed * (2.2 + rands[5] * 4.0));
+      y = satWave * bodyEnv;
+    } else if (percType === 2) {
+      const bend = 1.0 + 0.12 * Math.sin(Math.min(1.0, tSquashed * 6.0) * 3.14159265) * rands[0];
+      const f1 = baseFreq * 1.5 * bend;
+      const m1 = Math.sin(f1 * t * pi2);
+      const m2 = Math.sin(f1 * 2.0 * t * pi2) * 0.55 * Math.exp(-tSquashed * 4.5);
+      const m3 = Math.sin(f1 * 3.01 * t * pi2) * 0.3 * Math.exp(-tSquashed * 8.0);
+      bodyEnv = Math.exp(-tSquashed * (2.6 + rands[5] * 5.0));
+      y = Math.tanh((m1 + m2 + m3) * 0.95) * 0.72 * bodyEnv;
+    } else if (percType === 3) {
+      const woodFreq = baseFreq * 2.0;
+      const pDrop = 1.0 + 0.06 * Math.exp(-t * 90.0);
+      const w1 = Math.sin(woodFreq * pDrop * t * pi2);
+      const w2 = Math.sin(woodFreq * 2.756 * pDrop * t * pi2) * 0.52 * Math.exp(-tSquashed * 14.0);
+      bodyEnv = Math.exp(-tSquashed * (7.5 + rands[5] * 11.0));
+      y = (w1 + w2) * 0.72 * bodyEnv;
+    } else if (percType === 4) {
+      const kFreq = baseFreq * 1.5;
+      const tine1 = Math.sin(kFreq * t * pi2);
+      const tineBuzz = Math.sin(kFreq * 6.24 * t * pi2) * 0.35 * Math.exp(-tSquashed * 16.0);
+      const tineOct = Math.sin(kFreq * 2.0 * t * pi2) * 0.35 * Math.exp(-tSquashed * 5.0);
+      bodyEnv = Math.exp(-tSquashed * (2.0 + rands[5] * 4.2));
+      y = (tine1 + tineBuzz + tineOct) * 0.75 * bodyEnv;
+    } else if (percType === 5) {
+      const hFreq = baseFreq * 2.0;
+      const fund = Math.sin(hFreq * t * pi2);
+      const oct = Math.sin(hFreq * 2.0 * t * pi2) * 0.62 * Math.exp(-tSquashed * 2.8);
+      const fifth = Math.sin(hFreq * 2.98 * t * pi2) * 0.42 * Math.exp(-tSquashed * 4.8);
+      bodyEnv = Math.exp(-tSquashed * (1.8 + rands[5] * 3.6));
+      y = (fund + oct + fifth) * 0.75 * bodyEnv;
+    } else if (percType === 6) {
+      const bellFreq = baseFreq * 2.5;
+      const modRatio = (rands[20] < 0.5) ? 1.41421356 : 1.7320508;
+      const modIdx = (1.2 + rands[2] * 1.8) * Math.exp(-tSquashed * (5.5 + rands[4] * 8.0));
+      const mod = Math.sin(bellFreq * modRatio * t * pi2) * modIdx;
+      const bell = Math.sin(bellFreq * t * pi2 + mod);
+      bodyEnv = Math.exp(-tSquashed * (3.0 + rands[5] * 6.5));
+      y = bell * 0.8 * bodyEnv;
+    } else if (percType === 7) {
+      const shellFreq = baseFreq * 1.3 * (1.0 + 0.25 * Math.exp(-t * 55.0));
+      const shell = Math.sin(shellFreq * t * pi2) * Math.exp(-tSquashed * 9.0);
+      const rim = Math.sin(shellFreq * 2.38 * t * pi2) * 0.45 * Math.exp(-tSquashed * 22.0);
+      const snareNoise = rawNoise * Math.exp(-tSquashed * (6.5 + rands[5] * 10.0)) * (0.52 + rands[2] * 0.3);
+      y = (shell + rim) * 0.65 + snareNoise;
+    } else if (percType === 8) {
+      const mFreq = baseFreq * 4.0;
+      const metal = (
+        Math.sin(mFreq * 1.0 * t * pi2) +
+        Math.sin(mFreq * 1.48 * t * pi2) +
+        Math.sin(mFreq * 2.13 * t * pi2)
+      ) * 0.22;
+      const hatDecay = Math.exp(-tSquashed * (8.0 + rands[5] * 14.0));
+      const shakerRise = (rands[21] > 0.5) ? Math.min(1.0, t / 0.025) : 1.0;
+      y = (rawNoise * 0.78 + metal) * hatDecay * shakerRise * 0.9;
+    } else if (percType === 9) {
+      const tomFreq = baseFreq * 0.85 * (1.0 + (0.2 + rands[0] * 0.25) * Math.exp(-tSquashed * 10.0));
+      const f1 = Math.sin(tomFreq * t * pi2);
+      const f2 = Math.sin(tomFreq * 1.59 * t * pi2) * 0.45 * Math.exp(-tSquashed * 5.0);
+      const f3 = Math.sin(tomFreq * 2.14 * t * pi2) * 0.28 * Math.exp(-tSquashed * 8.5);
+      bodyEnv = Math.exp(-tSquashed * (2.1 + rands[5] * 4.0));
+      y = Math.tanh((f1 + f2 + f3) * 1.15) * 0.8 * bodyEnv;
+    } else {
+      const n = Math.floor(4.0 * rands[1]) + 1;
+      const pitchDropAmount = rands[0] * 0.45;
+      const dropSpeed = 10.0 + rands[4] * 20.0;
+      const pitchMultiplier = 1.0 + pitchDropAmount * Math.exp(-tSquashed * dropSpeed);
+
+      const bodyDecayRate = 2.8 + rands[5] * 7.5;
+      const rawBodyEnv = Math.exp(-tSquashed * bodyDecayRate);
+      bodyEnv = Math.pow(Math.max(0.0001, rawBodyEnv), envSquash);
+
+      let a = 1.0;
+      for (let i = 0; i < 4; i++) {
+        if (i < n) {
+          const pMod = (((Math.floor(tone) + i) % 7) + 7) % 7;
+          let pDeg = 0.0;
+          if (pMod === 1) pDeg = 2.0;
+          else if (pMod === 2) pDeg = 4.0;
+          else if (pMod === 3) pDeg = 5.0;
+          else if (pMod === 4) pDeg = 7.0;
+          else if (pMod === 5) pDeg = 9.0;
+          else if (pMod === 6) pDeg = 11.0;
+
+          const pTn = rootOffset + pDeg - 12.0;
+          const pFreq = 440.0 * Math.pow(2.0, pTn / 12.0) * pitchMultiplier;
+          const sineWave = Math.sin(pFreq * t * pi2);
+          const softBody = Math.tanh(1.6 * sineWave);
+          const mix = rands[2];
+          const wave = mix * sineWave + (1.0 - mix) * softBody;
+
+          const partialDecay = Math.exp(-tSquashed * (1.8 + i * 3.5) * (1.2 - 0.5 * rands[3 + i * 4]));
+          y += a * wave * partialDecay;
+          a *= 0.42 + 0.45 * rands[3 + i * 4 + 1];
+        }
+      }
+      y *= bodyEnv;
+    }
+
+    const transientAmount = rands[17] * 0.16;
+    const transientDecay = Math.exp(-tSquashed * (14.0 + rands[18] * 24.0));
+    const transientNoise = rawNoise * transientDecay * transientAmount;
+
+    const clickAmount = rands[8] * 0.14;
+    const clickFreq = 1400.0 + rands[9] * 1800.0;
+    const clickEnv = Math.exp(-t * (160.0 + rands[9] * 160.0));
+    const clickWave = Math.sin(t * clickFreq * pi2) * 0.6 + rawNoise * 0.4;
+    const attackClick = clickWave * clickEnv * clickAmount;
+
+    return Math.tanh((y * tailFade + transientNoise + attackClick) * 0.95) * 0.85;
+  }).setOutput([audioCtx.sampleRate]);
+}
+
+async function toggleAudio() {
+  const btn = document.getElementById("toggleBtn");
+
+  if (!isRunning) {
+    isRunning = true;
+    btn.textContent = "Stop";
+    btn.classList.add("running");
+
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      initKernels();
+    }
+    await audioCtx.resume();
+
+    makeLoop();
+    playLoop();
+  } else {
+    isRunning = false;
+    btn.textContent = "Start";
+    btn.classList.remove("running");
+    document.getElementById("status").textContent = "Pausiert";
+
+    clearTimeout(makeTimer);
+    clearTimeout(playTimer);
+
+    if (source && playing) {
+      pauseOffset = audioCtx.currentTime - startTime;
+      try { source.stop(); } catch (e) {}
+      source = null;
+    }
+    playing = false;
+    updateDownloadButtonState();
+  }
+}
+
+let normalize = function(xs) {
+  var min = 1000000;
+  var max = -1000000;
+  for (let i = 0; i < xs.length; ++i) {
+    if (xs[i] > max) max = xs[i];
+    else if (xs[i] < min) min = xs[i];
+  }
+  var a = Math.max(Math.abs(max), Math.abs(min));
+  if (a === 0) return xs;
+  for (let i = 0; i < xs.length; ++i) xs[i] /= a;
+  return xs;
+};
+
+const gpu = initGPU();
+gpu.addFunction(mypow);
+gpu.addFunction(function sawtooth(x) {
+  let y = x / Math.PI / 2;
+  return 2 * (y - Math.floor(y)) - 1;
+});
+gpu.addFunction(function rectangle(x) {
+  return Math.sign(Math.sin(x));
+});
+
+let wave = function(len, tone, rands, duration, waveGPU, rootOffset) {
+  const safeRoot = Number.isFinite(rootOffset) ? rootOffset : 0;
+  let xs = (waveGPU === percussionGPU)
+    ? waveGPU(len, tone, rands, duration, safeRoot)
+    : waveGPU(len, tone, rands, duration);
+  return normalize(xs);
+};
+
+function instrument(sampleRate, tone, rands, duration) {
+  let xs = instrumentGPU(sampleRate, tone, rands, duration);
+  return normalize(xs);
+}
+
+function percussion(sampleRate, tone, rands, duration, rootOffset) {
+  const safeRoot = Number.isFinite(rootOffset) ? rootOffset : 0;
+  let xs = percussionGPU(sampleRate, tone, rands, duration, safeRoot);
+  xs = normalize(xs);
+  for (let i = 0; i < xs.length; ++i) xs[i] *= 2.5;
+  return xs;
+}
+</script>
+
+</body>
+</html>
