@@ -34,11 +34,37 @@
       font-size: clamp(1.1rem, 2vw, 1.4rem);
       line-height: 1.65;
     }
+
+    #manual {
+      position: fixed;
+      bottom: 28px;
+      left: 32px;
+      right: 32px;
+      max-width: 640px;
+      color: #71717a;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    #manual.hidden {
+      opacity: 0;
+    }
+
+    #manual strong {
+      color: #a1a1aa;
+      font-weight: normal;
+    }
   </style>
 </head>
 <body>
 
   <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
+
+  <div id="manual">
+    <strong>Gebrauchsanweisung:</strong> Einfach irgendwas eintippen. Die Wörter werden zufällig und ohne Logik gewählt. Bei einer Schreibblockade hilft das Wort als Impuls: Knüpfen Sie Ihre Gedanken daran an – oder ignorieren Sie es komplett. Schreiben Sie Ihre Gedanken und Halluzinationen auf. Mit <strong>Enter</strong> kommt das nächste Wort. Der Text wird nicht gespeichert.
+  </div>
 
   <script>
     const WORD_POOL = [
@@ -74,10 +100,18 @@
     }
 
     const editor = document.getElementById("editor");
+    const manual = document.getElementById("manual");
+
+    editor.addEventListener("input", () => {
+      if (!manual.classList.contains("hidden")) {
+        manual.classList.add("hidden");
+      }
+    });
 
     editor.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
+        manual.classList.add("hidden");
         const nextPrompt = "\n" + getNextRandomWord() + " ==> ";
         const start = editor.selectionStart;
         const end = editor.selectionEnd;
