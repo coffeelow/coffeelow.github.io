@@ -138,6 +138,9 @@ var scale = [0];
 var currentMaqamName = "Maqam Hijaz";
 var currentIqaName = "Maqsum";
 var currentEnsembleCount = 0;
+var currentVocalCount = 0;
+var currentBassCount = 0;
+var currentPercCount = 0;
 
 function rand(n) {
   return Math.floor(n * Math.random() * 0.999);
@@ -200,8 +203,7 @@ class Instrument {
   render(buffer, offset, tone, duration, vol) {
     const channels = 2;
     const isPerc = (this.waveGPU === percussionGPU);
-    // Etwas geringerer Basis-Gain pro Spur, damit 10 Spuren zusammen sauber und unverzerrt bleiben
-    const gainScale = (isPerc ? 0.44 : 0.068) * this.gainMult;
+    const gainScale = (isPerc ? 0.36 : 0.056) * this.gainMult;
     const effDuration = Math.min(0.95, isPerc ? Math.max(0.18, duration * 1.15) : duration);
     const safeTone = Number.isFinite(tone) ? tone : 0;
     const rootOffset = (Array.isArray(scale) && scale.length > 0 && Number.isFinite(scale[0])) ? scale[0] : 0;
@@ -260,11 +262,13 @@ const IQAAT = [
   }
 ];
 
+// Mehr variierte Phrasen-Zentren über Oktave und Quinte hinweg
 const ARABIC_CADENCES = [
-  [0, 0, 4, 0],
-  [0, 4, 4, 0],
   [0, 2, 4, 0],
-  [0, 0, 2, 4, 0, 4, 2, 0]
+  [0, 4, 5, 2],
+  [2, 4, 7, 4],
+  [0, 3, 5, 4, 7, 5, 2, 0],
+  [4, 2, 0, 4]
 ];
 
 function makeMaqamScale() {
@@ -280,17 +284,18 @@ class ArabicVoice {
     this.instrument = instrument;
     this.role = role;
     this.octaveOffset = options.octaveOffset ?? 7;
-    this.density = options.density ?? 0.62;
+    this.density = options.density ?? 0.68;
     this.subStyle = options.subStyle ?? 0;
     this.activeModulo = options.activeModulo ?? 1;
     this.activeRemainder = options.activeRemainder ?? 0;
     this.ornamentProb = options.ornamentProb ?? 0.25;
-    this.melodyDeg = this.octaveOffset;
+    this.melodyDeg = this.octaveOffset + randRange(0, 5);
+    this.phraseDir = selectrandom([-1, 1]);
     this.pattern = new Array(16).fill(null);
   }
 
   getAnchorTones(phraseCenter) {
-    return [phraseCenter, phraseCenter + 4, phraseCenter + 7];
+    return [phraseCenter, phraseCenter + 2, phraseCenter + 4, phraseCenter + 7];
   }
 
   generateBar(barIndex, phraseCenter, isPhraseEnd, iqa) {
@@ -299,111 +304,105 @@ class ArabicVoice {
       return;
     }
 
+    if (barIndex % 4 === 0) {
+      this.phraseDir = selectrandom([-1, 1]);
+    }
+
     const anchors = this.getAnchorTones(phraseCenter);
     const base = this.octaveOffset;
 
-    if (this.role === "oudDrone") {
-      this.pattern[0] = { deg: base, dur: 7.5, vel: 0.72 };
-      if (barIndex % 2 === 1) {
-        this.pattern[8] = { deg: base + 4, dur: 6.5, vel: 0.56 };
-      }
-    } else if (this.role === "oudPattern") {
-      const steps = isPhraseEnd ? [0, 8] : [0, 4, 8, 12];
-      steps.forEach((s, idx) => {
-        const deg = base + anchors[idx % 2];
-        const dur = isPhraseEnd ? 5.0 : 2.6;
-        const vel = (s === 0) ? 0.80 : 0.62;
-        this.pattern[s] = { deg, dur, vel };
-      });
-    } else if (this.role === "qanun") {
-      // Feines Zupfmuster mit weichen Wechselnoten
-      const notes = [anchors[0], anchors[1], anchors[2], anchors[1]];
-      for (let s = 0; s < 16; s += 2) {
-        if (isPhraseEnd && s >= 12) break;
-        if (s % 4 === 0 || Math.random() < 0.65) {
-          const deg = base + notes[(s / 2) % notes.length];
-          this.pattern[s] = { deg, dur: 1.8, vel: (s % 4 === 0) ? 0.68 : 0.50 };
+    if (this.role === "bass") {
+      if (this.subStyle === 0) {
+        this.pattern[0] = { deg: base + phraseCenter, dur: 6.5, vel: 0.78 };
+        if (barIndex % 2 === 1) {
+          this.pattern[8] = { deg: base + phraseCenter + selectrandom([2, 4, 7]), dur: 5.5, vel: 0.62 };
         }
+      } else if (this.subStyle === 1) {
+        const steps = isPhraseEnd ? [0, 8] : [0, 6, 10];
+        steps.forEach((s, idx) => {
+          const offsetTone = idx === 0 ? phraseCenter : phraseCenter + selectrandom([2, 4, 5]);
+          this.pattern[s] = { deg: base + offsetTone, dur: 3.0, vel: idx === 0 ? 0.80 : 0.64 };
+        });
+      } else {
+        this.pattern[0] = { deg: base + phraseCenter, dur: 3.6, vel: 0.76 };
+        this.pattern[8] = { deg: base + phraseCenter + (barIndex % 4 === 2 ? 4 : 0), dur: 3.6, vel: 0.68 };
       }
-    } else if (this.role === "padDrone") {
-      // Ruhige Hintergrund-Fläche auf Grundton oder Quinte
-      const deg = base + ((Math.floor(barIndex / 4) % 2 === 0) ? 0 : 4);
-      this.pattern[0] = { deg, dur: 12.0, vel: 0.45 };
-    } else if (this.role === "nayLead" || this.role === "violinLead") {
+    } else if (this.role === "vocal" || this.role === "nayLead" || this.role === "violinLead") {
+      // Variiertere Melodieführung: Skalenläufe, Sprünge (Terz/Quinte) und wechselnde Rhythmen
       let s = 0;
+      const runStep = this.phraseDir * selectrandom([1, 1, 2]);
       while (s < 16) {
-        const isStrongBeat = (s % 4 === 0);
-        if (isPhraseEnd && s >= 8) {
-          this.melodyDeg = base + phraseCenter;
-          this.pattern[s] = { deg: this.melodyDeg, dur: 6.0, vel: 0.88 };
+        if (isPhraseEnd && s >= 12) {
+          const endTarget = (Math.random() < 0.7) ? (base + phraseCenter) : (base + phraseCenter + selectrandom([2, 4]));
+          this.melodyDeg = Math.max(base, Math.min(base + 12, endTarget));
+          this.pattern[s] = { deg: this.melodyDeg, dur: 3.8, vel: 0.85 };
           break;
         }
 
-        if (isStrongBeat || Math.random() < this.density) {
-          if (isStrongBeat) {
-            const candidates = anchors.map(a => base + a);
-            let best = candidates[0];
-            let bestDist = 99;
-            for (const c of candidates) {
-              const d = Math.abs(c - this.melodyDeg);
-              if (d < bestDist || (d === bestDist && Math.random() < 0.5)) {
-                best = c;
-                bestDist = d;
-              }
-            }
-            this.melodyDeg = best;
+        const isStrong = (s % 4 === 0);
+        if (isStrong || Math.random() < this.density) {
+          if (isStrong && Math.random() < 0.45) {
+            const jump = selectrandom([-4, -3, -2, 2, 3, 4, 5]);
+            this.melodyDeg = Math.max(base, Math.min(base + 12, this.melodyDeg + jump));
           } else {
-            const step = selectrandom([-1, 1]);
-            this.melodyDeg = Math.max(base, Math.min(base + 9, this.melodyDeg + step));
+            const step = (Math.random() < 0.72) ? runStep : selectrandom([-3, -2, -1, 1, 2, 3]);
+            this.melodyDeg = Math.max(base, Math.min(base + 12, this.melodyDeg + step));
           }
 
-          const lenOptions = isStrongBeat ? [4, 4, 6] : [2, 4];
-          let noteSteps = selectrandom(lenOptions);
-          if (s + noteSteps > 16) noteSteps = 16 - s;
-
-          const vel = isStrongBeat ? (0.80 + Math.random() * 0.12) : (0.64 + Math.random() * 0.12);
-          this.pattern[s] = { deg: this.melodyDeg, dur: noteSteps * 0.9, vel };
-
-          if (noteSteps >= 4 && s + 2 < 16 && Math.random() < this.ornamentProb) {
-            const graceDeg = Math.max(base, Math.min(base + 9, this.melodyDeg + selectrandom([-1, 1])));
-            this.pattern[s + 2] = { deg: graceDeg, dur: 1.3, vel: vel * 0.72 };
-          }
-          s += noteSteps;
+          const lenChoices = (this.role === "vocal") ? [2, 3, 4, 6] : [1, 2, 2, 4];
+          const len = selectrandom(lenChoices);
+          const actualLen = Math.min(len, 16 - s);
+          const vel = (isStrong ? 0.78 : 0.62) * (0.85 + Math.random() * 0.25);
+          this.pattern[s] = { deg: this.melodyDeg, dur: actualLen * 0.92, vel };
+          s += actualLen;
         } else {
-          s += 2;
+          s += selectrandom([1, 2]);
         }
       }
-    } else if (this.role === "dum") {
-      (iqa.dum || [0, 8]).forEach((stepPos, idx) => {
-        this.pattern[stepPos] = {
-          deg: 0,
-          dur: 2.6,
-          vel: idx === 0 ? 0.90 : 0.78
-        };
+    } else if (this.role === "oudPattern") {
+      const steps = isPhraseEnd ? [0, 8, 12] : [0, 3, 6, 8, 11, 14];
+      steps.forEach((s, idx) => {
+        const deg = base + anchors[idx % anchors.length];
+        const dur = isPhraseEnd ? 4.0 : 2.2;
+        const vel = (s === 0) ? 0.76 : 0.58;
+        this.pattern[s] = { deg, dur, vel };
       });
-    } else if (this.role === "tak") {
-      (iqa.tak || [4, 12]).forEach((stepPos, idx) => {
-        const isFinalFill = isPhraseEnd && idx === (iqa.tak.length - 1);
-        this.pattern[stepPos] = {
-          deg: 4,
-          dur: isFinalFill ? 0.8 : 1.1,
-          vel: isFinalFill ? 0.85 : 0.66
-        };
-      });
-    } else if (this.role === "riqq") {
-      for (let s = 2; s < 16; s += 4) {
-        this.pattern[s] = {
-          deg: 4,
-          dur: 1.2,
-          vel: 0.56
-        };
+    } else if (this.role === "qanun") {
+      const notes = [anchors[0], anchors[1], anchors[2], anchors[3], anchors[2], anchors[1]];
+      for (let s = 0; s < 16; s += 2) {
+        if (isPhraseEnd && s >= 12) break;
+        if (s % 4 === 0 || Math.random() < 0.65) {
+          const deg = base + notes[(s / 2 + barIndex) % notes.length];
+          this.pattern[s] = { deg, dur: 1.7, vel: (s % 4 === 0) ? 0.64 : 0.48 };
+        }
       }
-    } else if (this.role === "darbukaFill") {
-      // Nur am Ende jeder 4. Takt-Phrase für lebendige Übergänge
-      if (isPhraseEnd) {
-        this.pattern[13] = { deg: 2, dur: 0.6, vel: 0.52 };
-        this.pattern[14] = { deg: 4, dur: 0.6, vel: 0.62 };
-        this.pattern[15] = { deg: 0, dur: 0.8, vel: 0.74 };
+    } else if (this.role === "perc") {
+      if (this.subStyle === 0) {
+        (iqa.dum || [0, 8]).forEach((stepPos, idx) => {
+          this.pattern[stepPos] = { deg: 0, dur: 2.6, vel: idx === 0 ? 0.88 : 0.74 };
+        });
+      } else if (this.subStyle === 1) {
+        (iqa.tak || [4, 12]).forEach((stepPos, idx) => {
+          const isFinalFill = isPhraseEnd && idx === (iqa.tak.length - 1);
+          this.pattern[stepPos] = { deg: 4, dur: isFinalFill ? 0.8 : 1.1, vel: isFinalFill ? 0.82 : 0.62 };
+        });
+      } else if (this.subStyle === 2) {
+        for (let s = 2; s < 16; s += 4) {
+          this.pattern[s] = { deg: 4, dur: 1.2, vel: 0.54 };
+        }
+      } else if (this.subStyle === 3) {
+        const extra = [7, 11, 14];
+        extra.forEach((stepPos, i) => {
+          if (Math.random() < 0.7) {
+            this.pattern[stepPos] = { deg: 2, dur: 0.9, vel: 0.52 + i * 0.06 };
+          }
+        });
+      } else {
+        if (isPhraseEnd) {
+          this.pattern[13] = { deg: 2, dur: 0.6, vel: 0.50 };
+          this.pattern[14] = { deg: 4, dur: 0.6, vel: 0.60 };
+          this.pattern[15] = { deg: 0, dur: 0.8, vel: 0.72 };
+        }
       }
     }
   }
@@ -439,7 +438,7 @@ var totalSteps = 0;
 var baseStepSamples = 0;
 var stepDurationSec = 0;
 var currentBpm = 94;
-var currentCadence = [0, 0, 4, 0];
+var currentCadence = [0, 2, 4, 0];
 var currentIqa = IQAAT[0];
 
 var source = null;
@@ -580,110 +579,108 @@ function buildArabicArrangement() {
   currentIqaName = currentIqa.name;
   voices = [];
 
-  // Spur 1: Oud-Bordun / Fundament
-  const oudDroneInst = new Instrument(0, wave, instrument, {
-    pan: 0.25,
-    gainMult: 0.80,
-    allowedInstTypes: [3],
-    randsOverride: { 0: 0.36, 4: 0.35, 5: 0.80, 19: 0.25, 21: 0.25 }
-  });
-  voices.push(new ArabicVoice(oudDroneInst, "oudDrone", { octaveOffset: 0, activeModulo: 1, activeRemainder: 0 }));
+  currentVocalCount = randRange(1, 5);
+  currentBassCount = randRange(1, 5);
+  currentPercCount = randRange(1, 5);
 
-  // Spur 2: Oud-Zupfbegleitung
+  const bassGainScale = 1.0 / Math.sqrt(currentBassCount);
+  const vocalGainScale = 1.0 / Math.sqrt(currentVocalCount);
+  const percGainScale = 1.0 / Math.sqrt(currentPercCount);
+
+  for (let b = 0; b < currentBassCount; b++) {
+    const pan = 0.18 + (b / Math.max(1, currentBassCount - 1)) * 0.44;
+    const bassInst = new Instrument(0, wave, instrument, {
+      pan,
+      gainMult: 0.85 * bassGainScale,
+      allowedInstTypes: [3, 0],
+      randsOverride: {
+        0: 0.28 + b * 0.05,
+        2: 0.55,
+        4: 0.35,
+        5: 0.72,
+        19: 0.38,
+        21: 0.18 + b * 0.04
+      }
+    });
+    voices.push(new ArabicVoice(bassInst, "bass", {
+      octaveOffset: 0,
+      subStyle: b % 3,
+      activeModulo: currentBassCount > 2 && b >= 2 ? 2 : 1,
+      activeRemainder: b % 2
+    }));
+  }
+
+  for (let v = 0; v < currentVocalCount; v++) {
+    const pan = 0.25 + (v / Math.max(1, currentVocalCount - 1)) * 0.55;
+    const vocalInst = new Instrument(0, wave, instrument, {
+      pan,
+      gainMult: 0.88 * vocalGainScale,
+      allowedInstTypes: [7],
+      randsOverride: {
+        0: 0.44 + v * 0.04,
+        4: 0.32,
+        5: 0.28,
+        17: 0.05,
+        19: 0.0,
+        23: (v % 4) / 4.0 + 0.1
+      }
+    });
+    voices.push(new ArabicVoice(vocalInst, "vocal", {
+      octaveOffset: 14,
+      density: 0.66 + (v % 2) * 0.12,
+      activeModulo: currentVocalCount > 2 ? 2 : 1,
+      activeRemainder: v % 2
+    }));
+  }
+
   const oudPatternInst = new Instrument(0, wave, instrument, {
-    pan: 0.40,
-    gainMult: 0.84,
+    pan: 0.38,
+    gainMult: 0.72,
     allowedInstTypes: [3],
     randsOverride: { 0: 0.48, 4: 0.48, 5: 0.88, 19: 0.10, 21: 0.35 }
   });
-  voices.push(new ArabicVoice(oudPatternInst, "oudPattern", { octaveOffset: 7, activeModulo: 1, activeRemainder: 0 }));
+  voices.push(new ArabicVoice(oudPatternInst, "oudPattern", { octaveOffset: 7 }));
 
-  // Spur 3: Qanun-Zupfstimme (in jedem 2. Takt aktiv)
   const qanunInst = new Instrument(0, wave, instrument, {
     pan: 0.72,
-    gainMult: 0.68,
+    gainMult: 0.62,
     allowedInstTypes: [3, 5],
     randsOverride: { 0: 0.56, 4: 0.58, 5: 0.90, 19: 0.0, 21: 0.40 }
   });
   voices.push(new ArabicVoice(qanunInst, "qanun", { octaveOffset: 14, activeModulo: 2, activeRemainder: 0 }));
 
-  // Spur 4: Nay-Hauptmelodie
   const nayInst = new Instrument(0, wave, instrument, {
     pan: 0.52,
-    gainMult: 0.96,
+    gainMult: 0.82,
     allowedInstTypes: [0],
     randsOverride: { 0: 0.46, 2: 0.75, 4: 0.42, 5: 0.32, 17: 0.08, 19: 0.0 }
   });
-  voices.push(new ArabicVoice(nayInst, "nayLead", { octaveOffset: 14, density: 0.65, ornamentProb: 0.28 }));
+  voices.push(new ArabicVoice(nayInst, "nayLead", { octaveOffset: 14, density: 0.70 }));
 
-  // Spur 5: Kamanja / Streicher-Gegenstimme (in den anderen Takten aktiv)
-  const violinInst = new Instrument(0, wave, instrument, {
-    pan: 0.20,
-    gainMult: 0.84,
-    allowedInstTypes: [9],
-    randsOverride: { 0: 0.52, 4: 0.40, 5: 0.30, 19: 0.05, 21: 0.55 }
-  });
-  voices.push(new ArabicVoice(violinInst, "violinLead", { octaveOffset: 7, density: 0.58, activeModulo: 2, activeRemainder: 1, ornamentProb: 0.22 }));
-
-  // Spur 6: Sanfter Klangteppich / Pad im Hintergrund (jeden 2. Takt)
-  const padDroneInst = new Instrument(0, wave, instrument, {
-    pan: 0.50,
-    gainMult: 0.42,
-    allowedInstTypes: [9],
-    randsOverride: { 0: 0.28, 4: 0.20, 5: 0.18, 19: 0.20, 21: 0.20 }
-  });
-  voices.push(new ArabicVoice(padDroneInst, "padDrone", { octaveOffset: 7, activeModulo: 2, activeRemainder: 0 }));
-
-  // Spuren 7–10: Percussion
-  const percVoices = [
-    {
-      role: "dum",
-      pan: 0.46,
-      gainMult: 1.12,
-      mod: 1,
-      rem: 0,
-      randsOverride: { 10: 0.95, 0: 0.22, 2: 0.40, 5: 0.24, 6: 0.52, 8: 0.10, 17: 0.06 }
-    },
-    {
-      role: "tak",
-      pan: 0.66,
-      gainMult: 0.92,
-      mod: 1,
-      rem: 0,
-      randsOverride: { 10: 0.75, 2: 0.55, 5: 0.46, 6: 0.65, 8: 0.18, 17: 0.14 }
-    },
-    {
-      role: "riqq",
-      pan: 0.82,
-      gainMult: 0.82,
-      mod: 2,
-      rem: 1,
-      randsOverride: { 10: 0.85, 2: 0.30, 4: 0.32, 5: 0.20, 6: 0.70, 8: 0.16, 17: 0.04, 21: 0.65 }
-    },
-    {
-      role: "darbukaFill",
-      pan: 0.32,
-      gainMult: 0.78,
-      mod: 1,
-      rem: 0,
-      randsOverride: { 10: 0.75, 2: 0.45, 5: 0.55, 6: 0.62, 8: 0.22, 17: 0.10 }
-    }
+  const percPresets = [
+    { percType: 0.95, gain: 1.10, pan: 0.48, rands: { 10: 0.95, 0: 0.22, 2: 0.40, 5: 0.24, 6: 0.52, 8: 0.10, 17: 0.06 } },
+    { percType: 0.75, gain: 0.90, pan: 0.66, rands: { 10: 0.75, 2: 0.55, 5: 0.46, 6: 0.65, 8: 0.18, 17: 0.14 } },
+    { percType: 0.85, gain: 0.80, pan: 0.82, rands: { 10: 0.85, 2: 0.30, 4: 0.32, 5: 0.20, 6: 0.70, 8: 0.16, 17: 0.04, 21: 0.65 } },
+    { percType: 0.35, gain: 0.75, pan: 0.28, rands: { 10: 0.35, 2: 0.45, 5: 0.52, 6: 0.60, 8: 0.20, 17: 0.10 } },
+    { percType: 0.75, gain: 0.76, pan: 0.35, rands: { 10: 0.75, 2: 0.45, 5: 0.55, 6: 0.62, 8: 0.22, 17: 0.10 } }
   ];
 
-  currentEnsembleCount = 6 + percVoices.length;
-
-  percVoices.forEach(pv => {
+  for (let p = 0; p < currentPercCount; p++) {
+    const preset = percPresets[p % percPresets.length];
     const percInst = new Instrument(0, wave, percussion, {
-      pan: pv.pan,
-      gainMult: pv.gainMult,
-      randsOverride: pv.randsOverride
+      pan: preset.pan,
+      gainMult: preset.gain * percGainScale,
+      randsOverride: preset.rands
     });
-    voices.push(new ArabicVoice(percInst, pv.role, {
+    voices.push(new ArabicVoice(percInst, "perc", {
       octaveOffset: 0,
-      activeModulo: pv.mod,
-      activeRemainder: pv.rem
+      subStyle: p % 5,
+      activeModulo: (p >= 2) ? 2 : 1,
+      activeRemainder: p % 2
     }));
-  });
+  }
+
+  currentEnsembleCount = voices.length;
 }
 
 function startPlayback(buffer, offset = 0) {
@@ -744,10 +741,11 @@ function makeLoop() {
   if (computingBuffer) {
     const perc = Math.min(100, (currentStep / totalSteps) * 100);
     document.getElementById("progress").value = perc;
+    const detail = `${currentVocalCount}V/${currentBassCount}B/${currentPercCount}P`;
     document.getElementById("status").textContent =
       perc < 100
-        ? `Komponiere (${currentMaqamName}, ${currentIqaName}, ${currentBpm} BPM): ${Math.round(perc)}%`
-        : `Spielt (${currentMaqamName}, ${currentIqaName}, ${currentBpm} BPM | ${currentEnsembleCount} Spuren)`;
+        ? `Komponiere (${currentMaqamName}, ${currentIqaName}, ${currentBpm} BPM | ${detail}): ${Math.round(perc)}%`
+        : `Spielt (${currentMaqamName}, ${currentIqaName}, ${currentBpm} BPM | ${detail}, ${currentEnsembleCount} Spuren)`;
 
     if (currentStep < totalSteps) {
       const stepsPerChunk = 1;
@@ -772,7 +770,7 @@ function makeLoop() {
         }
 
         const phraseProgress = ((barIndex % 8) * 16 + stepInBar) / 128;
-        const phraseEnvelope = 0.80 + 0.22 * Math.sin(phraseProgress * Math.PI);
+        const phraseEnvelope = 0.85 + 0.14 * Math.sin(phraseProgress * Math.PI);
         const offset = Math.floor(currentStep * baseStepSamples);
 
         if (offset < frameCount) {
@@ -928,12 +926,14 @@ function initKernels() {
       else if (vowel === 2) { f1 = 400.0; f2 = 800.0; }
       else if (vowel === 3) { f1 = 320.0; f2 = 700.0; }
 
-      f1 *= (0.9 + 0.2 * env);
-      f2 *= (0.95 + 0.1 * Math.sin(t * 2.0 * pi2));
+      // Minimales, ruhiges Vibrato statt starkem Schwingen
+      const vib = 1.0 + 0.0015 * Math.sin(t * 4.2 * pi2) * Math.min(1.0, t * 3.0);
+      f1 *= (0.95 + 0.10 * env);
+      f2 *= (0.98 + 0.04 * Math.sin(t * 1.5 * pi2));
 
       for (let i = 0; i < 6; i++) {
         const harmonic = i + 1;
-        const freq = baseFreq * harmonic;
+        const freq = baseFreq * vib * harmonic;
         const d1 = (freq - f1) / 180.0;
         const d2 = (freq - f2) / 260.0;
         const formantGain = Math.exp(-d1 * d1) + 0.75 * Math.exp(-d2 * d2) + 0.12 / harmonic;
