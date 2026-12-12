@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Generative Heavy Metal (Audible Ha-Ha Female Voice)</title>
+<title>Generative Heavy Metal (Refined Ha-Ha Voice)</title>
 <script src="gpu-browser.min.js"></script>
 <style>
   html, body {
@@ -336,9 +336,9 @@ function pluckString(sampleRate, midiTone, durationSec, options = {}) {
   return out;
 }
 
-// Deutlich präsente Frauenstimme, die „ha ha ha...“ singt
-function renderFemaleHaVoice(sampleRate, baseFreq, syllableDurationSec, count = 4) {
-  const gapSec = syllableDurationSec * 0.14;
+// Formant- & Glottis-Synthese für ein weicheres „ha ha ha...“ ohne künstliche Ring-Obertöne
+function renderFemaleHaVoice(sampleRate, baseFreq, syllableDurationSec, count = 3) {
+  const gapSec = syllableDurationSec * 0.18;
   const totalSec = count * (syllableDurationSec + gapSec);
   const totalLen = Math.ceil(totalSec * sampleRate);
   let voice = new Float32Array(totalLen);
@@ -353,38 +353,29 @@ function renderFemaleHaVoice(sampleRate, baseFreq, syllableDurationSec, count = 
 
     if (localT >= 0 && localT < syllableDurationSec) {
       const p = localT / syllableDurationSec;
-      const attack = Math.min(1.0, localT / 0.018);
-      const release = Math.pow(Math.max(0.0, 1.0 - p), 1.25);
-      const vowelEnv = attack * release;
+      // Weicherer „ha“-Verlauf: kurzes „h“-Rauschen, dann abgerundeter „a“-Vokal
+      const attack = Math.min(1.0, localT / 0.032);
+      const decay = Math.pow(Math.max(0.0, 1.0 - p), 1.6);
+      const env = Math.sin(Math.min(1.0, p * 1.15) * Math.PI * 0.5) * attack * decay;
 
-      const pitchBend = (sylIdx === count - 1 ? 1.08 : 1.0 + 0.025 * Math.sin(p * Math.PI));
-      const vib = 1.0 + 0.01 * Math.sin(2 * Math.PI * 5.8 * t);
-      const f0 = Math.max(220.0, Math.min(360.0, baseFreq * pitchBend * vib));
+      const vib = 1.0 + 0.006 * Math.sin(2 * Math.PI * 5.2 * t);
+      const f0 = Math.max(210.0, Math.min(310.0, baseFreq * vib));
 
-      phase += (2 * Math.PI * f0) / sampleRate;
-      if (phase > 2 * Math.PI) phase -= 2 * Math.PI;
+      phase += f0 / sampleRate;
+      if (phase >= 1.0) phase -= 1.0;
 
-      // Stimm-Obertöne + „a“-Formant-Betonung (F1 ~880 Hz, F2 ~1500 Hz, F3 ~2650 Hz)
-      const f1 = Math.sin(2 * Math.PI * 880 * t) * 0.55;
-      const f2 = Math.sin(2 * Math.PI * 1500 * t) * 0.45;
-      const f3 = Math.sin(2 * Math.PI * 2650 * t) * 0.25;
-
-      const glottal =
-        0.65 * Math.sin(phase) +
-        0.45 * Math.sin(2 * phase) +
-        0.35 * Math.sin(3 * phase) +
-        0.25 * Math.sin(4 * phase) +
-        0.18 * Math.sin(5 * phase);
-
-      const hBreathNoise = (Math.random() * 2 - 1) * Math.exp(-localT * 32.0) * 0.65;
-      voice[n] = (glottal * (0.7 + 0.5 * (f1 + f2 + f3)) + hBreathNoise) * vowelEnv;
+      // Glottaler Puls (Saw-Mix) + feines Luft-Rauschen
+      const saw = 2.0 * phase - 1.0;
+      const breath = (Math.random() * 2 - 1) * (0.28 + 0.35 * Math.exp(-localT * 28.0));
+      voice[n] = (saw * 0.8 + breath) * env;
     }
   }
 
-  voice = applyBiquad(voice, "highpass", 220, 0.8, 0, sampleRate);
-  voice = applyBiquad(voice, "peaking", 920, 1.6, 8.0, sampleRate);
-  voice = applyBiquad(voice, "peaking", 2550, 1.4, 7.0, sampleRate);
-  voice = applyBiquad(voice, "lowpass", 6200, 0.8, 0, sampleRate);
+  // Formant-Filter für „a“ auf weiblicher Stimmlage
+  voice = applyBiquad(voice, "highpass", 200, 0.75, 0, sampleRate);
+  voice = applyBiquad(voice, "peaking", 780, 2.2, 6.5, sampleRate);
+  voice = applyBiquad(voice, "peaking", 1320, 2.5, 5.0, sampleRate);
+  voice = applyBiquad(voice, "lowpass", 3600, 0.8, 0, sampleRate);
 
   return normalize(voice);
 }
@@ -970,18 +961,17 @@ function renderStep(buffer, state) {
     if (melNote) playMelodyNote(buffer, state, melNote, offset, stepSec, bar, true);
   }
 
-  // Frauenstimme singt „ha ha ha...“ klar hörbar über den Track
-  if (stepInBar === 0 || stepInBar === 8) {
-    const degPick = 12 + ((bar * 2 + (stepInBar === 8 ? 1 : 0)) % 7);
+  // Gezielter „ha ha ha...“-Gesang auf Beat 1 in jedem zweiten Takt nach dem Intro
+  if (stepInBar === 0 && bar % 2 === 1) {
+    const degPick = 12 + (bar % 5);
     const midiVal = getScaleTone(state.scale, degPick);
     const rawFreq = 440.0 * Math.pow(2.0, midiVal / 12.0);
     let femaleFreq = rawFreq;
-    while (femaleFreq < 230.0) femaleFreq *= 2.0;
-    while (femaleFreq > 340.0) femaleFreq *= 0.5;
+    while (femaleFreq < 220.0) femaleFreq *= 2.0;
+    while (femaleFreq > 310.0) femaleFreq *= 0.5;
 
-    const haCount = (stepInBar === 8 || section === "SOLO" || section === "TWIN_1" || section === "TWIN_2") ? 4 : 3;
-    const haVoice = renderFemaleHaVoice(sr, femaleFreq, stepSec * 0.75, haCount);
-    mixToBuffer(buffer, haVoice, offset, 0.55, 0.55);
+    const haVoice = renderFemaleHaVoice(sr, femaleFreq, stepSec * 0.75, 3);
+    mixToBuffer(buffer, haVoice, offset, 0.34, 0.34);
   }
 
   // 5. GITARRENSOLO (Takte 48..59)
