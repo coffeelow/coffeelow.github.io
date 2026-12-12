@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Mau-Mau 4-3-2-1 Stapel-Solitär</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
+    <style>
+        :root {
+            --card-w: 96px;
+            --card-h: 138px;
+        }
+
+        body {
+            background-color: #1b4d3e;
+            color: #ffffff;
+            font-family: system-ui, -apple-system, sans-serif;
+            padding: 16px 20px 210px 20px;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .status-bar {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 10px;
+            padding: 12px 18px;
+            margin-bottom: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Spielanleitung-Box */
+        #rules-panel {
+            background: rgba(0, 0, 0, 0.52);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            padding: 16px 22px;
+            margin: 0 auto 18px auto;
+            max-width: 920px;
+            font-size: 0.94rem;
+            line-height: 1.5;
+        }
+
+        #rules-panel h6 {
+            color: #ffc107;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        #rules-panel ul, #rules-panel ol {
+            margin-bottom: 10px;
+            padding-left: 20px;
+        }
+
+        .piles-container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 36px;
+            margin: 16px auto 30px auto;
+            flex-wrap: wrap;
+        }
+
+        .pile-slot {
+            width: calc(var(--card-w) + 24px);
+            min-height: calc(var(--card-h) + 52px);
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 3px solid transparent;
+            transition: border-color 0.15s, box-shadow 0.15s, opacity 0.2s, background-color 0.15s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .pile-slot.available {
+            border-color: rgba(255, 255, 255, 0.35);
+            cursor: pointer;
+        }
+
+        .pile-slot.available:hover {
+            border-color: #ffc107;
+        }
+
+        .pile-slot.valid-target {
+            border-color: #28a745;
+            box-shadow: 0 0 18px rgba(40, 167, 69, 0.85);
+            background: rgba(40, 167, 69, 0.2);
+        }
+
+        .pile-slot.locked {
+            opacity: 0.42;
+            filter: grayscale(80%);
+            cursor: not-allowed;
+        }
+
+        .pile-badge {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .pile-stack {
+            position: relative;
+            width: var(--card-w);
+        }
+
+        .pile-stack img {
+            position: absolute;
+            left: 0;
+            width: var(--card-w);
+            height: var(--card-h);
+            object-fit: contain;
+            border-radius: 6px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+            user-select: none;
+        }
+
+        .hand-dock {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(10, 32, 25, 0.96) 75%, rgba(10, 32, 25, 0));
+            padding: 24px 20px 14px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            z-index: 100;
+        }
+
+        .hand-row {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            justify-content: center;
+            align-items: flex-end;
+            max-width: 100%;
+        }
+
+        .hand-card {
+            position: relative;
+            flex: 0 0 auto;
+            margin-left: -34px;
+            cursor: pointer;
+            transition: transform 0.15s ease, filter 0.15s ease;
+            border-radius: 7px;
+        }
+
+        .hand-card:first-child {
+            margin-left: 0;
+        }
+
+        .hand-card img {
+            width: var(--card-w);
+            height: var(--card-h);
+            object-fit: contain;
+            border-radius: 6px;
+            box-shadow: -3px 3px 10px rgba(0, 0, 0, 0.65);
+            border: 3px solid transparent;
+            user-select: none;
+            display: block;
+        }
+
+        .hand-card:hover {
+            transform: translateY(-20px);
+            z-index: 50 !important;
+        }
+
+        .hand-card.selected {
+            transform: translateY(-28px);
+            z-index: 60 !important;
+        }
+
+        .hand-card.selected img {
+            border-color: #ffc107;
+            box-shadow: 0 0 16px rgba(255, 193, 7, 0.9);
+        }
+
+        .hand-card.unplayable img {
+            filter: brightness(0.62);
+        }
+
+        #game-over-banner {
+            display: none;
+            max-width: 650px;
+            margin: 0 auto 20px auto;
+        }
+
+        @media (max-width: 900px) {
+            :root {
+                --card-w: 74px;
+                --card-h: 106px;
+            }
+            .hand-card {
+                margin-left: -38px;
+            }
+            body {
+                padding-bottom: 170px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="status-bar">
+        <div>
+            <h5 class="mb-0">Mau-Mau (4 → 3 → 2 → 1 Stapel)</h5>
+            <div id="status-text" class="text-warning fw-bold small">Wähle eine Karte aus deiner Hand.</div>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div>
+                <span class="text-light small">Freie Stapel:</span>
+                <span id="cycle-count" class="badge bg-info text-dark fs-6 ms-1">4 von 4</span>
+            </div>
+            <div>
+                <span class="text-light small">Handkarten:</span>
+                <span id="hand-count" class="badge bg-light text-dark fs-6 ms-1">16</span>
+            </div>
+            <button id="btn-rules" class="btn btn-outline-light btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#rules-panel" aria-expanded="false" aria-controls="rules-panel">
+                Spielanleitung
+            </button>
+            <button id="btn-restart" class="btn btn-warning btn-sm fw-bold">Neu mischen</button>
+        </div>
+    </div>
+
+    <div class="collapse" id="rules-panel">
+        <div class="d-flex justify-content-between align-items-start">
+            <h6>Spielanleitung – Mau-Mau (4-3-2-1 Stapel-Solitär)</h6>
+            <button type="button" class="btn-close btn-close-white btn-sm" data-bs-toggle="collapse" data-bs-target="#rules-panel" aria-label="Schließen"></button>
+        </div>
+        <ul class="mb-2">
+            <li><strong>Spielziel:</strong> Lege alle <strong>16 Handkarten</strong> nach Mau-Mau-Regeln auf die 4 Tischstapel ab.</li>
+            <li><strong>Anlegeregel:</strong> Eine Karte passt auf einen Stapel, wenn sie entweder <strong>dieselbe Farbe</strong> (Karo, Herz, Pik, Kreuz) oder <strong>denselben Kartenwert</strong> (Ass/1 bis König/13) wie die oberste Karte des Stapels hat. Sonderfunktionen (wie Ziehen oder Aussetzen) gibt es nicht.</li>
+            <li><strong>Der 4 → 3 → 2 → 1 Rundenzyklus:</strong>
+                <ol class="mt-1 mb-1">
+                    <li><strong>1. Zug:</strong> Lege eine Karte auf einen beliebigen der <strong>4</strong> Stapel.</li>
+                    <li><strong>2. Zug:</strong> Der bereits bespielte Stapel wird gesperrt – lege auf einen der <strong>3</strong> übrigen Stapel.</li>
+                    <li><strong>3. Zug:</strong> Lege auf einen der <strong>2</strong> noch freien Stapel.</li>
+                    <li><strong>4. Zug:</strong> Lege auf den <strong>1</strong> letzten verbliebenen Stapel.</li>
+                    <li>Danach werden alle <strong>4</strong> Stapel wieder freigeschaltet und der Zyklus beginnt von vorn.</li>
+                </ol>
+            </li>
+            <li><strong>Steuerung & Spielende:</strong> Klicke unten eine Handkarte an (mögliche Zielstapel leuchten grün) und klicke anschließend auf den gewünschten Stapel. Das Spiel endet, sobald alle 16 Karten abgelegt sind oder keine Karte mehr auf einen der aktuell offenen Stapel passt.</li>
+        </ul>
+    </div>
+
+    <div id="game-over-banner" class="alert text-center shadow">
+        <h4 id="game-over-title" class="alert-heading">Spiel vorbei!</h4>
+        <p id="game-over-msg" class="mb-2"></p>
+        <button class="btn btn-dark btn-sm" onclick="startNewGame()">Nochmal spielen</button>
+    </div>
+
+    <div id="piles" class="piles-container"></div>
+</div>
+
+<div class="hand-dock">
+    <div id="hand" class="hand-row"></div>
+</div>
+
+<script>
+    function createDeck() {
+        const suits = ["d", "h", "s", "c"];
+        const suitNames = { d: "Karo", h: "Herz", s: "Pik", c: "Kreuz" };
+        const deck = [];
+
+        suits.forEach((suit) => {
+            for (let value = 1; value <= 13; value++) {
+                const filename = "img/" + (value <= 9 ? "0" : "") + value + suit + ".gif";
+                deck.push({
+                    suit: suit,
+                    value: value,
+                    src: filename,
+                    label: `${suitNames[suit]} ${value}`
+                });
+            }
+        });
+        return deck;
+    }
+
+    function shuffle(array) {
+        const copy = array.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    let hand = [];
+    let piles = [];
+    let selectedHandIndex = null;
+    let gameOver = false;
+
+    function canPlayOn(handCard, topPileCard) {
+        return handCard.suit === topPileCard.suit || handCard.value === topPileCard.value;
+    }
+
+    function isCardPlayableNow(handCard) {
+        return piles.some((pile) => {
+            if (pile.usedInCycle) return false;
+            const topCard = pile.cards[pile.cards.length - 1];
+            return canPlayOn(handCard, topCard);
+        });
+    }
+
+    function hasAnyValidMove() {
+        return hand.some((card) => isCardPlayableNow(card));
+    }
+
+    function startNewGame() {
+        const deck = shuffle(createDeck());
+
+        hand = deck.slice(0, 16);
+        piles = deck.slice(16, 20).map((card) => ({
+            cards: [card],
+            usedInCycle: false
+        }));
+
+        selectedHandIndex = null;
+        gameOver = false;
+
+        document.getElementById("game-over-banner").style.display = "none";
+        checkGameState();
+        render();
+    }
+
+    function checkGameState() {
+        if (hand.length === 0) {
+            gameOver = true;
+            showGameOver(true, "Glückwunsch! Du hast alle 16 Handkarten erfolgreich abgelegt.");
+            return;
+        }
+
+        if (!hasAnyValidMove()) {
+            gameOver = true;
+            const availableCount = piles.filter((p) => !p.usedInCycle).length;
+            showGameOver(
+                false,
+                `Keine passende Handkarte mehr für die ${availableCount} freien Stapel. Verbleibende Handkarten: ${hand.length}.`
+            );
+        }
+    }
+
+    function showGameOver(won, message) {
+        const banner = document.getElementById("game-over-banner");
+        const title = document.getElementById("game-over-title");
+        const msg = document.getElementById("game-over-msg");
+
+        banner.className = "alert text-center shadow " + (won ? "alert-success" : "alert-danger");
+        title.textContent = won ? "Gewonnen!" : "Spiel vorbei!";
+        msg.textContent = message;
+        banner.style.display = "block";
+
+        document.getElementById("status-text").textContent = won ? "Alle Karten abgelegt!" : "Kein gültiger Zug mehr möglich.";
+    }
+
+    function selectHandCard(index) {
+        if (gameOver) return;
+        selectedHandIndex = (selectedHandIndex === index) ? null : index;
+        render();
+    }
+
+    function playOnPile(pileIndex) {
+        if (gameOver || selectedHandIndex === null) return;
+
+        const pile = piles[pileIndex];
+        if (pile.usedInCycle) return;
+
+        const chosenCard = hand[selectedHandIndex];
+        const topCard = pile.cards[pile.cards.length - 1];
+
+        if (!canPlayOn(chosenCard, topCard)) {
+            document.getElementById("status-text").textContent =
+                `Passt nicht! (${chosenCard.label} passt nicht auf ${topCard.label})`;
+            return;
+        }
+
+        hand.splice(selectedHandIndex, 1);
+        pile.cards.push(chosenCard);
+        pile.usedInCycle = true;
+        selectedHandIndex = null;
+
+        if (piles.every((p) => p.usedInCycle)) {
+            piles.forEach((p) => (p.usedInCycle = false));
+        }
+
+        checkGameState();
+        render();
+    }
+
+    function render() {
+        const pilesEl = document.getElementById("piles");
+        const handEl = document.getElementById("hand");
+        const availablePilesCount = piles.filter((p) => !p.usedInCycle).length;
+
+        document.getElementById("cycle-count").textContent = `${availablePilesCount} von 4`;
+        document.getElementById("hand-count").textContent = hand.length;
+
+        if (!gameOver) {
+            if (selectedHandIndex !== null) {
+                document.getElementById("status-text").textContent =
+                    `Ausgewählt: ${hand[selectedHandIndex].label} – Klicke auf einen grün umrandeten Stapel.`;
+            } else {
+                document.getElementById("status-text").textContent =
+                    `Wähle eine Karte aus deiner Hand (noch ${availablePilesCount} Stapel in dieser Runde offen).`;
+            }
+        }
+
+        pilesEl.innerHTML = "";
+        const selectedCard = selectedHandIndex !== null ? hand[selectedHandIndex] : null;
+
+        piles.forEach((pile, idx) => {
+            const topCard = pile.cards[pile.cards.length - 1];
+            const slot = document.createElement("div");
+            slot.className = "pile-slot";
+
+            if (pile.usedInCycle) {
+                slot.classList.add("locked");
+            } else if (!gameOver) {
+                slot.classList.add("available");
+                if (selectedCard && canPlayOn(selectedCard, topCard)) {
+                    slot.classList.add("valid-target");
+                }
+                slot.addEventListener("click", () => playOnPile(idx));
+            }
+
+            const badge = document.createElement("span");
+            badge.className = "pile-badge";
+            badge.textContent = pile.usedInCycle
+                ? `Stapel ${idx + 1} (Gesperrt)`
+                : `Stapel ${idx + 1} (${pile.cards.length})`;
+            slot.appendChild(badge);
+
+            const stackDiv = document.createElement("div");
+            stackDiv.className = "pile-stack";
+            stackDiv.style.height = `calc(var(--card-h) + ${(pile.cards.length - 1) * 0.5} * var(--card-h))`;
+
+            pile.cards.forEach((card, cardIdx) => {
+                const img = document.createElement("img");
+                img.src = card.src;
+                img.alt = card.label;
+                img.title = card.label;
+                img.style.top = `calc(${cardIdx * 0.5} * var(--card-h))`;
+                img.style.zIndex = cardIdx + 1;
+                stackDiv.appendChild(img);
+            });
+
+            slot.appendChild(stackDiv);
+            pilesEl.appendChild(slot);
+        });
+
+        handEl.innerHTML = "";
+        hand.forEach((card, idx) => {
+            const cardDiv = document.createElement("div");
+            cardDiv.className = "hand-card";
+            cardDiv.style.zIndex = idx + 1;
+
+            if (idx === selectedHandIndex) {
+                cardDiv.classList.add("selected");
+            }
+            if (!gameOver && !isCardPlayableNow(card)) {
+                cardDiv.classList.add("unplayable");
+            }
+
+            const img = document.createElement("img");
+            img.src = card.src;
+            img.alt = card.label;
+            img.title = card.label;
+
+            cardDiv.appendChild(img);
+            cardDiv.addEventListener("click", () => selectHandCard(idx));
+            handEl.appendChild(cardDiv);
+        });
+    }
+
+    document.getElementById("btn-restart").addEventListener("click", startNewGame);
+    startNewGame();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>
+
+</body>
+</html>
