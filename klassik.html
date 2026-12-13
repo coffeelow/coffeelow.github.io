@@ -22,14 +22,14 @@
 
   .controls {
     display: flex;
-    flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 12px;
   }
 
   #toggleBtn {
-    width: 240px;
-    height: 80px;
+    width: 220px;
+    height: 100px;
     font-size: 1.8rem;
     font-weight: 600;
     border: none;
@@ -56,31 +56,81 @@
     background: #b82b2d;
   }
 
-  #downloadBtn {
-    width: 240px;
-    height: 46px;
-    font-size: 1rem;
+  #nextBtn {
+    height: 100px;
+    padding: 0 22px;
+    font-size: 1.05rem;
     font-weight: 600;
-    border: 1px solid #3a3732;
-    border-radius: 10px;
+    border: none;
+    border-radius: 12px;
     cursor: pointer;
-    background: #1f1d1b;
-    color: #f0ece1;
-    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    background: #6c47ff;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  }
+
+  #nextBtn:hover {
+    background: #5835e3;
+  }
+
+  #nextBtn:active {
+    transform: scale(0.98);
+  }
+
+  #nextBtn.queued {
+    background: #9b6b1f;
+  }
+
+  #nextBtn svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+  }
+
+  #downloadBtn {
+    width: 100px;
+    height: 100px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: #1f8f5f;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
   }
 
   #downloadBtn:hover:not(:disabled) {
-    background: #2a2724;
-    border-color: #2b7fff;
+    background: #18734c;
+  }
+
+  #downloadBtn:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   #downloadBtn:disabled {
-    opacity: 0.45;
+    background: #262421;
+    color: #6f6a61;
     cursor: not-allowed;
   }
 
+  #downloadBtn svg {
+    width: 26px;
+    height: 26px;
+    fill: currentColor;
+  }
+
   #progress {
-    width: 240px;
+    width: 444px;
     height: 16px;
     appearance: none;
     border: none;
@@ -115,7 +165,18 @@
 
 <div class="controls">
   <button id="toggleBtn" onclick="toggleAudio()">Start</button>
-  <button id="downloadBtn" onclick="downloadBufferWAV()" disabled>Download WAV</button>
+  <button id="nextBtn" onclick="nextTrack()" title="Nach Ende der Berechnung zum nächsten Track wechseln">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 5a1 1 0 0 1 1.56-.83l9 6a1 1 0 0 1 0 1.66l-9 6A1 1 0 0 1 6 17V5zm12 0a1 1 0 0 1 1 1v12a1 1 0 1 1-2 0V6a1 1 0 0 1 1-1z"/>
+    </svg>
+    <span>Next</span>
+  </button>
+  <button id="downloadBtn" onclick="downloadBufferWAV()" disabled title="Als WAV herunterladen">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42L11 13.59V4a1 1 0 0 1 1-1zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1z"/>
+    </svg>
+    <span>WAV</span>
+  </button>
 </div>
 <progress id="progress" value="0" max="100"></progress>
 <div id="status">Bereit</div>
@@ -149,6 +210,58 @@ function randRange(min, max) {
 
 function selectrandom(xs) {
   return xs[Math.floor(Math.random() * xs.length)];
+}
+
+function generateGermanClassicalFilename() {
+  // 100 deutsche Adjektive (maskulin Nominativ, ASCII-kompatibel)
+  const adjektive = [
+    "erhabener", "feierlicher", "melancholischer", "lyrischer", "sturmischer",
+    "zarter", "wuerdevoller", "dramatischer", "schwebender", "klagender",
+    "strahlender", "duesterer", "schmerzlicher", "sehnsuechtiger", "majestaetischer",
+    "sanfter", "herber", "inniger", "leidenschaftlicher", "vertraeumter",
+    "dunkler", "heller", "tiefer", "hoher", "weiter",
+    "enger", "ruhiger", "unruhiger", "starrer", "fluessiger",
+    "fester", "feiner", "grober", "dichter", "leerer",
+    "langer", "kurzer", "alter", "neuer", "fremder",
+    "geheimer", "verborgener", "sichtbarer", "unsichtbarer", "ewiger",
+    "fluechtiger", "wilder", "zahmer", "glasiger", "goldener",
+    "silberner", "herbstlicher", "winterlicher", "fruehlingshafter", "sommerlicher",
+    "naechtlicher", "morgendlicher", "abendlicher", "choraler", "kontrapunktischer",
+    "polyphoner", "harmonischer", "dissonanter", "tonaler", "modaler",
+    "elegischer", "heroisch", "tragischer", "pastoraler", "sakraler",
+    "kammermusikalischer", "sinfonischer", "barocker", "romantischer", "klassischer",
+    "schreitender", "singender", "atmender", "wogender", "hallender",
+    "klingender", "stummer", "leiser", "lauter", "kraftvoller",
+    "schwaermerischer", "strenger", "milder", "rauer", "klarer",
+    "trueber", "gespannter", "geloester", "suchender", "findenwollender",
+    "verklungener", "nachhallender", "wirbelnder", "gleitender", "ruhender"
+  ];
+
+  // 100 deutsche Substantive (maskulin, ASCII-kompatibel)
+  const substantive = [
+    "akkord", "satz", "choral", "kanon", "satzteil",
+    "klang", "ton", "grundton", "oberton", "klangkoerper",
+    "hallraum", "schalldruck", "resonator", "takt", "rhythmus",
+    "bogenstrich", "einsatz", "schluss", "uebergang", "aufstieg",
+    "abstieg", "wirbel", "paukenschlag", "gesang", "chor",
+    "raum", "zeitraum", "augenblick", "herzschlag", "atemzug",
+    "gedanke", "traum", "geist", "koerper", "schatten",
+    "nebel", "strom", "horizont", "kern", "rausch",
+    "zyklus", "wellenleiter", "oszillator", "filter", "modulator",
+    "kompressor", "verstaerker", "generator", "wandler", "schaltkreis",
+    "kondensator", "widerstand", "transistor", "impulsgeber", "taktgeber",
+    "schrittmacher", "frequenzgang", "subbass", "sequenzer", "arpeggiator",
+    "synthesizer", "prozessor", "speicher", "algorithmus", "vektor",
+    "tensor", "matrixraum", "monolith", "obelisk", "turm",
+    "bunker", "schacht", "keller", "bahnhof", "hafen",
+    "kran", "stahltraeger", "rauch", "dampf", "regen",
+    "sturm", "blitz", "donner", "wind", "frost",
+    "schnee", "staub", "sand", "stein", "fels",
+    "krater", "abgrund", "gipfel", "pfad", "kreis",
+    "ring", "punkt", "strich", "winkel", "radius"
+  ];
+
+  return `klassik_${selectrandom(adjektive)}_${selectrandom(substantive)}.wav`;
 }
 
 class Instrument {
@@ -200,7 +313,6 @@ class Instrument {
   render(buffer, offset, tone, duration, vol) {
     const channels = 2;
     const isPerc = (this.waveGPU === percussionGPU);
-    // Angehobener Instrumenten-Pegel (0.085 statt 0.048), damit feinere Stimmen nicht untergehen
     const gainScale = (isPerc ? 0.65 : 0.085) * this.gainMult;
     const effDuration = Math.min(0.95, isPerc ? Math.max(0.22, duration * 1.25) : duration);
     const safeTone = Number.isFinite(tone) ? tone : 0;
@@ -516,6 +628,7 @@ var currentCadence = [0, 3, 4, 0];
 var source = null;
 var playing = false;
 var needNewTrack = true;
+var waitingForNextTrack = false;
 var gainNode;
 var isRunning = false;
 var makeTimer = null;
@@ -524,10 +637,100 @@ var playTimer = null;
 var startTime = 0;
 var pauseOffset = 0;
 
+function getExportableBuffer() {
+  return activeBuffer || readyBuffer || lastCompletedBuffer;
+}
+
 function updateDownloadButtonState() {
   const btn = document.getElementById("downloadBtn");
-  const available = Boolean(readyBuffer || lastCompletedBuffer || activeBuffer);
-  btn.disabled = !available;
+  if (!btn) return;
+  btn.disabled = !getExportableBuffer();
+}
+
+function updateNextButtonUI() {
+  const nextBtn = document.getElementById("nextBtn");
+  if (!nextBtn) return;
+  if (waitingForNextTrack) {
+    nextBtn.classList.add("queued");
+  } else {
+    nextBtn.classList.remove("queued");
+  }
+}
+
+function stopCurrentPlayback(resetActive = true) {
+  if (source) {
+    source.onended = null;
+    try { source.stop(); } catch (e) {}
+    source = null;
+  }
+  playing = false;
+  if (resetActive) {
+    activeBuffer = null;
+    pauseOffset = 0;
+  }
+}
+
+function switchToReadyTrackAndQueueNext() {
+  if (!readyBuffer) return;
+
+  const nextBuf = readyBuffer;
+  readyBuffer = null;
+  waitingForNextTrack = false;
+  needNewTrack = true;
+  currentStep = 0;
+  updateNextButtonUI();
+
+  stopCurrentPlayback(true);
+  startPlayback(nextBuf, 0);
+}
+
+async function nextTrack() {
+  const btn = document.getElementById("toggleBtn");
+
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    initKernels();
+  }
+
+  isRunning = true;
+  btn.textContent = "Stop";
+  btn.classList.add("running");
+
+  if (computingBuffer) {
+    waitingForNextTrack = true;
+    updateNextButtonUI();
+    await audioCtx.resume();
+    clearTimeout(makeTimer);
+    clearTimeout(playTimer);
+    makeLoop();
+    playLoop();
+    return;
+  }
+
+  if (readyBuffer) {
+    switchToReadyTrackAndQueueNext();
+    await audioCtx.resume();
+    clearTimeout(makeTimer);
+    clearTimeout(playTimer);
+    makeLoop();
+    playLoop();
+    return;
+  }
+
+  waitingForNextTrack = false;
+  needNewTrack = true;
+  currentStep = 0;
+  updateNextButtonUI();
+  stopCurrentPlayback(true);
+  updateDownloadButtonState();
+  document.getElementById("progress").value = 0;
+  document.getElementById("status").textContent = "Komponiere neuen Track...";
+
+  await audioCtx.resume();
+  clearTimeout(makeTimer);
+  clearTimeout(playTimer);
+  makeLoop();
+  playLoop();
 }
 
 function encodeWAV(audioBuffer) {
@@ -584,18 +787,21 @@ function encodeWAV(audioBuffer) {
 }
 
 function downloadBufferWAV() {
-  const buf = readyBuffer || lastCompletedBuffer || activeBuffer;
+  const buf = getExportableBuffer();
   if (!buf) return;
 
   const wavBlob = encodeWAV(buf);
   const url = URL.createObjectURL(wavBlob);
+  const filename = generateGermanClassicalFilename();
+
   const a = document.createElement("a");
   a.href = url;
-  a.download = "generative-klassik.wav";
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+  document.getElementById("status").textContent = `Gespeichert: ${filename}`;
 }
 
 function addConcertHallReverb(buffer, options = {}) {
@@ -649,7 +855,6 @@ function buildClassicalArrangement() {
   currentCadence = selectrandom(CADENCES);
   voices = [];
 
-  // Stärker gespreizte Klangfarben & Gegenrhythmen/Pausen für mehr Trennschärfe
   const bassPresets = [
     { name: "Kontrabass Arco",   octaveOffset: 0, pan: 0.08, gain: 0.92, instTypes: [9],    subStyle: 0, subOsc: 0.65, cutoff: 0.30, attack: 0.35, mod: 1, rem: 0 },
     { name: "Pizzicato-Bass",    octaveOffset: 0, pan: 0.92, gain: 1.05, instTypes: [3],    subStyle: 1, subOsc: 0.35, cutoff: 0.58, attack: 0.92, mod: 1, rem: 0 },
@@ -759,7 +964,6 @@ function buildClassicalArrangement() {
       }));
     });
 
-  // Unterschiedliche Instrumententypen & Vokale für einzelne Vocal-Stimmen, damit sie sich nicht überdecken
   const vocalPresets = [
     { name: "Sopran I",    octaveOffset: 14, pan: 0.06, gain: 0.86, instTypes: [7], vowel: 0.10, sub: 0.00, subStyle: 0, mod: 1, rem: 0 },
     { name: "Sopran II",   octaveOffset: 14, pan: 0.94, gain: 0.84, instTypes: [5], vowel: 0.32, sub: 0.00, subStyle: 2, mod: 2, rem: 1 },
@@ -808,6 +1012,7 @@ function startPlayback(buffer, offset = 0) {
   source = audioCtx.createBufferSource();
   source.buffer = buffer;
   activeBuffer = buffer;
+  lastCompletedBuffer = buffer;
   updateDownloadButtonState();
 
   source.onended = () => {
@@ -832,7 +1037,9 @@ function startPlayback(buffer, offset = 0) {
 function playLoop() {
   if (!isRunning) return;
 
-  if (!playing) {
+  if (waitingForNextTrack && readyBuffer) {
+    switchToReadyTrackAndQueueNext();
+  } else if (!playing) {
     if (activeBuffer && pauseOffset < activeBuffer.duration) {
       startPlayback(activeBuffer, pauseOffset);
     } else if (readyBuffer) {
@@ -865,7 +1072,9 @@ function makeLoop() {
     document.getElementById("progress").value = perc;
     document.getElementById("status").textContent =
       perc < 100
-        ? `Komponiere (${currentModeName}, ${currentBpm} BPM | ${ensembleInfo}): ${Math.round(perc)}%`
+        ? (waitingForNextTrack
+            ? `Komponiere (${currentModeName}, ${currentBpm} BPM | ${ensembleInfo}): ${Math.round(perc)}% – Wechsel danach`
+            : `Komponiere (${currentModeName}, ${currentBpm} BPM | ${ensembleInfo}): ${Math.round(perc)}%`)
         : `Spielt (${currentModeName}, ${currentBpm} BPM | ${ensembleInfo})`;
 
     if (currentStep < totalSteps) {
@@ -910,6 +1119,10 @@ function makeLoop() {
       lastCompletedBuffer = computingBuffer;
       computingBuffer = null;
       updateDownloadButtonState();
+
+      if (waitingForNextTrack) {
+        switchToReadyTrackAndQueueNext();
+      }
     }
   }
 
@@ -1354,3 +1567,4 @@ function percussion(sampleRate, tone, rands, duration, rootOffset) {
 
 </body>
 </html>
+
