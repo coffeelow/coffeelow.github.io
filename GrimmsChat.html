@@ -164,10 +164,13 @@
 </div>
 
 <script>
-// --- TTS Steuerung ---
+// --- TTS Steuerung mit fester Satzpause (max. 1 Sekunde) ---
 const ttsSupported = ("speechSynthesis" in window) && (typeof SpeechSynthesisUtterance !== "undefined");
+const SENTENCE_PAUSE_MS = 750; // + ~150-200ms Engine-Start = max. ~0.95s Pause
 let selectedVoice = null;
 let activeBtn = null;
+let pauseTimer = null;
+let speakSessionId = 0;
 
 function initTTS() {
   if (!ttsSupported) return;
@@ -176,7 +179,6 @@ function initTTS() {
   const pickGermanVoice = () => {
     const voices = window.speechSynthesis.getVoices();
     if (!voices.length) return;
-    // Bevorzuge deutsche Stimme (z.B. mb-de7 / de-DE)
     selectedVoice =
       voices.find(v => v.lang.toLowerCase().startsWith("de") && v.name.toLowerCase().includes("de7")) ||
       voices.find(v => v.lang.toLowerCase() === "de-de") ||
@@ -189,8 +191,14 @@ function initTTS() {
 }
 
 function stopSpeaking() {
-  if (!ttsSupported) return;
-  window.speechSynthesis.cancel();
+  speakSessionId++;
+  if (pauseTimer) {
+    clearTimeout(pauseTimer);
+    pauseTimer = null;
+  }
+  if (ttsSupported) {
+    window.speechSynthesis.cancel();
+  }
   if (activeBtn) {
     activeBtn.textContent = "🔊 Vorlesen";
     activeBtn.classList.remove("speaking");
@@ -198,22 +206,25 @@ function stopSpeaking() {
   }
 }
 
+function splitSentences(text) {
+  // Zerlegt Text sauber an . ! ? in einzelne Sätze
+  const raw = text.match(/[^.!?]+[.!?]*/g) || [text];
+  return raw
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+}
+
 function speakText(text, btnElement) {
   if (!ttsSupported) return;
 
   // Wenn derselbe Button gerade aktiv ist -> Stopp
-  if (activeBtn === btnElement && window.speechSynthesis.speaking) {
+  if (activeBtn === btnElement) {
     stopSpeaking();
     return;
   }
 
   stopSpeaking();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "de-DE";
-  if (selectedVoice) utterance.voice = selectedVoice;
-  utterance.rate = 0.96; // leicht ruhigeres Erzähltempo
-  utterance.pitch = 1.0;
+  const currentSession = ++speakSessionId;
 
   if (btnElement) {
     activeBtn = btnElement;
@@ -221,7 +232,11 @@ function speakText(text, btnElement) {
     btnElement.classList.add("speaking");
   }
 
-  utterance.onend = () => {
+  const sentences = splitSentences(text);
+  let idx = 0;
+
+  const finish = () => {
+    if (currentSession !== speakSessionId) return;
     if (btnElement) {
       btnElement.textContent = "🔊 Vorlesen";
       btnElement.classList.remove("speaking");
@@ -229,15 +244,42 @@ function speakText(text, btnElement) {
     if (activeBtn === btnElement) activeBtn = null;
   };
 
-  utterance.onerror = () => {
-    if (btnElement) {
-      btnElement.textContent = "🔊 Vorlesen";
-      btnElement.classList.remove("speaking");
+  const speakNextSentence = () => {
+    if (currentSession !== speakSessionId) return;
+    if (idx >= sentences.length) {
+      finish();
+      return;
     }
-    if (activeBtn === btnElement) activeBtn = null;
+
+    // Abschließenden Punkt für TTS entfernen, damit espeak/speech-dispatcher
+    // keine eigene 2-Sekunden-Pause am Ende der Utterance anhängt,
+    // aber ! und ? für die Satzmelodie beibehalten.
+    let chunk = sentences[idx].replace(/\.+$/, "");
+    idx++;
+
+    const utterance = new SpeechSynthesisUtterance(chunk);
+    utterance.lang = "de-DE";
+    if (selectedVoice) utterance.voice = selectedVoice;
+    utterance.rate = 0.98;
+    utterance.pitch = 1.0;
+
+    utterance.onend = () => {
+      if (currentSession !== speakSessionId) return;
+      if (idx < sentences.length) {
+        pauseTimer = setTimeout(speakNextSentence, SENTENCE_PAUSE_MS);
+      } else {
+        finish();
+      }
+    };
+
+    utterance.onerror = () => {
+      finish();
+    };
+
+    window.speechSynthesis.speak(utterance);
   };
 
-  window.speechSynthesis.speak(utterance);
+  speakNextSentence();
 }
 
 // --- Pseudo-LLM (Trigramm + Keyword-Anker) ---
@@ -425,7 +467,6 @@ function initWithText(text) {
   llm.train(text);
   const ms = Math.round(performance.now() - t0);
   statusEl.textContent = `Bereit (${llm.trigrams.size.toLocaleString()} Muster in ${ms} ms)`;
-  // Begrüßung mit Vorlesen-Button (autoSpeak = false, damit es nicht ungefragt beim Laden losplappert)
   addMessage("In den alten Zeiten, wo das Wünschen noch geholfen hat, da lebte ein Erzähler in diesen Zeilen. Worüber soll ich dir berichten?", "bot", false);
 }
 
