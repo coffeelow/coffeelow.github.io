@@ -264,6 +264,8 @@
 
     const MENU_CATEGORIES = [
       {
+        key: "music",
+        aliases: ["1", "music", "generativemusic", "generative-music"],
         title: "1. Generative Music",
         items: [
           { key: "music", label: "Music", file: "music.html" },
@@ -276,12 +278,16 @@
         ]
       },
       {
+        key: "video",
+        aliases: ["2", "video", "generativevideo", "generative-video"],
         title: "2. Generative Video",
         items: [
           { key: "fractal", label: "Fractal", file: "fractal.html" }
         ]
       },
       {
+        key: "gehirnjogging",
+        aliases: ["3", "gehirnjogging", "gehirn-jogging"],
         title: "3. Gehirn Jogging",
         items: [
           { key: "chess", label: "Chess", file: "chess.html" },
@@ -291,6 +297,8 @@
         ]
       },
       {
+        key: "sonstige",
+        aliases: ["4", "sonstige"],
         title: "4. Sonstige",
         items: [
           { key: "formeln", label: "formeln.txt", file: "formeln.txt" },
@@ -315,6 +323,29 @@
       drawerNav.classList.toggle("is-open", isOpen);
       backdrop.classList.toggle("is-open", isOpen);
       burgerBtn.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    function setCategoryExpanded(categoryItem, isExpanded) {
+      const categoryBtn = categoryItem?.querySelector(".nav-category-btn");
+      if (!categoryItem || !categoryBtn) return;
+      categoryItem.classList.toggle("is-expanded", isExpanded);
+      categoryBtn.setAttribute("aria-expanded", String(isExpanded));
+    }
+
+    function expandCategoryByMenuParam(rawMenu) {
+      const normalizedMenu = (rawMenu || "").trim().toLowerCase();
+      if (!normalizedMenu) return false;
+
+      const matchedCat = MENU_CATEGORIES.find(
+        (cat) => cat.key === normalizedMenu || cat.aliases.includes(normalizedMenu)
+      );
+      if (!matchedCat) return false;
+
+      const catItems = listEl.querySelectorAll(".nav-category-item");
+      for (const item of catItems) {
+        setCategoryExpanded(item, item.dataset.categoryKey === matchedCat.key);
+      }
+      return true;
     }
 
     burgerBtn.addEventListener("click", function () {
@@ -351,11 +382,7 @@
 
         if (isMatch && expandMatchingCategory) {
           const categoryItem = link.closest(".nav-category-item");
-          const categoryBtn = categoryItem?.querySelector(".nav-category-btn");
-          if (categoryItem && categoryBtn) {
-            categoryItem.classList.add("is-expanded");
-            categoryBtn.setAttribute("aria-expanded", "true");
-          }
+          setCategoryExpanded(categoryItem, true);
         }
       }
     }
@@ -367,6 +394,7 @@
 
       if (updateHistory) {
         const url = new URL(window.location.href);
+        url.searchParams.delete("menu");
         if (normalized) {
           url.searchParams.set("link", key);
         } else {
@@ -376,10 +404,11 @@
       }
     }
 
-    // 2-stufiges Menü aufbauen (anfänglich alle Kategorien eingeklappt)
+    // 2-stufiges Menü aufbauen
     MENU_CATEGORIES.forEach((category, index) => {
       const catLi = document.createElement("li");
       catLi.className = "nav-category-item";
+      catLi.dataset.categoryKey = category.key;
 
       const catBtn = document.createElement("button");
       catBtn.type = "button";
@@ -403,12 +432,22 @@
       subUl.className = "nav-sublist";
 
       catBtn.addEventListener("click", function () {
-        const expanded = catLi.classList.toggle("is-expanded");
-        catBtn.setAttribute("aria-expanded", String(expanded));
+        const expanded = !catLi.classList.contains("is-expanded");
+        setCategoryExpanded(catLi, expanded);
+
+        // URL direkt mit ?menu=<category.key> aktualisieren, damit der Deep-Link direkt kopierbar ist
+        const url = new URL(window.location.href);
+        if (expanded) {
+          url.searchParams.set("menu", category.key);
+        } else if (url.searchParams.get("menu") === category.key) {
+          url.searchParams.delete("menu");
+        }
+        window.history.replaceState(window.history.state, "", url.toString());
       });
 
       for (const item of category.items) {
         const url = new URL(window.location.href);
+        url.searchParams.delete("menu");
         url.searchParams.set("link", item.key);
 
         const itemLi = document.createElement("li");
@@ -432,19 +471,28 @@
       listEl.appendChild(catLi);
     });
 
-    const initialParams = new URLSearchParams(window.location.search);
-    const initialLink = initialParams.get("link") || "";
-    const { normalized: initialKey, page: initialPage } = resolveTargetPage(initialLink);
-    frame.src = initialPage;
-    // Nur wenn explizit ein ?link=... in der URL steht, wird die zugehörige Kategorie initial aufgeklappt
-    updateActiveLink(initialKey, Boolean(initialLink));
-
-    window.addEventListener("popstate", function () {
+    function applyInitialOrHistoryState() {
       const params = new URLSearchParams(window.location.search);
       const rawLink = params.get("link") || "";
+      const rawMenu = params.get("menu") || "";
+
       const { normalized, page } = resolveTargetPage(rawLink);
       frame.src = page;
+
+      // Alle Kategorien zunächst zurücksetzen
+      for (const item of listEl.querySelectorAll(".nav-category-item")) {
+        setCategoryExpanded(item, false);
+      }
+
+      const menuOpened = expandCategoryByMenuParam(rawMenu);
       updateActiveLink(normalized, Boolean(rawLink));
+      setMenuOpen(menuOpened);
+    }
+
+    applyInitialOrHistoryState();
+
+    window.addEventListener("popstate", function () {
+      applyInitialOrHistoryState();
     });
   </script>
 </body>
