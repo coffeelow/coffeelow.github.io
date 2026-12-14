@@ -102,12 +102,71 @@
       transform: translateX(0);
     }
 
-    .drawer-nav ol {
+    #profile-info {
       padding-left: 20px;
       margin: 0 0 20px 0;
     }
 
-    .drawer-nav li {
+    #profile-info li {
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+
+    /* Zweistufiges Menü */
+    .nav-categories {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      border-top: 1px solid #e5e7eb;
+    }
+
+    .nav-category-item {
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .nav-category-btn {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 12px 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1f2937;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-category-btn:hover {
+      background-color: #f3f4f6;
+      color: #0b57d0;
+    }
+
+    .nav-chevron {
+      font-size: 0.75rem;
+      transition: transform 0.2s ease;
+      color: #6b7280;
+    }
+
+    .nav-category-item.is-expanded .nav-chevron {
+      transform: rotate(90deg);
+    }
+
+    .nav-sublist {
+      list-style: none;
+      padding: 0 0 10px 16px;
+      margin: 0;
+      display: none;
+    }
+
+    .nav-category-item.is-expanded .nav-sublist {
+      display: block;
+    }
+
+    .nav-sublist li {
       margin-bottom: 6px;
       line-height: 1.4;
     }
@@ -115,6 +174,8 @@
     .drawer-nav a {
       color: #0b57d0;
       text-decoration: none;
+      display: inline-block;
+      padding: 2px 0;
     }
 
     .drawer-nav a:hover,
@@ -163,7 +224,7 @@
       <li>++49 (0)1521 350 15 43</li>
       <li><img src="me.jpeg" alt="Thorsten Kiefer" style="width: 90%; margin-top: 6px; border-radius: 4px;"></li>
     </ol>
-    <ol id="nav-list"></ol>
+    <ul id="nav-list" class="nav-categories"></ul>
   </nav>
 
   <main class="main-content">
@@ -191,7 +252,7 @@
       "maumau": "maumau.html",
       "mau-mau": "maumau.html",
       "wurfelabraeumen": "wurfelabraeumen.html",
-      "wuerfelabraeumen": "wurfelabraeumen.html",
+      "wuerfelabraeumen": "wuerfelabraeumen.html",
       "wuerfel-abraeumen": "wurfelabraeumen.html",
       "würfelabräumen": "wurfelabraeumen.html",
       "würfel-abräumen": "wurfelabraeumen.html",
@@ -201,26 +262,46 @@
       "klassik": "klassik.html"
     };
 
-    const NAV_ITEMS = [
-      { key: "formeln", label: "formeln.txt", file: "formeln.txt" },
-       { key: "klassik", label: "Klassik", file: "klassik.html" },
-        { key: "heavymetal", label: "Heavy Metal", file: "heavymetal.html" },
-        { key: "arabic", label: "Arabisch", file: "arabic.html" },
-    { key: "satzbaugenerator", label: "Satzbau Generator", file: "satzbaugenerator.html" },
-      { key: "fractal", label: "Fractal", file: "fractal.html" },
-      { key: "baukasten", label: "Baukasten", file: "baukasten.html" },
-      { key: "shader", label: "complex_fractal_shader(1).html", file: "complex_fractal_shader(1).html" },
-      { key: "chat", label: "Chat", file: "chat.html" },
-      { key: "labersack", label: "Mrs. Gossip", file: "labersack.html" },
-      { key: "music", label: "music", file: "music.html" },
-      { key: "techno", label: "Techno", file: "techno_2.html" },
-      { key: "komödie", label: "komödie", file: "komödie.html" },
-      { key: "chess", label: "chess", file: "chess.html" },
-      { key: "maumau", label: "Mau-Mau", file: "maumau.html" },
-      { key: "wurfelabraeumen", label: "Würfel-Abräumen", file: "wurfelabraeumen.html" },
-      { key: "youtubecollage", label: "Youtube Collage", file: "YoutubeCollage.html" },
-      { key: "youtubecollage2", label: "Youtube Collage 2", file: "YoutubeCollage2.html" },
-      { key: "schreibtischsport", label: "Schreibtischsport", file: "schreibtischsport.html" }
+    const MENU_CATEGORIES = [
+      {
+        title: "1. Generative Music",
+        items: [
+          { key: "music", label: "Music", file: "music.html" },
+          { key: "arabic", label: "Arabisch", file: "arabic.html" },
+          { key: "techno", label: "Techno", file: "techno.html" },
+          { key: "heavymetal", label: "Heavy Metal", file: "heavymetal.html" },
+          { key: "klassik", label: "Klassik", file: "klassik.html" }
+        ]
+      },
+      {
+        title: "2. Generative Video",
+        items: [
+          { key: "fractal", label: "Fractal", file: "fractal.html" }
+        ]
+      },
+      {
+        title: "3. Gehirn Jogging",
+        items: [
+          { key: "chess", label: "Chess", file: "chess.html" },
+          { key: "maumau", label: "Mau-Mau", file: "maumau.html" },
+          { key: "wuerfelabraeumen", label: "Würfel-Abräumen", file: "wuerfelabraeumen.html" },
+          { key: "schreibtischsport", label: "Schreibtischsport", file: "schreibtischsport.html" }
+        ]
+      },
+      {
+        title: "4. Sonstige",
+        items: [
+          { key: "formeln", label: "formeln.txt", file: "formeln.txt" },
+          { key: "satzbaugenerator", label: "Satzbau Generator", file: "satzbaugenerator.html" },
+          { key: "baukasten", label: "Baukasten", file: "baukasten.html" },
+          { key: "shader", label: "complex_fractal_shader(1).html", file: "complex_fractal_shader(1).html" },
+          { key: "chat", label: "Chat", file: "chat.html" },
+          { key: "labersack", label: "Mrs. Gossip", file: "labersack.html" },
+          { key: "komödie", label: "komödie", file: "komödie.html" },
+          { key: "youtubecollage", label: "Youtube Collage", file: "YoutubeCollage.html" },
+          { key: "youtubecollage2", label: "Youtube Collage 2", file: "YoutubeCollage2.html" }
+        ]
+      }
     ];
 
     const burgerBtn = document.getElementById("burger-btn");
@@ -262,17 +343,27 @@
       };
     }
 
-    function updateActiveLink(activeKey) {
+    function updateActiveLink(activeKey, expandMatchingCategory = false) {
       const links = listEl.querySelectorAll("a[data-key]");
       for (const link of links) {
-        link.classList.toggle("active", link.dataset.key === activeKey);
+        const isMatch = link.dataset.key === activeKey;
+        link.classList.toggle("active", isMatch);
+
+        if (isMatch && expandMatchingCategory) {
+          const categoryItem = link.closest(".nav-category-item");
+          const categoryBtn = categoryItem?.querySelector(".nav-category-btn");
+          if (categoryItem && categoryBtn) {
+            categoryItem.classList.add("is-expanded");
+            categoryBtn.setAttribute("aria-expanded", "true");
+          }
+        }
       }
     }
 
     function navigateToKey(key, updateHistory = true) {
       const { normalized, page } = resolveTargetPage(key);
       frame.src = page;
-      updateActiveLink(normalized);
+      updateActiveLink(normalized, false);
 
       if (updateHistory) {
         const url = new URL(window.location.href);
@@ -285,37 +376,75 @@
       }
     }
 
-    for (const item of NAV_ITEMS) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("link", item.key);
+    // 2-stufiges Menü aufbauen (anfänglich alle Kategorien eingeklappt)
+    MENU_CATEGORIES.forEach((category, index) => {
+      const catLi = document.createElement("li");
+      catLi.className = "nav-category-item";
 
-      const li = document.createElement("li");
-      const a = document.createElement("a");
-      a.href = url.toString();
-      a.dataset.key = item.key;
-      a.textContent = item.label;
+      const catBtn = document.createElement("button");
+      catBtn.type = "button";
+      catBtn.className = "nav-category-btn";
+      catBtn.setAttribute("aria-expanded", "false");
+      catBtn.setAttribute("aria-controls", `sublist-${index}`);
 
-      a.addEventListener("click", function (event) {
-        event.preventDefault();
-        navigateToKey(item.key, true);
-        setMenuOpen(false);
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = category.title;
+
+      const chevronSpan = document.createElement("span");
+      chevronSpan.className = "nav-chevron";
+      chevronSpan.textContent = "▶";
+      chevronSpan.setAttribute("aria-hidden", "true");
+
+      catBtn.appendChild(titleSpan);
+      catBtn.appendChild(chevronSpan);
+
+      const subUl = document.createElement("ul");
+      subUl.id = `sublist-${index}`;
+      subUl.className = "nav-sublist";
+
+      catBtn.addEventListener("click", function () {
+        const expanded = catLi.classList.toggle("is-expanded");
+        catBtn.setAttribute("aria-expanded", String(expanded));
       });
 
-      li.appendChild(a);
-      listEl.appendChild(li);
-    }
+      for (const item of category.items) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("link", item.key);
+
+        const itemLi = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = url.toString();
+        a.dataset.key = item.key;
+        a.textContent = item.label;
+
+        a.addEventListener("click", function (event) {
+          event.preventDefault();
+          navigateToKey(item.key, true);
+          setMenuOpen(false);
+        });
+
+        itemLi.appendChild(a);
+        subUl.appendChild(itemLi);
+      }
+
+      catLi.appendChild(catBtn);
+      catLi.appendChild(subUl);
+      listEl.appendChild(catLi);
+    });
 
     const initialParams = new URLSearchParams(window.location.search);
     const initialLink = initialParams.get("link") || "";
     const { normalized: initialKey, page: initialPage } = resolveTargetPage(initialLink);
     frame.src = initialPage;
-    updateActiveLink(initialKey);
+    // Nur wenn explizit ein ?link=... in der URL steht, wird die zugehörige Kategorie initial aufgeklappt
+    updateActiveLink(initialKey, Boolean(initialLink));
 
     window.addEventListener("popstate", function () {
       const params = new URLSearchParams(window.location.search);
-      const { normalized, page } = resolveTargetPage(params.get("link") || "");
+      const rawLink = params.get("link") || "";
+      const { normalized, page } = resolveTargetPage(rawLink);
       frame.src = page;
-      updateActiveLink(normalized);
+      updateActiveLink(normalized, Boolean(rawLink));
     });
   </script>
 </body>
