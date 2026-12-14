@@ -1,208 +1,473 @@
-<html>
+<!DOCTYPE html>
+<html lang="de">
 <head>
-<script>	
-	class Neuron {
-		constructor(inputNeurons) {
-			this.in = inputNeurons;
-			// Initialize with small random values between -0.1 and 0.1
-			this.ws = new Array(this.in.length).fill(0).map(() => (Math.random() - 0.5) * 0.2);
-			this.ws2 = new Array(this.in.length).fill(0);            
-			this.out = null;
-		}
-		/*
-		constructor(inputNeurons) {
-			this.in = inputNeurons
-			this.ws = new Array(this.in.length).fill(0)
-			this.ws2 = new Array(this.in.length).fill(0)			
-			this.out = null
-		}
-		*/
-		compute() {
-			if(this.out == null) {
-				this.out = 0
-				for(let i = 0;i < this.in.length;++i) this.out += this.in[i].compute() * this.ws[i]
-				this.out = (Math.atan(this.out) + Math.PI / 2) / Math.PI
-			}
-			return this.out
-		}
-		
-		rollback(){
-			this.ws = this.ws2.slice(0)
-		}
-		
-		backup() {
-			this.ws2 = this.ws.slice(0)
-		}
-	}
-
-	class BiasNeuron {
-		constructor() {
-		}
-		
-		compute() {
-			return 1
-		}
-	}
-	
-	class InputNeuron {
-		constructor() {
-			this.value = 0
-		}
-		
-		compute() {
-			return this.value
-		}
-	}
-	
-	class NeuralNet {
-		constructor(numIn,numOut,numHidden) {
-			this.inputNeurons = []
-			this.hiddenNeurons = []
-			this.outputNeurons = []
-			
-			for(let i = 0;i < numIn;++i) this.inputNeurons.push(new InputNeuron())
-			this.inputNeurons.push(new BiasNeuron())
-			for(let i = 0;i < numHidden;++i) this.hiddenNeurons.push(new Neuron(this.inputNeurons))
-			this.hiddenNeurons.push(new BiasNeuron())
-			for(let i = 0;i < numOut;++i) this.outputNeurons.push(new Neuron(this.hiddenNeurons))
-			
-			this.neurons = this.inputNeurons.concat(this.hiddenNeurons.concat(this.outputNeurons))
-			console.log(this.neurons)
-		}
-		
-		compute(xs) {
-			for(let i = 0;i < this.inputNeurons.length;++i) this.inputNeurons[i].value = 0
-		
-			let k = 0
-			for(let i = 0;i < numWords;++i) {
-				if(i < xs.length) {
-					for(let j = 0;j < numChars;++j) {
-						if(j < xs[i].length) {
-// Instead of / 256, let's stretch the alphabet across the 0-1 range
-							this.inputNeurons[k].value = (xs[i].charCodeAt(j) - 97) / 26;
-							//this.inputNeurons[k].value = xs[i].charCodeAt(j) / 256
-						}
-						k += 1
-					}
-				} 
-			}
-			//console.log(this.inputNeurons)
-
-			this.neurons.forEach((n) => {n.out = null})
-			let ys = []
-			this.outputNeurons.forEach((n) => {ys.push(n.compute())})
-			//console.log(ys)
-			let word = ""
-			ys.forEach(y => {word += String.fromCharCode(y * 256)})
-			return word
-		}
-	}
-	
-	const numWords = 10
-	const numChars = 10
-	
-	const nn = new NeuralNet(numWords * numChars,numChars,50)
-	let ws
-
-	function words(txt) {
-		let word = ""
-		let xs = []
-		
-		for(let i = 0;i < txt.length;++i) {
-			let c = txt.charAt(i).toLowerCase().replace(/[^a-zäöüß]/,"")
-			if(c.length == 1) {
-				word += c
-			} else if(word.length > 0) {
-				xs.push(word)
-				word = ""
-			}
-		}
-		
-		return xs
-	}
-	
-	var xhr = new XMLHttpRequest();
-	xhr.open("GET", "grimmsmaerchen.txt", true);
-
-	xhr.onreadystatechange = function() {
-	  // Status 4 bedeutet "Operation abgeschlossen"
-	  if (xhr.readyState == 4 && xhr.status == 200) {
-		ws = words(xhr.responseText)	
-		//console.log(ws)
-		
-		let xs = words("In den alten Zeiten, wo das Wünschen noch geholfen hat,")
-		//console.log(
-		nn.compute(xs)
-		//)
-		
-		training()
-	  }
-	};
-
-	xhr.send();
-	
-	let learningRate = 0.001
-	let prevError = null
-	
-	function training() {
-		let error
-		for(let i = 0;i < 20;++i) {
-			nn.neurons.forEach(n => {
-				if(n.backup) n.backup()
-			})
-			error = 0
-			for(let j = 0;j < 100;++j) {
-				let k = Math.floor(Math.random() * (ws.length - 11))
-				let xs = ws.slice(k,k + 11)
-				let s = xs.join(" ")
-				//console.log(s)
-				let out = nn.compute(words(s))
-				for(let k = 0;k < out.length;++k) 
-					if(k < xs[10].length)
-						error += Math.pow(Math.abs(out.charCodeAt(k) - xs[10].charCodeAt(k)) / 256,2)
-					else
-						error += Math.pow(out.charCodeAt(k) / 256,2)
-			}
-			error /= 100
-			
-			nn.neurons.forEach(n => {
-				if(n.ws) {
-					for(j = 0;j < n.ws.length;++j) {
-						n.ws[j] += learningRate * (Math.random() - 0.5) * error 
-						if(n.ws[j] > 5) n.ws[j] = 5
-						if(n.ws[j] < -5) n.ws[j] = -5
-					}
-				}
-			})
-			
-			if(prevError == null) prevError = error
-			if(error > prevError) {
-				learningRate /= 1.001
-				nn.neurons.forEach(n => {
-					if(n.rollback) n.rollback()
-				})
-			} else {
-				learningRate *= 1.001
-				prevError = error
-			}
-	
-		}
-		
-	
-		console.log(learningRate)
-		console.log(prevError)
-		console.log(nn.outputNeurons[0].ws[0])
-				let k = Math.floor(Math.random() * (ws.length - 11))
-				let xs = ws.slice(k,k + 11)
-				let s = xs.join(" ")
-				//console.log(s)
-				let out = nn.compute(words(s))
-		console.log(s)
-		console.log(out)
-		window.setTimeout(training,10)
-	}
-</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grimms Märchen – Pseudo-LLM Chat</title>
+<style>
+  body {
+    font-family: Georgia, "Times New Roman", serif;
+    background: #1b1918;
+    color: #e8dfd5;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    height: 94vh;
+    box-sizing: border-box;
+  }
+  h1 {
+    font-size: 1.35rem;
+    margin: 0 0 10px 0;
+    color: #d4a359;
+    border-bottom: 1px solid #3a332d;
+    padding-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: sans-serif;
+    font-size: 0.85rem;
+  }
+  #status {
+    color: #9e9183;
+  }
+  #tts-toggle-wrap {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    color: #d4a359;
+    cursor: pointer;
+    user-select: none;
+  }
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    background: #24201e;
+    border: 1px solid #3a332d;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .msg {
+    max-width: 82%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    line-height: 1.5;
+    font-size: 1.05rem;
+  }
+  .user {
+    align-self: flex-end;
+    background: #3d332a;
+    color: #f5ede4;
+    border-bottom-right-radius: 2px;
+  }
+  .bot {
+    align-self: flex-start;
+    background: #2e2926;
+    border: 1px solid #4a3f35;
+    color: #e8dfd5;
+    border-bottom-left-radius: 2px;
+  }
+  .msg-actions {
+    margin-top: 8px;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .tts-btn {
+    background: #3a322c;
+    color: #d4a359;
+    border: 1px solid #54473d;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    font-family: sans-serif;
+    font-weight: normal;
+    cursor: pointer;
+  }
+  .tts-btn:hover {
+    background: #4a3f35;
+  }
+  .tts-btn.speaking {
+    background: #b8843b;
+    color: #1b1918;
+    font-weight: bold;
+  }
+  .controls {
+    display: flex;
+    gap: 8px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 12px;
+    border-radius: 6px;
+    border: 1px solid #4a3f35;
+    background: #24201e;
+    color: #f5ede4;
+    font-size: 1rem;
+  }
+  #sendBtn {
+    padding: 12px 18px;
+    border-radius: 6px;
+    border: none;
+    background: #b8843b;
+    color: #1b1918;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  #sendBtn:hover { background: #d4a359; }
+  #file-fallback {
+    display: none;
+    background: #332421;
+    padding: 10px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    font-family: sans-serif;
+    font-size: 0.9rem;
+  }
+</style>
 </head>
 <body>
+
+<h1>
+  <span>Grimms Märchen – Erzähler</span>
+  <div class="header-right">
+    <label id="tts-toggle-wrap" title="Neue Antworten automatisch vorlesen">
+      <input type="checkbox" id="autoTts" checked>
+      <span>Auto-Vorlesen</span>
+    </label>
+    <span id="status">Lade Texte...</span>
+  </div>
+</h1>
+
+<div id="file-fallback">
+  <code>grimmsmaerchen.txt</code> konnte nicht direkt geladen werden. Bitte wähle die Datei manuell aus:
+  <input type="file" id="fileInput" accept=".txt">
+</div>
+
+<div id="chat"></div>
+
+<div class="controls">
+  <input type="text" id="prompt" placeholder="Frag etwas über König, Wolf, Wald, Gold, Hexe..." autofocus>
+  <button id="sendBtn">Senden</button>
+</div>
+
+<script>
+// --- TTS Steuerung ---
+const ttsSupported = ("speechSynthesis" in window) && (typeof SpeechSynthesisUtterance !== "undefined");
+let selectedVoice = null;
+let activeBtn = null;
+
+function initTTS() {
+  if (!ttsSupported) return;
+  document.getElementById("tts-toggle-wrap").style.display = "flex";
+
+  const pickGermanVoice = () => {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return;
+    // Bevorzuge deutsche Stimme (z.B. mb-de7 / de-DE)
+    selectedVoice =
+      voices.find(v => v.lang.toLowerCase().startsWith("de") && v.name.toLowerCase().includes("de7")) ||
+      voices.find(v => v.lang.toLowerCase() === "de-de") ||
+      voices.find(v => v.lang.toLowerCase().startsWith("de")) ||
+      voices[0];
+  };
+
+  pickGermanVoice();
+  window.speechSynthesis.onvoiceschanged = pickGermanVoice;
+}
+
+function stopSpeaking() {
+  if (!ttsSupported) return;
+  window.speechSynthesis.cancel();
+  if (activeBtn) {
+    activeBtn.textContent = "🔊 Vorlesen";
+    activeBtn.classList.remove("speaking");
+    activeBtn = null;
+  }
+}
+
+function speakText(text, btnElement) {
+  if (!ttsSupported) return;
+
+  // Wenn derselbe Button gerade aktiv ist -> Stopp
+  if (activeBtn === btnElement && window.speechSynthesis.speaking) {
+    stopSpeaking();
+    return;
+  }
+
+  stopSpeaking();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "de-DE";
+  if (selectedVoice) utterance.voice = selectedVoice;
+  utterance.rate = 0.96; // leicht ruhigeres Erzähltempo
+  utterance.pitch = 1.0;
+
+  if (btnElement) {
+    activeBtn = btnElement;
+    btnElement.textContent = "⏹ Stopp";
+    btnElement.classList.add("speaking");
+  }
+
+  utterance.onend = () => {
+    if (btnElement) {
+      btnElement.textContent = "🔊 Vorlesen";
+      btnElement.classList.remove("speaking");
+    }
+    if (activeBtn === btnElement) activeBtn = null;
+  };
+
+  utterance.onerror = () => {
+    if (btnElement) {
+      btnElement.textContent = "🔊 Vorlesen";
+      btnElement.classList.remove("speaking");
+    }
+    if (activeBtn === btnElement) activeBtn = null;
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+// --- Pseudo-LLM (Trigramm + Keyword-Anker) ---
+class GrimmPseudoLLM {
+  constructor() {
+    this.bigrams = new Map();
+    this.trigrams = new Map();
+    this.starters = [];
+    this.wordIndex = new Map();
+    this.stopwords = new Set([
+      "der","die","das","und","in","den","von","zu","mit","sich","des","auf","für",
+      "ist","im","dem","nicht","ein","eine","als","auch","es","an","werden","aus",
+      "er","hat","daß","dass","sie","nach","wird","bei","einer","um","am","sind",
+      "noch","wie","einem","über","einen","so","zum","war","haben","nur","oder",
+      "aber","vor","zur","bis","mehr","durch","man","sein","wurde","sei","ich","du",
+      "wir","ihr","was","wer","wo","wann","warum","mir","mich","dir","dich","uns"
+    ]);
+    this.ready = false;
+  }
+
+  train(text) {
+    const cleaned = text
+      .replace(/\r\n/g, "\n")
+      .replace(/([.!?,:;])/g, " $1 ")
+      .replace(/["„“»«()]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const tokens = cleaned.split(" ").filter(t => t.length > 0);
+    if (tokens.length < 10) return;
+
+    let isSentenceStart = true;
+
+    for (let i = 0; i < tokens.length - 2; i++) {
+      const w1 = tokens[i];
+      const w2 = tokens[i + 1];
+      const w3 = tokens[i + 2];
+
+      if (isSentenceStart && /^[A-ZÄÖÜ]/.test(w1)) {
+        this.starters.push([w1, w2]);
+        isSentenceStart = false;
+      }
+      if (w1 === "." || w1 === "!" || w1 === "?") {
+        isSentenceStart = true;
+      }
+
+      if (!this.bigrams.has(w1)) this.bigrams.set(w1, []);
+      this.bigrams.get(w1).push(w2);
+
+      const key = w1 + " " + w2;
+      if (!this.trigrams.has(key)) this.trigrams.set(key, []);
+      this.trigrams.get(key).push(w3);
+
+      const norm = w1.toLowerCase().replace(/[^a-zäöüß]/g, "");
+      if (norm.length > 2 && !this.stopwords.has(norm)) {
+        if (!this.wordIndex.has(norm)) this.wordIndex.set(norm, []);
+        this.wordIndex.get(norm).push([w1, w2]);
+      }
+    }
+
+    this.ready = true;
+  }
+
+  pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  extractKeywords(prompt) {
+    return prompt
+      .toLowerCase()
+      .replace(/[^a-zäöüß\s]/g, "")
+      .split(/\s+/)
+      .filter(w => w.length > 2 && !this.stopwords.has(w));
+  }
+
+  generateReply(prompt) {
+    if (!this.ready) return "Der Märchenschatz wurde noch nicht geladen.";
+
+    const keywords = this.extractKeywords(prompt);
+    let seedPair = null;
+
+    const shuffledKeys = keywords.sort(() => Math.random() - 0.5);
+    for (const kw of shuffledKeys) {
+      if (this.wordIndex.has(kw)) {
+        seedPair = this.pick(this.wordIndex.get(kw));
+        break;
+      }
+      for (const [indexedWord, pairs] of this.wordIndex.entries()) {
+        if (indexedWord.startsWith(kw.slice(0, 5)) && kw.length >= 5) {
+          seedPair = this.pick(pairs);
+          break;
+        }
+      }
+      if (seedPair) break;
+    }
+
+    if (!seedPair) {
+      seedPair = this.pick(this.starters);
+    }
+
+    let output = [seedPair[0], seedPair[1]];
+    output[0] = output[0].charAt(0).toUpperCase() + output[0].slice(1);
+
+    let sentencesCompleted = 0;
+    const targetSentences = 2 + Math.floor(Math.random() * 2);
+    const maxTokens = 85;
+
+    for (let step = 0; step < maxTokens; step++) {
+      const w1 = output[output.length - 2];
+      const w2 = output[output.length - 1];
+      const key = w1 + " " + w2;
+
+      let nextToken = null;
+
+      if (this.trigrams.has(key)) {
+        nextToken = this.pick(this.trigrams.get(key));
+      } else if (this.bigrams.has(w2)) {
+        nextToken = this.pick(this.bigrams.get(w2));
+      } else {
+        const fallback = this.pick(this.starters);
+        nextToken = fallback[0];
+      }
+
+      output.push(nextToken);
+
+      if (nextToken === "." || nextToken === "!" || nextToken === "?") {
+        sentencesCompleted++;
+        if (sentencesCompleted >= targetSentences) break;
+      }
+    }
+
+    const last = output[output.length - 1];
+    if (![".", "!", "?"].includes(last)) {
+      output.push(".");
+    }
+
+    return output
+      .join(" ")
+      .replace(/\s+([.!?,:;])/g, "$1");
+  }
+}
+
+// --- UI & Initialisierung ---
+initTTS();
+
+const llm = new GrimmPseudoLLM();
+const chatBox = document.getElementById("chat");
+const statusEl = document.getElementById("status");
+const promptInput = document.getElementById("prompt");
+const sendBtn = document.getElementById("sendBtn");
+const autoTtsCheckbox = document.getElementById("autoTts");
+
+function addMessage(text, sender, autoSpeak = false) {
+  const div = document.createElement("div");
+  div.className = "msg " + sender;
+
+  const textNode = document.createElement("div");
+  textNode.textContent = text;
+  div.appendChild(textNode);
+
+  if (sender === "bot" && ttsSupported) {
+    const actions = document.createElement("div");
+    actions.className = "msg-actions";
+
+    const btn = document.createElement("button");
+    btn.className = "tts-btn";
+    btn.type = "button";
+    btn.textContent = "🔊 Vorlesen";
+    btn.addEventListener("click", () => speakText(text, btn));
+
+    actions.appendChild(btn);
+    div.appendChild(actions);
+
+    if (autoSpeak && autoTtsCheckbox.checked) {
+      speakText(text, btn);
+    }
+  }
+
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function initWithText(text) {
+  const t0 = performance.now();
+  llm.train(text);
+  const ms = Math.round(performance.now() - t0);
+  statusEl.textContent = `Bereit (${llm.trigrams.size.toLocaleString()} Muster in ${ms} ms)`;
+  // Begrüßung mit Vorlesen-Button (autoSpeak = false, damit es nicht ungefragt beim Laden losplappert)
+  addMessage("In den alten Zeiten, wo das Wünschen noch geholfen hat, da lebte ein Erzähler in diesen Zeilen. Worüber soll ich dir berichten?", "bot", false);
+}
+
+fetch("grimmsmaerchen.txt")
+  .then(res => {
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.text();
+  })
+  .then(text => initWithText(text))
+  .catch(() => {
+    statusEl.textContent = "Warte auf Datei...";
+    document.getElementById("file-fallback").style.display = "block";
+  });
+
+document.getElementById("fileInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    document.getElementById("file-fallback").style.display = "none";
+    initWithText(ev.target.result);
+  };
+  reader.readAsText(file, "UTF-8");
+});
+
+function handleSend() {
+  const text = promptInput.value.trim();
+  if (!text) return;
+  stopSpeaking();
+  addMessage(text, "user");
+  promptInput.value = "";
+
+  setTimeout(() => {
+    const reply = llm.generateReply(text);
+    addMessage(reply, "bot", true);
+  }, 150);
+}
+
+sendBtn.addEventListener("click", handleSend);
+promptInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleSend();
+});
+</script>
 </body>
 </html>

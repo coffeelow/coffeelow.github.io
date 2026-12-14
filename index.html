@@ -264,9 +264,19 @@
 
     const MENU_CATEGORIES = [
       {
+        key: "text",
+        aliases: ["1", "text", "generativetext", "generative-text"],
+        title: "1. Generative Text",
+        items: [
+          { key: "grimmschat", label: "Grimms Chat", file: "GrimmsChat.html" },
+          { key: "satzbaugenerator", label: "Satzbau Generator", file: "satzbaugenerator.html" },
+          { key: "chat", label: "Random Chat", file: "chat.html" }
+        ]
+      },
+      {
         key: "music",
-        aliases: ["1", "music", "generativemusic", "generative-music"],
-        title: "1. Generative Music",
+        aliases: ["2", "music", "generativemusic", "generative-music"],
+        title: "2. Generative Music",
         items: [
           { key: "music", label: "Music", file: "music.html" },
           { key: "arabic", label: "Arabisch", file: "arabic.html" },
@@ -279,16 +289,16 @@
       },
       {
         key: "video",
-        aliases: ["2", "video", "generativevideo", "generative-video"],
-        title: "2. Generative Video",
+        aliases: ["3", "video", "generativevideo", "generative-video"],
+        title: "3. Generative Video",
         items: [
           { key: "fractal", label: "Fractal", file: "fractal.html" }
         ]
       },
       {
         key: "gehirnjogging",
-        aliases: ["3", "gehirnjogging", "gehirn-jogging"],
-        title: "3. Gehirn Jogging",
+        aliases: ["4", "gehirnjogging", "gehirn-jogging"],
+        title: "4. Gehirn Jogging",
         items: [
           { key: "chess", label: "Chess", file: "chess.html" },
           { key: "maumau", label: "Mau-Mau", file: "maumau.html" },
@@ -298,14 +308,12 @@
       },
       {
         key: "sonstige",
-        aliases: ["4", "sonstige"],
-        title: "4. Sonstige",
+        aliases: ["5", "sonstige"],
+        title: "5. Sonstige",
         items: [
           { key: "formeln", label: "formeln.txt", file: "formeln.txt" },
-          { key: "satzbaugenerator", label: "Satzbau Generator", file: "satzbaugenerator.html" },
           { key: "baukasten", label: "Baukasten", file: "baukasten.html" },
           { key: "shader", label: "complex_fractal_shader(1).html", file: "complex_fractal_shader(1).html" },
-          { key: "chat", label: "Chat", file: "chat.html" },
           { key: "labersack", label: "Mrs. Gossip", file: "labersack.html" },
           { key: "komödie", label: "komödie", file: "komödie.html" }
         ]
