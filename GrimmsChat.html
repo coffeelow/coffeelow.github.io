@@ -1,514 +1,682 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Grimms Märchen – Pseudo-LLM Chat</title>
-<style>
-  body {
-    font-family: Georgia, "Times New Roman", serif;
-    background: #1b1918;
-    color: #e8dfd5;
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    height: 94vh;
-    box-sizing: border-box;
-  }
-  h1 {
-    font-size: 1.35rem;
-    margin: 0 0 10px 0;
-    color: #d4a359;
-    border-bottom: 1px solid #3a332d;
-    padding-bottom: 8px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .header-right {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-family: sans-serif;
-    font-size: 0.85rem;
-  }
-  #status {
-    color: #9e9183;
-  }
-  #tts-toggle-wrap {
-    display: none;
-    align-items: center;
-    gap: 5px;
-    color: #d4a359;
-    cursor: pointer;
-    user-select: none;
-  }
-  #chat {
-    flex: 1;
-    overflow-y: auto;
-    background: #24201e;
-    border: 1px solid #3a332d;
-    border-radius: 8px;
-    padding: 15px;
-    margin-bottom: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .msg {
-    max-width: 82%;
-    padding: 10px 14px;
-    border-radius: 8px;
-    line-height: 1.5;
-    font-size: 1.05rem;
-  }
-  .user {
-    align-self: flex-end;
-    background: #3d332a;
-    color: #f5ede4;
-    border-bottom-right-radius: 2px;
-  }
-  .bot {
-    align-self: flex-start;
-    background: #2e2926;
-    border: 1px solid #4a3f35;
-    color: #e8dfd5;
-    border-bottom-left-radius: 2px;
-  }
-  .msg-actions {
-    margin-top: 8px;
-    display: flex;
-    justify-content: flex-end;
-  }
-  .tts-btn {
-    background: #3a322c;
-    color: #d4a359;
-    border: 1px solid #54473d;
-    border-radius: 4px;
-    padding: 4px 10px;
-    font-size: 0.8rem;
-    font-family: sans-serif;
-    font-weight: normal;
-    cursor: pointer;
-  }
-  .tts-btn:hover {
-    background: #4a3f35;
-  }
-  .tts-btn.speaking {
-    background: #b8843b;
-    color: #1b1918;
-    font-weight: bold;
-  }
-  .controls {
-    display: flex;
-    gap: 8px;
-  }
-  input[type="text"] {
-    flex: 1;
-    padding: 12px;
-    border-radius: 6px;
-    border: 1px solid #4a3f35;
-    background: #24201e;
-    color: #f5ede4;
-    font-size: 1rem;
-  }
-  #sendBtn {
-    padding: 12px 18px;
-    border-radius: 6px;
-    border: none;
-    background: #b8843b;
-    color: #1b1918;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 1rem;
-  }
-  #sendBtn:hover { background: #d4a359; }
-  #file-fallback {
-    display: none;
-    background: #332421;
-    padding: 10px;
-    border-radius: 6px;
-    margin-bottom: 10px;
-    font-family: sans-serif;
-    font-size: 0.9rem;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GrimmsChat – 8-Worker Parallel Pseudo-LLM</title>
+  <style>
+    :root {
+      --bg: #121316;
+      --panel: #1c1e24;
+      --border: #2e323d;
+      --accent: #d4a359;
+      --accent-hover: #e5b86e;
+      --text: #eceef2;
+      --muted: #9aa0ae;
+      --user-msg: #2b3545;
+      --bot-msg: #23262f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 820px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 88vh;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #17191e;
+    }
+
+    header h1 {
+      font-size: 1.15rem;
+      color: var(--accent);
+      letter-spacing: 0.3px;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(212, 163, 89, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(212, 163, 89, 0.35);
+    }
+
+    /* Training Panel */
+    #training-panel {
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: center;
+      flex: 1;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 16px;
+      background: #111317;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b88339, var(--accent));
+      transition: width 0.1s linear;
+    }
+
+    .workers-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .worker-card {
+      background: #15171c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.8rem;
+    }
+
+    .worker-card .w-title {
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .worker-card .w-stat {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .optional-file {
+      margin-top: 8px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .optional-file input[type="file"] {
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    /* Chat Area */
+    #chat-panel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    #messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .msg {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+      white-space: pre-wrap;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-msg);
+      border-bottom-right-radius: 3px;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bot-msg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 3px;
+    }
+
+    .msg-meta {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    form#chat-form {
+      display: flex;
+      gap: 10px;
+      padding: 14px 18px;
+      background: #17191e;
+      border-top: 1px solid var(--border);
+    }
+
+    input#user-input {
+      flex: 1;
+      background: #111317;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input#user-input:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--accent);
+      color: #141414;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 0 20px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: background 0.15s;
+    }
+
+    button:hover {
+      background: var(--accent-hover);
+    }
+
+    @media (max-width: 640px) {
+      .workers-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
 </head>
 <body>
+  <div class="app">
+    <header>
+      <h1>📖 GrimmsChat · Parallel-Markov-LLM</h1>
+      <span class="badge" id="status-badge">Training läuft (8 Threads)...</span>
+    </header>
 
-<h1>
-  <span>Grimms Märchen – Erzähler</span>
-  <div class="header-right">
-    <label id="tts-toggle-wrap" title="Neue Antworten automatisch vorlesen">
-      <input type="checkbox" id="autoTts" checked>
-      <span>Auto-Vorlesen</span>
-    </label>
-    <span id="status">Lade Texte...</span>
+    <!-- TRAINING VIEW -->
+    <section id="training-panel">
+      <div>
+        <h2 style="font-size:1.1rem; margin-bottom:6px;">8 WebWorker trainieren parallel auf Grimms Märchen</h2>
+        <p style="font-size:0.88rem; color:var(--muted);">
+          Jeder Worker verarbeitet Text-Shards in parallelen Epochen, berechnet 2-Gramm- und 3-Gramm-Übergangswahrscheinlichkeiten und führt die Gewichte nach 15 Sekunden zusammen.
+        </p>
+      </div>
+
+      <div>
+        <div class="progress-header">
+          <span id="progress-label">Initialisiere 8 Worker...</span>
+          <span id="progress-percent">0% (15.0s)</span>
+        </div>
+        <div class="progress-bar-bg" style="margin-top:8px;">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="workers-grid" id="workers-grid"></div>
+
+      <div class="optional-file">
+        <span>Optional: Eigene <code>grimmsmaerchen.txt</code> laden & neu trainieren:</span>
+        <input type="file" id="file-upload" accept=".txt" />
+      </div>
+    </section>
+
+    <!-- CHAT VIEW -->
+    <section id="chat-panel">
+      <div id="messages"></div>
+      <form id="chat-form">
+        <input type="text" id="user-input" placeholder="Schreib ein Stichwort oder eine Frage (z. B. Wald, König, Wolf, Gold)..." autocomplete="off" required />
+        <button type="submit">Senden</button>
+      </form>
+    </section>
   </div>
-</h1>
 
-<div id="file-fallback">
-  <code>grimmsmaerchen.txt</code> konnte nicht direkt geladen werden. Bitte wähle die Datei manuell aus:
-  <input type="file" id="fileInput" accept=".txt">
-</div>
+  <!-- Eingebetteter Basis-Korpus aus Grimms Märchen -->
+  <script id="default-corpus" type="text/plain">
+    Es war einmal ein König, der hatte eine Tochter, die war über alle Maßen schön, aber dabei so stolz und übermütig, dass ihr kein Freier gut genug war.
+    In den alten Zeiten, wo das Wünschen noch geholfen hat, lebte ein König, dessen Töchter waren alle schön, aber die jüngste war so schön, dass die Sonne selber, die doch so vieles gesehen hat, sich verwunderte, so oft sie ihr ins Gesicht schien.
+    Nahe bei dem Schlosse des Königs lag ein großer dunkler Wald, und in dem Walde unter einer alten Linde war ein Brunnen.
+    Es war einmal ein Mann und eine Frau, die wünschten sich schon lange vergeblich ein Kind, endlich machte sich die Frau Hoffnung, der liebe Gott werde ihren Wunsch erfüllen.
+    Rapunzel, Rapunzel, lass dein Haar herunter! Da ließ Rapunzel die Haarflechten herab, und der Königssohn stieg hinauf.
+    Vor einem großen Walde wohnte ein armer Holzhacker mit seiner Frau und seinen zwei Kindern; das Bübchen hieß Hänsel und das Mädchen Gretel.
+    Knusper, knusper, knäuschen, wer knuspert an meinem Häuschen? Der Wind, der Wind, das himmlische Kind!
+    Einem reichen Manne, dem wurde seine Frau krank, und als sie fühlte, dass ihr Ende herankam, rief sie ihr einziges Töchterlein zu sich ans Bett und sprach: Liebes Kind, bleib fromm und gut, so wird dir der liebe Gott immer beistehen.
+    Spieglein, Spieglein an der Wand, wer ist die Schönste im ganzen Land? Frau Königin, Ihr seid die Schönste hier, aber Schneewittchen über den sieben Bergen bei den sieben Zwergen ist noch tausendmal schöner als Ihr.
+    Es war einmal eine kleine süße Dirne, die hatte jedermann lieb, der sie nur ansah, am allerliebsten aber ihre Großmutter, die wusste gar nicht, was sie alles dem Kinde geben sollte. Einmal schenkte sie ihm ein Käppchen von rotem Samt, und weil ihm das so wohl stand und es nichts anders mehr tragen wollte, hieß es nur das Rotkäppchen.
+    Es war einmal ein Müllerssohn, der hatte nichts weiter als eine Katze, aber die Katze war klug und sprach: Lass mir nur ein Paar Stiefel machen, dass ich ausgehen und mich unter den Leuten sehen lassen kann, so soll dir bald geholfen sein.
+    Es hatte ein Mann einen Esel, der schon lange Jahre die Säcke unverdrossen in die Mühle getragen hatte, dessen Kräfte aber nun zu Ende gingen, so dass er zur Arbeit immer untauglicher ward. Da dachte der Herr daran, ihn aus dem Futter zu schaffen, aber der Esel merkte, dass kein guter Wind wehte, lief fort und machte sich auf den Weg nach Bremen: dort, meinte er, könnte er ja Stadtmusikant werden.
+    Es war einmal ein armer Müller, der hatte eine schöne Tochter. Nun traf es sich, dass er mit dem König zu sprechen kam, und um sich ein Ansehen zu geben, sagte er zu ihm: Ich habe eine Tochter, die kann Stroh zu Gold spinnen.
+    Heute back ich, morgen brau ich, übermorgen hol ich der Königin ihr Kind; ach, wie gut ist, dass niemand weiß, dass ich Rumpelstilzchen heiß!
+    Vorzeiten war ein König und eine Königin, die sprachen jeden Tag: Ach, wenn wir doch ein Kind hätten! und kriegten immer keins. Da trug sich zu, als die Königin einmal im Bade saß, dass ein Frosch aus dem Wasser ans Land kroch und zu ihr sprach: Dein Wunsch wird erfüllt werden, ehe ein Jahr vergeht, wirst du eine Tochter zur Welt bringen.
+    Der Wolf aber dachte bei sich: Das junge zarte Ding, das ist ein fetter Bissen, der wird noch besser schmecken als die Alte: du musst es listig anfangen, damit du alle beide erschnappst.
+    Und als sie in den Wald kamen, da schien die Sonne so warm und die Vöglein sangen so lustig, und die Blumen blühten überall auf der grünen Wiese. Und sie lebten vergnügt und glücklich bis an ihr seliges Ende.
+    Da sprach der König: Was du versprochen hast, das musst du auch halten; geh nur hin und mach ihm auf. Sie ging und öffnete die Türe, da hüpfte der Frosch herein, ihr immer auf dem Fuße nach, bis zu ihrem Stuhl.
+    Als der Morgen anbrach, gingen sie hinaus in den tiefen Wald, wo die Bäume so dicht standen, dass man den Himmel kaum sehen konnte, und fanden ein kleines Häuslein aus Brot und Kuchen.
+    Der Schneider aber nahm Nadel und Zwirn, machte sieben auf einen Streich und zog hinaus in die weite Welt, um sein Glück zu suchen, denn er meinte, die Werkstätte sei zu klein für seine Tapferkeit.
+  </script>
 
-<div id="chat"></div>
+  <script>
+    const NUM_WORKERS = 8;
+    const TRAINING_DURATION_MS = 15000;
 
-<div class="controls">
-  <input type="text" id="prompt" placeholder="Frag etwas über König, Wolf, Wald, Gold, Hexe..." autofocus>
-  <button id="sendBtn">Senden</button>
-</div>
+    // Inline WebWorker Code (wird via Blob als echter Multi-Thread-Worker gestartet)
+    const workerSource = `
+      let running = false;
+      let trigrams = new Map();
+      let bigrams = new Map();
+      let startWords = [];
+      let epochs = 0;
+      let tokensProcessed = 0;
 
-<script>
-// --- TTS Steuerung mit fester Satzpause (max. 1 Sekunde) ---
-const ttsSupported = ("speechSynthesis" in window) && (typeof SpeechSynthesisUtterance !== "undefined");
-const SENTENCE_PAUSE_MS = 750; // + ~150-200ms Engine-Start = max. ~0.95s Pause
-let selectedVoice = null;
-let activeBtn = null;
-let pauseTimer = null;
-let speakSessionId = 0;
-
-function initTTS() {
-  if (!ttsSupported) return;
-  document.getElementById("tts-toggle-wrap").style.display = "flex";
-
-  const pickGermanVoice = () => {
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices.length) return;
-    selectedVoice =
-      voices.find(v => v.lang.toLowerCase().startsWith("de") && v.name.toLowerCase().includes("de7")) ||
-      voices.find(v => v.lang.toLowerCase() === "de-de") ||
-      voices.find(v => v.lang.toLowerCase().startsWith("de")) ||
-      voices[0];
-  };
-
-  pickGermanVoice();
-  window.speechSynthesis.onvoiceschanged = pickGermanVoice;
-}
-
-function stopSpeaking() {
-  speakSessionId++;
-  if (pauseTimer) {
-    clearTimeout(pauseTimer);
-    pauseTimer = null;
-  }
-  if (ttsSupported) {
-    window.speechSynthesis.cancel();
-  }
-  if (activeBtn) {
-    activeBtn.textContent = "🔊 Vorlesen";
-    activeBtn.classList.remove("speaking");
-    activeBtn = null;
-  }
-}
-
-function splitSentences(text) {
-  // Zerlegt Text sauber an . ! ? in einzelne Sätze
-  const raw = text.match(/[^.!?]+[.!?]*/g) || [text];
-  return raw
-    .map(s => s.trim())
-    .filter(s => s.length > 0);
-}
-
-function speakText(text, btnElement) {
-  if (!ttsSupported) return;
-
-  // Wenn derselbe Button gerade aktiv ist -> Stopp
-  if (activeBtn === btnElement) {
-    stopSpeaking();
-    return;
-  }
-
-  stopSpeaking();
-  const currentSession = ++speakSessionId;
-
-  if (btnElement) {
-    activeBtn = btnElement;
-    btnElement.textContent = "⏹ Stopp";
-    btnElement.classList.add("speaking");
-  }
-
-  const sentences = splitSentences(text);
-  let idx = 0;
-
-  const finish = () => {
-    if (currentSession !== speakSessionId) return;
-    if (btnElement) {
-      btnElement.textContent = "🔊 Vorlesen";
-      btnElement.classList.remove("speaking");
-    }
-    if (activeBtn === btnElement) activeBtn = null;
-  };
-
-  const speakNextSentence = () => {
-    if (currentSession !== speakSessionId) return;
-    if (idx >= sentences.length) {
-      finish();
-      return;
-    }
-
-    // Abschließenden Punkt für TTS entfernen, damit espeak/speech-dispatcher
-    // keine eigene 2-Sekunden-Pause am Ende der Utterance anhängt,
-    // aber ! und ? für die Satzmelodie beibehalten.
-    let chunk = sentences[idx].replace(/\.+$/, "");
-    idx++;
-
-    const utterance = new SpeechSynthesisUtterance(chunk);
-    utterance.lang = "de-DE";
-    if (selectedVoice) utterance.voice = selectedVoice;
-    utterance.rate = 0.98;
-    utterance.pitch = 1.0;
-
-    utterance.onend = () => {
-      if (currentSession !== speakSessionId) return;
-      if (idx < sentences.length) {
-        pauseTimer = setTimeout(speakNextSentence, SENTENCE_PAUSE_MS);
-      } else {
-        finish();
+      function cleanText(raw) {
+        return raw
+          .replace(/~([^~]+)~/g, '$1')
+          .replace(/\\[Illustration[^\\]]*\\]/gi, ' ')
+          .replace(/\\s+/g, ' ')
+          .trim();
       }
+
+      function addTransition(map, key, nextWord) {
+        let inner = map.get(key);
+        if (!inner) {
+          inner = new Map();
+          map.set(key, inner);
+        }
+        inner.set(nextWord, (inner.get(nextWord) || 0) + 1);
+      }
+
+      function trainEpoch(tokens, stride) {
+        for (let i = 0; i < tokens.length - 2; i += stride) {
+          const w1 = tokens[i];
+          const w2 = tokens[i + 1];
+          const w3 = tokens[i + 2];
+
+          if (/^[A-ZÄÖÜ]/.test(w1) && startWords.length < 500) {
+            startWords.push([w1, w2]);
+          }
+
+          addTransition(bigrams, w1.toLowerCase(), w2);
+          addTransition(trigrams, (w1 + ' ' + w2).toLowerCase(), w3);
+          tokensProcessed++;
+        }
+        epochs++;
+      }
+
+      function serializeMap(outerMap) {
+        const obj = {};
+        for (const [k, inner] of outerMap.entries()) {
+          obj[k] = Object.fromEntries(inner.entries());
+        }
+        return obj;
+      }
+
+      self.onmessage = function(e) {
+        const { type, text, workerId, runId } = e.data;
+
+        if (type === 'START') {
+          trigrams.clear();
+          bigrams.clear();
+          startWords = [];
+          epochs = 0;
+          tokensProcessed = 0;
+          running = true;
+
+          const cleaned = cleanText(text);
+          const tokens = cleaned.split(' ').filter(Boolean);
+          const shardSize = Math.ceil(tokens.length / 4);
+          const startIdx = (workerId * Math.floor(shardSize / 2)) % Math.max(1, tokens.length - 10);
+          const subTokens = tokens.slice(startIdx).concat(tokens.slice(0, startIdx));
+
+          function loop() {
+            if (!running) return;
+            for (let b = 0; b < 25; b++) {
+              trainEpoch(subTokens, 1);
+            }
+            self.postMessage({
+              type: 'PROGRESS',
+              workerId,
+              runId,
+              epochs,
+              tokensProcessed,
+              vocabSize: trigrams.size + bigrams.size
+            });
+            setTimeout(loop, 40);
+          }
+          loop();
+        }
+
+        if (type === 'STOP') {
+          running = false;
+          self.postMessage({
+            type: 'RESULT',
+            workerId,
+            runId,
+            epochs,
+            tokensProcessed,
+            trigrams: serializeMap(trigrams),
+            bigrams: serializeMap(bigrams),
+            startWords
+          });
+        }
+      };
+    `;
+
+    const workerBlob = new Blob([workerSource], { type: 'application/javascript' });
+    const workerUrl = URL.createObjectURL(workerBlob);
+
+    let workers = [];
+    let activeTimer = null;
+    let currentRunId = 0;
+
+    let globalModel = {
+      trigrams: new Map(),
+      bigrams: new Map(),
+      startWords: []
     };
 
-    utterance.onerror = () => {
-      finish();
-    };
+    const workersGrid = document.getElementById('workers-grid');
+    const progressFill = document.getElementById('progress-fill');
+    const progressLabel = document.getElementById('progress-label');
+    const progressPercent = document.getElementById('progress-percent');
+    const statusBadge = document.getElementById('status-badge');
+    const trainingPanel = document.getElementById('training-panel');
+    const chatPanel = document.getElementById('chat-panel');
+    const messagesEl = document.getElementById('messages');
 
-    window.speechSynthesis.speak(utterance);
-  };
-
-  speakNextSentence();
-}
-
-// --- Pseudo-LLM (Trigramm + Keyword-Anker) ---
-class GrimmPseudoLLM {
-  constructor() {
-    this.bigrams = new Map();
-    this.trigrams = new Map();
-    this.starters = [];
-    this.wordIndex = new Map();
-    this.stopwords = new Set([
-      "der","die","das","und","in","den","von","zu","mit","sich","des","auf","für",
-      "ist","im","dem","nicht","ein","eine","als","auch","es","an","werden","aus",
-      "er","hat","daß","dass","sie","nach","wird","bei","einer","um","am","sind",
-      "noch","wie","einem","über","einen","so","zum","war","haben","nur","oder",
-      "aber","vor","zur","bis","mehr","durch","man","sein","wurde","sei","ich","du",
-      "wir","ihr","was","wer","wo","wann","warum","mir","mich","dir","dich","uns"
-    ]);
-    this.ready = false;
-  }
-
-  train(text) {
-    const cleaned = text
-      .replace(/\r\n/g, "\n")
-      .replace(/([.!?,:;])/g, " $1 ")
-      .replace(/["„“»«()]/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    const tokens = cleaned.split(" ").filter(t => t.length > 0);
-    if (tokens.length < 10) return;
-
-    let isSentenceStart = true;
-
-    for (let i = 0; i < tokens.length - 2; i++) {
-      const w1 = tokens[i];
-      const w2 = tokens[i + 1];
-      const w3 = tokens[i + 2];
-
-      if (isSentenceStart && /^[A-ZÄÖÜ]/.test(w1)) {
-        this.starters.push([w1, w2]);
-        isSentenceStart = false;
-      }
-      if (w1 === "." || w1 === "!" || w1 === "?") {
-        isSentenceStart = true;
-      }
-
-      if (!this.bigrams.has(w1)) this.bigrams.set(w1, []);
-      this.bigrams.get(w1).push(w2);
-
-      const key = w1 + " " + w2;
-      if (!this.trigrams.has(key)) this.trigrams.set(key, []);
-      this.trigrams.get(key).push(w3);
-
-      const norm = w1.toLowerCase().replace(/[^a-zäöüß]/g, "");
-      if (norm.length > 2 && !this.stopwords.has(norm)) {
-        if (!this.wordIndex.has(norm)) this.wordIndex.set(norm, []);
-        this.wordIndex.get(norm).push([w1, w2]);
+    function initWorkerCards() {
+      workersGrid.innerHTML = '';
+      for (let i = 0; i < NUM_WORKERS; i++) {
+        const card = document.createElement('div');
+        card.className = 'worker-card';
+        card.id = `worker-card-${i}`;
+        card.innerHTML = `
+          <div class="w-title"><span>Worker #${i + 1}</span><span id="w-status-${i}">⚡</span></div>
+          <div class="w-stat" id="w-ep-${i}">Epochen: 0</div>
+          <div class="w-stat" id="w-tok-${i}">Token: 0</div>
+        `;
+        workersGrid.appendChild(card);
       }
     }
 
-    this.ready = true;
-  }
-
-  pick(arr) {
-    return arr[Math.floor(Math.random() * arr.length)];
-  }
-
-  extractKeywords(prompt) {
-    return prompt
-      .toLowerCase()
-      .replace(/[^a-zäöüß\s]/g, "")
-      .split(/\s+/)
-      .filter(w => w.length > 2 && !this.stopwords.has(w));
-  }
-
-  generateReply(prompt) {
-    if (!this.ready) return "Der Märchenschatz wurde noch nicht geladen.";
-
-    const keywords = this.extractKeywords(prompt);
-    let seedPair = null;
-
-    const shuffledKeys = keywords.sort(() => Math.random() - 0.5);
-    for (const kw of shuffledKeys) {
-      if (this.wordIndex.has(kw)) {
-        seedPair = this.pick(this.wordIndex.get(kw));
-        break;
+    function mergeModelPart(part) {
+      for (const [key, nextObj] of Object.entries(part.trigrams)) {
+        if (!globalModel.trigrams.has(key)) globalModel.trigrams.set(key, new Map());
+        const target = globalModel.trigrams.get(key);
+        for (const [word, count] of Object.entries(nextObj)) {
+          target.set(word, (target.get(word) || 0) + count);
+        }
       }
-      for (const [indexedWord, pairs] of this.wordIndex.entries()) {
-        if (indexedWord.startsWith(kw.slice(0, 5)) && kw.length >= 5) {
-          seedPair = this.pick(pairs);
+      for (const [key, nextObj] of Object.entries(part.bigrams)) {
+        if (!globalModel.bigrams.has(key)) globalModel.bigrams.set(key, new Map());
+        const target = globalModel.bigrams.get(key);
+        for (const [word, count] of Object.entries(nextObj)) {
+          target.set(word, (target.get(word) || 0) + count);
+        }
+      }
+      globalModel.startWords.push(...part.startWords);
+    }
+
+    function startParallelTraining(corpusText) {
+      currentRunId++;
+      const runId = currentRunId;
+
+      if (activeTimer) {
+        clearInterval(activeTimer);
+        activeTimer = null;
+      }
+
+      workers.forEach(w => w.terminate());
+      workers = [];
+      globalModel = { trigrams: new Map(), bigrams: new Map(), startWords: [] };
+
+      initWorkerCards();
+      progressFill.style.width = '0%';
+      trainingPanel.style.display = 'flex';
+      chatPanel.style.display = 'none';
+      statusBadge.textContent = 'Training läuft (8 Threads)...';
+
+      let completedWorkers = 0;
+      const startTime = performance.now();
+
+      for (let i = 0; i < NUM_WORKERS; i++) {
+        const worker = new Worker(workerUrl);
+        workers.push(worker);
+
+        worker.onmessage = (e) => {
+          const data = e.data;
+          if (data.runId !== currentRunId) return;
+
+          if (data.type === 'PROGRESS') {
+            const epEl = document.getElementById(`w-ep-${data.workerId}`);
+            const tokEl = document.getElementById(`w-tok-${data.workerId}`);
+            if (epEl) epEl.textContent = `Epochen: ${data.epochs}`;
+            if (tokEl) tokEl.textContent = `Token: ${data.tokensProcessed.toLocaleString('de-DE')}`;
+          } else if (data.type === 'RESULT') {
+            const statusEl = document.getElementById(`w-status-${data.workerId}`);
+            if (statusEl) statusEl.textContent = '✓';
+            mergeModelPart(data);
+            worker.terminate();
+            completedWorkers++;
+
+            if (completedWorkers === NUM_WORKERS) {
+              finishTraining();
+            }
+          }
+        };
+
+        worker.postMessage({ type: 'START', text: corpusText, workerId: i, runId });
+      }
+
+      activeTimer = setInterval(() => {
+        if (runId !== currentRunId) {
+          clearInterval(activeTimer);
+          return;
+        }
+
+        const elapsed = performance.now() - startTime;
+        const ratio = Math.min(1, elapsed / TRAINING_DURATION_MS);
+        const pct = Math.floor(ratio * 100);
+        const remaining = Math.max(0, (TRAINING_DURATION_MS - elapsed) / 1000).toFixed(1);
+
+        progressFill.style.width = `${pct}%`;
+        progressPercent.textContent = `${pct}% (${remaining}s)`;
+        progressLabel.textContent = ratio < 1
+          ? 'Paralleles N-Gramm-Training aktiv...'
+          : 'Führe Gewichte der 8 Worker zusammen...';
+
+        if (ratio >= 1) {
+          clearInterval(activeTimer);
+          activeTimer = null;
+          workers.forEach(w => w.postMessage({ type: 'STOP', runId }));
+        }
+      }, 80);
+    }
+
+    function finishTraining() {
+      const statesCount = globalModel.trigrams.size + globalModel.bigrams.size;
+      statusBadge.textContent = `Bereit · ${statesCount.toLocaleString('de-DE')} N-Gramm-Zustände`;
+
+      setTimeout(() => {
+        trainingPanel.style.display = 'none';
+        chatPanel.style.display = 'flex';
+        messagesEl.innerHTML = '';
+        addMessage(
+          `Das Training auf 8 WebWorkern ist abgeschlossen (${statesCount.toLocaleString('de-DE')} gelernte Wort-Übergänge). Frag mich etwas oder gib mir ein Märchen-Stichwort!`,
+          'bot',
+          'Grimms-LLM · 8-Worker Ensemble'
+        );
+      }, 350);
+    }
+
+    function sampleWeighted(distMap) {
+      let total = 0;
+      for (const weight of distMap.values()) total += weight;
+      let r = Math.random() * total;
+      for (const [word, weight] of distMap.entries()) {
+        r -= weight;
+        if (r <= 0) return word;
+      }
+      return Array.from(distMap.keys())[0];
+    }
+
+    function generateReply(promptText) {
+      const promptWords = promptText
+        .replace(/[^\wäöüÄÖÜß\s]/g, '')
+        .split(/\s+/)
+        .filter(w => w.length > 2);
+
+      let w1 = null;
+      let w2 = null;
+
+      for (const pw of promptWords.sort(() => Math.random() - 0.5)) {
+        const lower = pw.toLowerCase();
+        for (const key of globalModel.trigrams.keys()) {
+          if (key.startsWith(lower + ' ') || key.endsWith(' ' + lower)) {
+            const parts = key.split(' ');
+            w1 = parts[0][0].toUpperCase() + parts[0].slice(1);
+            w2 = parts[1];
+            break;
+          }
+        }
+        if (w1) break;
+      }
+
+      if (!w1 && globalModel.startWords.length > 0) {
+        const pair = globalModel.startWords[Math.floor(Math.random() * globalModel.startWords.length)];
+        w1 = pair[0];
+        w2 = pair[1];
+      }
+
+      if (!w1) return 'Es war einmal ein tiefes Schweigen im Märchenwald.';
+
+      const output = [w1, w2];
+      const maxWords = 42;
+
+      for (let i = 0; i < maxWords; i++) {
+        const triKey = (w1 + ' ' + w2).toLowerCase();
+        const biKey = w2.toLowerCase();
+        let nextWord = null;
+
+        if (globalModel.trigrams.has(triKey) && Math.random() < 0.85) {
+          nextWord = sampleWeighted(globalModel.trigrams.get(triKey));
+        } else if (globalModel.bigrams.has(biKey)) {
+          nextWord = sampleWeighted(globalModel.bigrams.get(biKey));
+        } else {
+          break;
+        }
+
+        output.push(nextWord);
+        w1 = w2;
+        w2 = nextWord;
+
+        if (i > 16 && /[.!?]$/.test(nextWord)) {
           break;
         }
       }
-      if (seedPair) break;
+
+      let sentence = output.join(' ');
+      if (!/[.!?]$/.test(sentence)) sentence += '.';
+      return sentence;
     }
 
-    if (!seedPair) {
-      seedPair = this.pick(this.starters);
-    }
-
-    let output = [seedPair[0], seedPair[1]];
-    output[0] = output[0].charAt(0).toUpperCase() + output[0].slice(1);
-
-    let sentencesCompleted = 0;
-    const targetSentences = 2 + Math.floor(Math.random() * 2);
-    const maxTokens = 85;
-
-    for (let step = 0; step < maxTokens; step++) {
-      const w1 = output[output.length - 2];
-      const w2 = output[output.length - 1];
-      const key = w1 + " " + w2;
-
-      let nextToken = null;
-
-      if (this.trigrams.has(key)) {
-        nextToken = this.pick(this.trigrams.get(key));
-      } else if (this.bigrams.has(w2)) {
-        nextToken = this.pick(this.bigrams.get(w2));
-      } else {
-        const fallback = this.pick(this.starters);
-        nextToken = fallback[0];
+    function addMessage(text, sender, metaText) {
+      const wrapper = document.createElement('div');
+      wrapper.className = `msg ${sender}`;
+      if (metaText) {
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+        meta.textContent = metaText;
+        wrapper.appendChild(meta);
       }
-
-      output.push(nextToken);
-
-      if (nextToken === "." || nextToken === "!" || nextToken === "?") {
-        sentencesCompleted++;
-        if (sentencesCompleted >= targetSentences) break;
-      }
+      const body = document.createElement('div');
+      body.textContent = text;
+      wrapper.appendChild(body);
+      messagesEl.appendChild(wrapper);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
-    const last = output[output.length - 1];
-    if (![".", "!", "?"].includes(last)) {
-      output.push(".");
-    }
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('user-input');
+      const text = input.value.trim();
+      if (!text) return;
 
-    return output
-      .join(" ")
-      .replace(/\s+([.!?,:;])/g, "$1");
-  }
-}
+      addMessage(text, 'user');
+      input.value = '';
 
-// --- UI & Initialisierung ---
-initTTS();
+      setTimeout(() => {
+        const reply = generateReply(text);
+        addMessage(reply, 'bot', 'Grimms-LLM');
+      }, 180);
+    });
 
-const llm = new GrimmPseudoLLM();
-const chatBox = document.getElementById("chat");
-const statusEl = document.getElementById("status");
-const promptInput = document.getElementById("prompt");
-const sendBtn = document.getElementById("sendBtn");
-const autoTtsCheckbox = document.getElementById("autoTts");
+    document.getElementById('file-upload').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        let text = ev.target.result;
+        const startMarker = text.indexOf('*** START OF');
+        if (startMarker !== -1) text = text.slice(startMarker + 40);
+        const endMarker = text.indexOf('*** END OF');
+        if (endMarker !== -1) text = text.slice(0, endMarker);
 
-function addMessage(text, sender, autoSpeak = false) {
-  const div = document.createElement("div");
-  div.className = "msg " + sender;
+        startParallelTraining(text);
+      };
+      reader.readAsText(file, 'utf-8');
+    });
 
-  const textNode = document.createElement("div");
-  textNode.textContent = text;
-  div.appendChild(textNode);
-
-  if (sender === "bot" && ttsSupported) {
-    const actions = document.createElement("div");
-    actions.className = "msg-actions";
-
-    const btn = document.createElement("button");
-    btn.className = "tts-btn";
-    btn.type = "button";
-    btn.textContent = "🔊 Vorlesen";
-    btn.addEventListener("click", () => speakText(text, btn));
-
-    actions.appendChild(btn);
-    div.appendChild(actions);
-
-    if (autoSpeak && autoTtsCheckbox.checked) {
-      speakText(text, btn);
-    }
-  }
-
-  chatBox.appendChild(div);
-  chatBox.scrollTop = chatBox.scrollHeight;
-}
-
-function initWithText(text) {
-  const t0 = performance.now();
-  llm.train(text);
-  const ms = Math.round(performance.now() - t0);
-  statusEl.textContent = `Bereit (${llm.trigrams.size.toLocaleString()} Muster in ${ms} ms)`;
-  addMessage("In den alten Zeiten, wo das Wünschen noch geholfen hat, da lebte ein Erzähler in diesen Zeilen. Worüber soll ich dir berichten?", "bot", false);
-}
-
-fetch("grimmsmaerchen.txt")
-  .then(res => {
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    return res.text();
-  })
-  .then(text => initWithText(text))
-  .catch(() => {
-    statusEl.textContent = "Warte auf Datei...";
-    document.getElementById("file-fallback").style.display = "block";
-  });
-
-document.getElementById("fileInput").addEventListener("change", (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    document.getElementById("file-fallback").style.display = "none";
-    initWithText(ev.target.result);
-  };
-  reader.readAsText(file, "UTF-8");
-});
-
-function handleSend() {
-  const text = promptInput.value.trim();
-  if (!text) return;
-  stopSpeaking();
-  addMessage(text, "user");
-  promptInput.value = "";
-
-  setTimeout(() => {
-    const reply = llm.generateReply(text);
-    addMessage(reply, "bot", true);
-  }, 150);
-}
-
-sendBtn.addEventListener("click", handleSend);
-promptInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") handleSend();
-});
-</script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const defaultText = document.getElementById('default-corpus').textContent;
+      startParallelTraining(defaultText);
+    });
+  </script>
 </body>
 </html>
