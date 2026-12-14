@@ -68,16 +68,30 @@
 
   <script>
     const WORD_POOL = [
+      // 1 - 50
       "verzweigung", "umbau", "anker", "schatten", "brücke", "echo", "knoten", "spiegel", "nebel", "kompass",
       "schleife", "funke", "grenze", "flügel", "wurzel", "strömung", "kristall", "labyrinth", "horizont", "impuls",
       "resonanz", "schwelle", "muster", "gleis", "kammer", "ventil", "kuppel", "faden", "welle", "stempel",
       "kante", "lichtung", "turm", "rahmen", "pendel", "feder", "schacht", "insel", "rinde", "glocke",
       "pfad", "mauer", "quelle", "filter", "hebel", "bogen", "staub", "kern", "raster", "schleier",
+      // 51 - 100
       "takt", "ufer", "zahnrad", "flamme", "kapsel", "gitter", "stille", "sprung", "bahn", "säule",
       "trichter", "wolke", "rille", "zeichen", "kreis", "klinge", "boden", "tor", "schlüssel", "kette",
       "asche", "glas", "sturm", "hafen", "blatt", "kreisverkehr", "sanduhr", "waage", "fernrohr", "netz",
       "gleiter", "schalter", "mulde", "gipfel", "rinne", "zweig", "pfeil", "decke", "keller", "fenster",
-      "draht", "magnet", "scherbe", "wirbel", "linie", "punkt", "raum", "zeit", "richtung", "anfang"
+      "draht", "magnet", "scherbe", "wirbel", "linie", "punkt", "raum", "zeit", "richtung", "anfang",
+      // 101 - 150
+      "brunnen", "spalt", "gewicht", "kiesel", "laterne", "seil", "treppe", "vorhang", "kugel", "nadel",
+      "höhle", "fluss", "felsen", "dämmerung", "stern", "mond", "sonne", "regen", "frost", "glut",
+      "rauch", "dampf", "schaum", "tropfen", "eis", "schnee", "wind", "blitz", "donner", "klang",
+      "stimme", "lied", "buch", "seite", "schrift", "tinte", "papier", "karte", "brief", "siegel",
+      "münze", "krone", "ring", "maske", "mantel", "schuh", "hut", "tasche", "koffer", "truhe",
+      // 151 - 200
+      "schloss", "riegel", "griff", "angel", "rad", "achse", "speiche", "felge", "mast", "segel",
+      "ruder", "bug", "heck", "deck", "luke", "boot", "schiff", "steg", "boje", "klippe",
+      "bucht", "strand", "düne", "wald", "baum", "stamm", "ast", "knospe", "blüte", "frucht",
+      "samen", "korn", "halm", "wiese", "feld", "furche", "acker", "zaun", "scheune", "mühle",
+      "dach", "giebel", "schornstein", "herd", "tisch", "stuhl", "bank", "bett", "lampe", "uhr"
     ];
 
     let wordBag = [];
@@ -99,6 +113,12 @@
       return w;
     }
 
+    function getNextPromptPair() {
+      const first = getNextRandomWord();
+      const second = getNextRandomWord();
+      return first + "-" + second + " ==> ";
+    }
+
     const editor = document.getElementById("editor");
     const manual = document.getElementById("manual");
 
@@ -112,7 +132,7 @@
       if (e.key === "Enter") {
         e.preventDefault();
         manual.classList.add("hidden");
-        const nextPrompt = "\n" + getNextRandomWord() + " ==> ";
+        const nextPrompt = "\n" + getNextPromptPair();
         const start = editor.selectionStart;
         const end = editor.selectionEnd;
         const val = editor.value;
@@ -125,7 +145,7 @@
       }
     });
 
-    editor.value = getNextRandomWord() + " ==> ";
+    editor.value = getNextPromptPair();
     editor.focus();
     editor.setSelectionRange(editor.value.length, editor.value.length);
   </script>
