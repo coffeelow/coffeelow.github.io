@@ -1106,11 +1106,8 @@
       setTtsStatus("");
     }
 
-    // Zerlegt einen Text in Sprachsegmente (Türkisch 'tr-TR' und Deutsch 'de-DE'),
-    // damit türkische Wörter in Anführungszeichen oder türkische Optionen türkisch ausgesprochen werden.
     function buildSpeechSegments(text, defaultLang = "de-DE") {
       if (!text || !text.trim()) return [];
-      // Trennt Passagen in einfachen/doppelten Anführungszeichen
       const parts = text.split(/('[^']+'|"[^"]+")/g).filter(Boolean);
       const segments = [];
 
@@ -1124,9 +1121,8 @@
         if (isQuoted) {
           const inner = trimmed.slice(1, -1).trim();
           if (!inner) return;
-          // Prüft auf typisch türkische Zeichen oder deutsche Übersetzung nach '='
           const hasTurkishChars = /[çğıİöşüÇĞİÖŞÜ]/.test(inner);
-          const hasGermanMarker = /(der|die|das|und|oder|ist|sind|wie|was|ich|du|wir|sie|bitte|danke|hallo|tschüss|guten|morgen|abend|nacht|rot|blau|grün|gelb|weiß|schwarz|ein|eine|nicht|sehr|lecker|teuer|billig|kalt|warm|heiß)/i.test(inner);
+          const hasGermanMarker = / (der|die|das|und|oder|ist|sind|wie|was|ich|du|wir|sie|bitte|danke|hallo|tschüss|guten|morgen|abend|nacht|rot|blau|grün|gelb|weiß|schwarz|ein|eine|nicht|sehr|lecker|teuer|billig|kalt|warm|heiß) /i.test(inner);
           if (hasTurkishChars && !hasGermanMarker) {
             segments.push({ text: inner, lang: "tr-TR" });
           } else {
@@ -1209,13 +1205,53 @@
       currentLessonIndex: 0,
       currentQuestionIndex: 0,
       selectedFilter: "ALL",
-      completedLessons: [], // Array von lesson.id
-      lessonBestScores: {}, // { [lessonId]: score }
+      completedLessons: [],
+      lessonBestScores: {},
       totalScore: 0,
       streak: 0,
       answeredCurrent: false,
       currentSessionScore: 0
     };
+
+    // Pool aller eindeutigen Antwortoptionen aus allen 50 Lektionen
+    const ALL_OPTIONS_POOL = Array.from(
+      new Set(LESSONS.flatMap(lesson => lesson.questions.flatMap(q => q.opts)))
+    );
+
+    // Speichert die aktuell gewürfelten Optionen und den neuen Index der richtigen Antwort
+    let currentShuffledOptions = [];
+    let currentCorrectIndex = 0;
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Erzeugt 4 Optionen: 1x richtige Antwort + 3x zufällige falsche Antworten aus dem Pool
+    function buildRandomOptions(qObj) {
+      const correctText = qObj.opts[qObj.ans];
+      const used = new Set([correctText]);
+      const chosen = [correctText];
+
+      const wrongCandidates = ALL_OPTIONS_POOL.filter(opt => !used.has(opt));
+      const shuffledWrong = shuffleArray(wrongCandidates);
+
+      for (const candidate of shuffledWrong) {
+        if (chosen.length >= 4) break;
+        chosen.push(candidate);
+        used.add(candidate);
+      }
+
+      const finalOpts = shuffleArray(chosen);
+      return {
+        opts: finalOpts,
+        ans: finalOpts.indexOf(correctText)
+      };
+    }
 
     function loadState() {
       try {
@@ -1224,17 +1260,13 @@
           const parsed = JSON.parse(raw);
           state = { ...state, ...parsed };
         }
-      } catch (e) {
-        // Ignorieren falls localStorage blockiert ist
-      }
+      } catch (e) {}
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        // Ignorieren
-      }
+      } catch (e) {}
     }
 
     function getFilteredLessons() {
@@ -1348,11 +1380,15 @@
         speakSegments(segs, speakQBtn, "Lese Frage vor...");
       };
 
+      const generated = buildRandomOptions(qObj);
+      currentShuffledOptions = generated.opts;
+      currentCorrectIndex = generated.ans;
+
       const optionsList = document.getElementById("optionsList");
       optionsList.innerHTML = "";
       const keys = ["A", "B", "C", "D"];
 
-      qObj.opts.forEach((optText, idx) => {
+      currentShuffledOptions.forEach((optText, idx) => {
         const row = document.createElement("div");
         row.className = "option-row";
 
@@ -1370,8 +1406,7 @@
         speakOptBtn.textContent = "🔊";
         speakOptBtn.addEventListener("click", e => {
           e.stopPropagation();
-          // Erkennt ob Option eher türkisch oder deutsch ist
-          const isTr = /[çğıİöşüÇĞİÖŞÜ]/.test(optText) || /^[A-ZÇĞİÖŞÜ][a-zçğıöşü']*(\s+[a-zçğıöşü']+){0,3}$/.test(optText) && !/(der|die|das|und|oder|ist|sind|wie|was|ich|du|wir|sie|bitte|danke|hallo|tschüss|guten|morgen|abend|nacht|rot|blau|grün|gelb|weiß|schwarz|ein|eine|nicht|sehr|lecker|teuer|billig|kalt|warm|heiß)/i.test(optText);
+          const isTr = /[çğıİöşüÇĞİÖŞÜ]/.test(optText) || /^[A-ZÇĞİÖŞÜ][a-zçğıöşü']*(\s+[a-zçğıöşü']+){0,3}$/.test(optText) && !/ (der|die|das|und|oder|ist|sind|wie|was|ich|du|wir|sie|bitte|danke|hallo|tschüss|guten|morgen|abend|nacht|rot|blau|grün|gelb|weiß|schwarz|ein|eine|nicht|sehr|lecker|teuer|billig|kalt|warm|heiß) /i.test(optText);
           speakSingleText(optText, isTr ? "tr-TR" : "de-DE", speakOptBtn);
         });
 
@@ -1397,12 +1432,12 @@
 
       const lesson = LESSONS[state.currentLessonIndex];
       const qObj = lesson.questions[state.currentQuestionIndex];
-      const isCorrect = chosenIdx === qObj.ans;
+      const isCorrect = chosenIdx === currentCorrectIndex;
 
       const buttons = document.querySelectorAll("#optionsList .option-btn");
       buttons.forEach((btn, idx) => {
         btn.disabled = true;
-        if (idx === qObj.ans) {
+        if (idx === currentCorrectIndex) {
           btn.classList.add("correct");
         } else if (idx === chosenIdx && !isCorrect) {
           btn.classList.add("wrong");
@@ -1425,9 +1460,9 @@
         feedbackTitle.textContent = "Richtig! (+10 Punkte)";
       } else {
         state.streak = 0;
-        statusText = `Nicht ganz. Richtig ist: ${qObj.opts[qObj.ans]}.`;
+        statusText = `Nicht ganz. Richtig ist: ${currentShuffledOptions[currentCorrectIndex]}.`;
         feedbackTitle.className = "feedback-title err";
-        feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+        feedbackTitle.textContent = `Nicht ganz — richtig ist: ${currentShuffledOptions[currentCorrectIndex]}`;
       }
       feedbackExplain.textContent = qObj.exp;
 
@@ -1520,7 +1555,6 @@
         }
       });
 
-      // Tastaturkürzel: A-D zum Beantworten, Enter für Weiter, S zum Vorlesen
       document.addEventListener("keydown", e => {
         if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
           const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
@@ -1550,3 +1584,4 @@
   </script>
 </body>
 </html>
+
