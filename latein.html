@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Latein Vokabeltrainer — 300 Vokabeln (Zufällige 10-Fragen-Runden)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #b45309;
+      --accent-hover: #92400e;
+      --success: #22c55e;
+      --error: #f43f5e;
+      --border: #334155;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #291d14 55%, #172554 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(30, 41, 59, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+
+    .flag-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #b45309, #d97706);
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+    }
+
+    .brand h1 { font-size: 1.32rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    .stat-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill strong { color: #fff; }
+
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      margin-bottom: 22px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d97706, #eab308, #22c55e);
+      transition: width 0.35s ease;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      transition: all 0.18s ease;
+      font-weight: 600;
+    }
+
+    .btn-filter {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+
+    .btn-filter:hover,
+    .btn-filter.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+
+    .btn-secondary:hover { background: #334155; }
+
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-speak:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+    .btn-speak.speaking {
+      background: #0284c7;
+      color: #fff;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+
+    .quiz-card {
+      background: rgba(30, 41, 59, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .lesson-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .level-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .lvl-NOMEN { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-VERB { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-VOKABEL { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+
+    .question-box { margin-bottom: 22px; }
+
+    .question-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .question-prompt-label { font-size: 0.85rem; color: #fcd34d; font-weight: 600; }
+    .question-text { font-size: 1.32rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+
+    .lemma-box {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      margin-bottom: 8px;
+      font-size: 0.92rem;
+      color: #fde68a;
+    }
+
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+
+    .options-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+
+    .option-btn {
+      flex: 1;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 15px 16px;
+      border-radius: 12px;
+      text-align: left;
+      font-size: 0.98rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .option-btn:hover:not(:disabled) { border-color: #f59e0b; background: #334155; }
+
+    .option-key {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+
+    .option-speak-btn {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: #7dd3fc;
+      width: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .option-speak-btn:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); color: #fff; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+
+    .feedback-box {
+      display: none;
+      padding: 16px 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+    }
+
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      padding: 11px 22px;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.5rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+
+    @media (max-width: 640px) {
+      .quiz-card { padding: 20px; }
+      .question-text { font-size: 1.15rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">LA</div>
+        <div>
+          <h1>Latein Vokabeltrainer (300 Vokabeln)</h1>
+          <p>100 Substantive · 100 Verben · 100 weitere Vokabeln — Jede Runde zufällig aus 10 Fragen</p>
+        </div>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-pill">Runde: <strong id="roundNumber">1</strong></div>
+        <div class="stat-pill">Gekonnt: <strong id="masteredCount">0</strong> / 300</div>
+        <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+        <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span>Gesamtfortschritt im Pool (300 Vokabeln)</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="modeFilters">
+        <button class="btn-filter active" data-mode="ALL">Alle (300)</button>
+        <button class="btn-filter" data-mode="NOMEN">Substantive (100)</button>
+        <button class="btn-filter" data-mode="VERB">Verben (100)</button>
+        <button class="btn-filter" data-mode="VOKABEL">Weitere Vokabeln (100)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="newRoundBtn" title="Sofort 10 neue zufällige Fragen ziehen">🎲 Neue 10 Fragen</button>
+        <button class="btn-secondary" id="stopSpeakBtn" title="Sprachausgabe stoppen">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn" title="Fortschritt zurücksetzen">Zurücksetzen</button>
+      </div>
+    </div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-NOMEN" id="currentCategoryBadge">SUBSTANTIV</span>
+          <strong id="currentQuestionKind" style="margin-left: 10px; font-size: 1.02rem;">Bedeutung / Genus & Deklination</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Zufällige Runde (10 Fragen)</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn" title="Frage vorlesen">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="lemma-box" id="lemmaBox"></div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+
+        <div class="options-list" id="optionsList"></div>
+
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn" title="Erklärung vorlesen">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+
+        <div class="card-actions">
+          <div style="color: var(--muted); font-size: 0.85rem;">Tasten: A–D / 1–4 antworten · Enter weiter · S vorlesen</div>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-VOKABEL">RUNDE FERTIG</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">10-Fragen-Runde abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Super!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-primary" id="nextRoundBtn">Neue zufällige Runde (10 Fragen) →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // 100 SUBSTANTIVE: [lemma, genitiv, genus, deklination, bedeutung]
+    const NOUNS = [
+      ["puella", "-ae", "f.", "a-Deklination", "Mädchen"],
+      ["terra", "-ae", "f.", "a-Deklination", "Erde, Land"],
+      ["aqua", "-ae", "f.", "a-Deklination", "Wasser"],
+      ["via", "-ae", "f.", "a-Deklination", "Weg, Straße"],
+      ["vita", "-ae", "f.", "a-Deklination", "Leben"],
+      ["hora", "-ae", "f.", "a-Deklination", "Stunde, Zeit"],
+      ["porta", "-ae", "f.", "a-Deklination", "Tor, Tür"],
+      ["silva", "-ae", "f.", "a-Deklination", "Wald"],
+      ["cura", "-ae", "f.", "a-Deklination", "Sorge, Pflege"],
+      ["ira", "-ae", "f.", "a-Deklination", "Zorn"],
+      ["fama", "-ae", "f.", "a-Deklination", "Ruf, Gerücht"],
+      ["fortuna", "-ae", "f.", "a-Deklination", "Glück, Schicksal"],
+      ["gloria", "-ae", "f.", "a-Deklination", "Ruhm, Ehre"],
+      ["lingua", "-ae", "f.", "a-Deklination", "Zunge, Sprache"],
+      ["natura", "-ae", "f.", "a-Deklination", "Natur, Wesen"],
+      ["patria", "-ae", "f.", "a-Deklination", "Heimat, Vaterland"],
+      ["pugna", "-ae", "f.", "a-Deklination", "Kampf, Schlacht"],
+      ["regina", "-ae", "f.", "a-Deklination", "Königin"],
+      ["schola", "-ae", "f.", "a-Deklination", "Schule"],
+      ["sententia", "-ae", "f.", "a-Deklination", "Meinung, Satz"],
+      ["nauta", "-ae", "m.", "a-Deklination", "Seemann"],
+      ["agricola", "-ae", "m.", "a-Deklination", "Bauer"],
+      ["poeta", "-ae", "m.", "a-Deklination", "Dichter"],
+      ["incola", "-ae", "m.", "a-Deklination", "Einwohner"],
+      ["dea", "-ae", "f.", "a-Deklination", "Göttin"],
+      ["servus", "-i", "m.", "o-Deklination", "Sklave, Diener"],
+      ["amicus", "-i", "m.", "o-Deklination", "Freund"],
+      ["inimicus", "-i", "m.", "o-Deklination", "Feind (persönlich)"],
+      ["deus", "-i", "m.", "o-Deklination", "Gott"],
+      ["dominus", "-i", "m.", "o-Deklination", "Herr"],
+      ["equus", "-i", "m.", "o-Deklination", "Pferd"],
+      ["filius", "-i", "m.", "o-Deklination", "Sohn"],
+      ["gladius", "-i", "m.", "o-Deklination", "Schwert"],
+      ["locus", "-i", "m.", "o-Deklination", "Ort, Platz"],
+      ["ludus", "-i", "m.", "o-Deklination", "Spiel, Schule"],
+      ["modus", "-i", "m.", "o-Deklination", "Art, Maß"],
+      ["nuntius", "-i", "m.", "o-Deklination", "Bote, Nachricht"],
+      ["populus", "-i", "m.", "o-Deklination", "Volk"],
+      ["socius", "-i", "m.", "o-Deklination", "Gefährte, Bundesgenosse"],
+      ["ventus", "-i", "m.", "o-Deklination", "Wind"],
+      ["annus", "-i", "m.", "o-Deklination", "Jahr"],
+      ["animus", "-i", "m.", "o-Deklination", "Geist, Mut, Sinn"],
+      ["ager", "agri", "m.", "o-Deklination", "Acker, Feld"],
+      ["liber", "libri", "m.", "o-Deklination", "Buch"],
+      ["magister", "magistri", "m.", "o-Deklination", "Lehrer, Meister"],
+      ["puer", "pueri", "m.", "o-Deklination", "Junge, Knabe"],
+      ["vir", "viri", "m.", "o-Deklination", "Mann"],
+      ["bellum", "-i", "n.", "o-Deklination", "Krieg"],
+      ["oppidum", "-i", "n.", "o-Deklination", "Stadt"],
+      ["verbum", "-i", "n.", "o-Deklination", "Wort"],
+      ["donum", "-i", "n.", "o-Deklination", "Geschenk"],
+      ["forum", "-i", "n.", "o-Deklination", "Marktplatz, Forum"],
+      ["regnum", "-i", "n.", "o-Deklination", "Königreich, Herrschaft"],
+      ["templum", "-i", "n.", "o-Deklination", "Tempel"],
+      ["signum", "-i", "n.", "o-Deklination", "Zeichen, Feldzeichen"],
+      ["consilium", "-i", "n.", "o-Deklination", "Plan, Rat"],
+      ["exemplum", "-i", "n.", "o-Deklination", "Beispiel"],
+      ["periculum", "-i", "n.", "o-Deklination", "Gefahr"],
+      ["praemium", "-i", "n.", "o-Deklination", "Belohnung"],
+      ["proelium", "-i", "n.", "o-Deklination", "Schlacht, Gefecht"],
+      ["caelum", "-i", "n.", "o-Deklination", "Himmel"],
+      ["saxum", "-i", "n.", "o-Deklination", "Fels, Stein"],
+      ["rex", "regis", "m.", "konsonantische Deklination", "König"],
+      ["dux", "ducis", "m.", "konsonantische Deklination", "Führer, Feldherr"],
+      ["lex", "legis", "f.", "konsonantische Deklination", "Gesetz"],
+      ["pax", "pacis", "f.", "konsonantische Deklination", "Frieden"],
+      ["vox", "vocis", "f.", "konsonantische Deklination", "Stimme, Wort"],
+      ["lux", "lucis", "f.", "konsonantische Deklination", "Licht"],
+      ["pater", "patris", "m.", "konsonantische Deklination", "Vater"],
+      ["mater", "matris", "f.", "konsonantische Deklination", "Mutter"],
+      ["frater", "fratris", "m.", "konsonantische Deklination", "Bruder"],
+      ["homo", "hominis", "m.", "konsonantische Deklination", "Mensch"],
+      ["miles", "militis", "m.", "konsonantische Deklination", "Soldat"],
+      ["amor", "amoris", "m.", "konsonantische Deklination", "Liebe"],
+      ["labor", "laboris", "m.", "konsonantische Deklination", "Arbeit, Mühe"],
+      ["virtus", "virtutis", "f.", "konsonantische Deklination", "Tapferkeit, Tugend"],
+      ["libertas", "libertatis", "f.", "konsonantische Deklination", "Freiheit"],
+      ["civitas", "civitatis", "f.", "konsonantische Deklination", "Staat, Bürgerschaft"],
+      ["nomen", "nominis", "n.", "konsonantische Deklination", "Name"],
+      ["corpus", "corporis", "n.", "konsonantische Deklination", "Körper"],
+      ["tempus", "temporis", "n.", "konsonantische Deklination", "Zeit"],
+      ["caput", "capitis", "n.", "konsonantische Deklination", "Kopf, Hauptstadt"],
+      ["flumen", "fluminis", "n.", "konsonantische Deklination", "Fluss"],
+      ["urbs", "urbis", "f.", "i-Deklination", "Stadt"],
+      ["navis", "navis", "f.", "i-Deklination", "Schiff"],
+      ["civis", "civis", "m.", "i-Deklination", "Bürger"],
+      ["hostis", "hostis", "m.", "i-Deklination", "Feind (im Krieg)"],
+      ["mons", "montis", "m.", "i-Deklination", "Berg"],
+      ["mare", "maris", "n.", "i-Deklination", "Meer"],
+      ["animal", "animalis", "n.", "i-Deklination", "Tier"],
+      ["exercitus", "-us", "m.", "u-Deklination", "Heer"],
+      ["senatus", "-us", "m.", "u-Deklination", "Senat"],
+      ["casus", "-us", "m.", "u-Deklination", "Fall, Zufall"],
+      ["metus", "-us", "m.", "u-Deklination", "Furcht"],
+      ["manus", "-us", "f.", "u-Deklination", "Hand, Schar"],
+      ["domus", "-us", "f.", "u-Deklination", "Haus"],
+      ["cornu", "-us", "n.", "u-Deklination", "Horn, Flügel"],
+      ["dies", "diei", "m.", "e-Deklination", "Tag"],
+      ["res", "rei", "f.", "e-Deklination", "Sache, Ding, Lage"],
+      ["spes", "spei", "f.", "e-Deklination", "Hoffnung"]
+    ];
+
+    // 100 VERBEN: [infinitiv, stammformen, konjugation, bedeutung]
+    const VERBS = [
+      ["amare", "amo, amare, amavi, amatum", "a-Konjugation", "lieben"],
+      ["laudare", "laudo, laudare, laudavi, laudatum", "a-Konjugation", "loben"],
+      ["vocare", "voco, vocare, vocavi, vocatum", "a-Konjugation", "rufen"],
+      ["laborare", "laboro, laborare, laboravi, laboratum", "a-Konjugation", "arbeiten"],
+      ["habitare", "habito, habitare, habitavi, habitatum", "a-Konjugation", "wohnen"],
+      ["ambulare", "ambulo, ambulare, ambulavi, ambulatum", "a-Konjugation", "spazieren gehen"],
+      ["cogitare", "cogito, cogitare, cogitavi, cogitatum", "a-Konjugation", "denken, überlegen"],
+      ["errare", "erro, errare, erravi, erratum", "a-Konjugation", "irren, umherirren"],
+      ["festinare", "festino, festinare, festinavi, festinatum", "a-Konjugation", "eilen"],
+      ["imperare", "impero, imperare, imperavi, imperatum", "a-Konjugation", "befehlen"],
+      ["intrare", "intro, intrare, intravi, intratum", "a-Konjugation", "betreten"],
+      ["iudicare", "iudico, iudicare, iudicavi, iudicatum", "a-Konjugation", "urteilen"],
+      ["liberare", "libero, liberare, liberavi, liberatum", "a-Konjugation", "befreien"],
+      ["mutare", "muto, mutare, mutavi, mutatum", "a-Konjugation", "verändern"],
+      ["narrare", "narro, narrare, narravi, narratum", "a-Konjugation", "erzählen"],
+      ["navigare", "navigo, navigare, navigavi, navigatum", "a-Konjugation", "segeln, fahren"],
+      ["nuntiare", "nuntio, nuntiare, nuntiavi, nuntiatum", "a-Konjugation", "melden"],
+      ["oppugnare", "oppugno, oppugnare, oppugnavi, oppugnatum", "a-Konjugation", "angreifen, belagern"],
+      ["orare", "oro, orare, oravi, oratum", "a-Konjugation", "bitten, beten"],
+      ["parare", "paro, parare, paravi, paratum", "a-Konjugation", "vorbereiten, bereiten"],
+      ["portare", "porto, portare, portavi, portatum", "a-Konjugation", "tragen"],
+      ["properare", "propero, properare, properavi, properatum", "a-Konjugation", "sich beeilen"],
+      ["pugnare", "pugno, pugnare, pugnavi, pugnatum", "a-Konjugation", "kämpfen"],
+      ["putare", "puto, putare, putavi, putatum", "a-Konjugation", "glauben, meinen"],
+      ["rogare", "rogo, rogare, rogavi, rogatum", "a-Konjugation", "fragen, bitten"],
+      ["salutare", "saluto, salutare, salutavi, salutatum", "a-Konjugation", "grüßen"],
+      ["servare", "servo, servare, servavi, servatum", "a-Konjugation", "retten, bewahren"],
+      ["spectare", "specto, spectare, spectavi, spectatum", "a-Konjugation", "anschauen, betrachten"],
+      ["sperare", "spero, sperare, speravi, speratum", "a-Konjugation", "hoffen"],
+      ["stare", "sto, stare, steti, statum", "a-Konjugation", "stehen"],
+      ["superare", "supero, superare, superavi, superatum", "a-Konjugation", "besiegen, übertreffen"],
+      ["dare", "do, dare, dedi, datum", "a-Konjugation", "geben"],
+      ["monere", "moneo, monere, monui, monitum", "e-Konjugation", "mahnen, erinnern"],
+      ["habere", "habeo, habere, habui, habitum", "e-Konjugation", "haben, halten"],
+      ["videre", "video, videre, vidi, visum", "e-Konjugation", "sehen"],
+      ["docere", "doceo, docere, docui, doctum", "e-Konjugation", "lehren, unterrichten"],
+      ["debere", "debeo, debere, debui, debitum", "e-Konjugation", "müssen, schulden"],
+      ["manere", "maneo, manere, mansi, mansum", "e-Konjugation", "bleiben"],
+      ["movere", "moveo, movere, movi, motum", "e-Konjugation", "bewegen"],
+      ["nocere", "noceo, nocere, nocui, nocitum", "e-Konjugation", "schaden"],
+      ["parere", "pareo, parere, parui", "e-Konjugation", "gehorchen"],
+      ["placere", "placeo, placere, placui, placitum", "e-Konjugation", "gefallen"],
+      ["respondere", "respondeo, respondere, respondi, responsum", "e-Konjugation", "antworten"],
+      ["ridere", "rideo, ridere, risi, risum", "e-Konjugation", "lachen"],
+      ["sedere", "sedeo, sedere, sedi, sessum", "e-Konjugation", "sitzen"],
+      ["tacere", "taceo, tacere, tacui, tacitum", "e-Konjugation", "schweigen"],
+      ["tenere", "teneo, tenere, tenui, tentum", "e-Konjugation", "halten"],
+      ["terrere", "terreo, terrere, terrui, territum", "e-Konjugation", "erschrecken"],
+      ["timere", "timeo, timere, timui", "e-Konjugation", "fürchten, Angst haben"],
+      ["valere", "valeo, valere, valui", "e-Konjugation", "stark/gesund sein"],
+      ["regere", "rego, regere, rexi, rectum", "konsonantische Konjugation", "lenken, regieren"],
+      ["agere", "ago, agere, egi, actum", "konsonantische Konjugation", "handeln, treiben"],
+      ["cadere", "cado, cadere, cecidi, casum", "konsonantische Konjugation", "fallen"],
+      ["cedere", "cedo, cedere, cessi, cessum", "konsonantische Konjugation", "weichen, gehen"],
+      ["cognoscere", "cognosco, cognoscere, cognovi, cognitum", "konsonantische Konjugation", "erkennen, kennenlernen"],
+      ["credere", "credo, credere, credidi, creditum", "konsonantische Konjugation", "glauben, vertrauen"],
+      ["currere", "curro, currere, cucurri, cursum", "konsonantische Konjugation", "laufen, rennen"],
+      ["defendere", "defendo, defendere, defendi, defensum", "konsonantische Konjugation", "verteidigen"],
+      ["dicere", "dico, dicere, dixi, dictum", "konsonantische Konjugation", "sagen, sprechen"],
+      ["ducere", "duco, ducere, duxi, ductum", "konsonantische Konjugation", "führen"],
+      ["emere", "emo, emere, emi, emptum", "konsonantische Konjugation", "kaufen"],
+      ["frangere", "frango, frangere, fregi, fractum", "konsonantische Konjugation", "brechen, zerbrechen"],
+      ["gerere", "gero, gerere, gessi, gestum", "konsonantische Konjugation", "tragen, führen"],
+      ["intellegere", "intellego, intellegere, intellexi, intellectum", "konsonantische Konjugation", "verstehen, einsehen"],
+      ["legere", "lego, legere, legi, lectum", "konsonantische Konjugation", "lesen, sammeln"],
+      ["ludere", "ludo, ludere, lusi, lusum", "konsonantische Konjugation", "spielen"],
+      ["mittere", "mitto, mittere, misi, missum", "konsonantische Konjugation", "schicken, senden"],
+      ["ostendere", "ostendo, ostendere, ostendi, ostentum", "konsonantische Konjugation", "zeigen"],
+      ["petere", "peto, petere, petivi, petitum", "konsonantische Konjugation", "bitten, aufsuchen, erstreben"],
+      ["ponere", "pono, ponere, posui, positum", "konsonantische Konjugation", "setzen, stellen, legen"],
+      ["quaerere", "quaero, quaerere, quaesivi, quaesitum", "konsonantische Konjugation", "suchen, fragen"],
+      ["relinquere", "relinquo, relinquere, reliqui, relictum", "konsonantische Konjugation", "zurücklassen, verlassen"],
+      ["scribere", "scribo, scribere, scripsi, scriptum", "konsonantische Konjugation", "schreiben"],
+      ["solvere", "solvo, solvere, solvi, solutum", "konsonantische Konjugation", "lösen, bezahlen"],
+      ["sumere", "sumo, sumere, sumpsi, sumptum", "konsonantische Konjugation", "nehmen"],
+      ["trahere", "traho, trahere, traxi, tractum", "konsonantische Konjugation", "ziehen"],
+      ["vincere", "vinco, vincere, vici, victum", "konsonantische Konjugation", "siegen, besiegen"],
+      ["vivere", "vivo, vivere, vixi, victum", "konsonantische Konjugation", "leben"],
+      ["capere", "capio, capere, cepi, captum", "kurze i-Konjugation", "fassen, nehmen, ergreifen"],
+      ["cupere", "cupio, cupere, cupivi, cupitum", "kurze i-Konjugation", "wünschen, begehren"],
+      ["facere", "facio, facere, feci, factum", "kurze i-Konjugation", "machen, tun"],
+      ["fugere", "fugio, fugere, fugi, fugitum", "kurze i-Konjugation", "fliehen"],
+      ["iacere", "iacio, iacere, ieci, iactum", "kurze i-Konjugation", "werfen"],
+      ["rapere", "rapio, rapere, rapui, raptum", "kurze i-Konjugation", "rauben, reißen"],
+      ["accipere", "accipio, accipere, accepi, acceptum", "kurze i-Konjugation", "annehmen, empfangen"],
+      ["audire", "audio, audire, audivi, auditum", "i-Konjugation", "hören"],
+      ["venire", "venio, venire, veni, ventum", "i-Konjugation", "kommen"],
+      ["scire", "scio, scire, scivi, scitum", "i-Konjugation", "wissen"],
+      ["sentire", "sentio, sentire, sensi, sensum", "i-Konjugation", "fühlen, meinen"],
+      ["aperire", "aperio, aperire, aperui, apertum", "i-Konjugation", "öffnen"],
+      ["dormire", "dormio, dormire, dormivi, dormitum", "i-Konjugation", "schlafen"],
+      ["finire", "finio, finire, finivi, finitum", "i-Konjugation", "beenden"],
+      ["invenire", "invenio, invenire, inveni, inventum", "i-Konjugation", "finden, erfinden"],
+      ["punire", "punio, punire, punivi, punitum", "i-Konjugation", "bestrafen"],
+      ["esse", "sum, esse, fui", "unregelmäßiges Verb", "sein"],
+      ["posse", "possum, posse, potui", "unregelmäßiges Verb", "können"],
+      ["ire", "eo, ire, ii, itum", "unregelmäßiges Verb", "gehen"],
+      ["ferre", "fero, ferre, tuli, latum", "unregelmäßiges Verb", "tragen, bringen"],
+      ["velle", "volo, velle, volui", "unregelmäßiges Verb", "wollen"],
+      ["nolle", "nolo, nolle, nolui", "unregelmäßiges Verb", "nicht wollen"]
+    ];
+
+    // 100 WEITERE VOKABELN (Adjektive, Pronomen, Adverbien, Präpositionen, Konjunktionen): [wort, info, bedeutung]
+    const OTHER_VOCAB = [
+      ["bonus, -a, -um", "Adjektiv (a-/o-Dekl.)", "gut"],
+      ["malus, -a, -um", "Adjektiv (a-/o-Dekl.)", "schlecht, böse"],
+      ["magnus, -a, -um", "Adjektiv (a-/o-Dekl.)", "groß"],
+      ["parvus, -a, -um", "Adjektiv (a-/o-Dekl.)", "klein"],
+      ["multus, -a, -um", "Adjektiv (a-/o-Dekl.)", "viel"],
+      ["paucus, -a, -um", "Adjektiv (a-/o-Dekl.)", "wenig"],
+      ["altus, -a, -um", "Adjektiv (a-/o-Dekl.)", "hoch, tief"],
+      ["longus, -a, -um", "Adjektiv (a-/o-Dekl.)", "lang"],
+      ["latus, -a, -um", "Adjektiv (a-/o-Dekl.)", "breit"],
+      ["novus, -a, -um", "Adjektiv (a-/o-Dekl.)", "neu"],
+      ["antiquus, -a, -um", "Adjektiv (a-/o-Dekl.)", "alt, antik"],
+      ["carus, -a, -um", "Adjektiv (a-/o-Dekl.)", "lieb, teuer"],
+      ["clarus, -a, -um", "Adjektiv (a-/o-Dekl.)", "hell, berühmt"],
+      ["dignus, -a, -um", "Adjektiv (a-/o-Dekl.)", "würdig"],
+      ["durus, -a, -um", "Adjektiv (a-/o-Dekl.)", "hart, streng"],
+      ["falsus, -a, -um", "Adjektiv (a-/o-Dekl.)", "falsch"],
+      ["verus, -a, -um", "Adjektiv (a-/o-Dekl.)", "wahr"],
+      ["fessus, -a, -um", "Adjektiv (a-/o-Dekl.)", "müde"],
+      ["gratus, -a, -um", "Adjektiv (a-/o-Dekl.)", "dankbar, willkommen"],
+      ["iustus, -a, -um", "Adjektiv (a-/o-Dekl.)", "gerecht"],
+      ["laetus, -a, -um", "Adjektiv (a-/o-Dekl.)", "froh, glücklich"],
+      ["liber, -era, -erum", "Adjektiv (a-/o-Dekl.)", "frei"],
+      ["miser, -era, -erum", "Adjektiv (a-/o-Dekl.)", "arm, elend"],
+      ["pulcher, -chra, -chrum", "Adjektiv (a-/o-Dekl.)", "schön"],
+      ["sacer, -cra, -crum", "Adjektiv (a-/o-Dekl.)", "heilig"],
+      ["notus, -a, -um", "Adjektiv (a-/o-Dekl.)", "bekannt"],
+      ["plenus, -a, -um", "Adjektiv (a-/o-Dekl.)", "voll"],
+      ["sanus, -a, -um", "Adjektiv (a-/o-Dekl.)", "gesund"],
+      ["superbus, -a, -um", "Adjektiv (a-/o-Dekl.)", "stolz, hochmütig"],
+      ["totus, -a, -um", "Adjektiv (a-/o-Dekl.)", "ganz"],
+      ["unus, -a, -um", "Zahlwort", "ein, einzig"],
+      ["duo, duae, duo", "Zahlwort", "zwei"],
+      ["tres, tria", "Zahlwort", "drei"],
+      ["primus, -a, -um", "Ordnungszahl", "der erste"],
+      ["secundus, -a, -um", "Ordnungszahl", "der zweite"],
+      ["fortis, forte", "Adjektiv (3. Dekl.)", "tapfer, stark"],
+      ["brevis, breve", "Adjektiv (3. Dekl.)", "kurz"],
+      ["facilis, facile", "Adjektiv (3. Dekl.)", "leicht, einfach"],
+      ["difficilis, difficile", "Adjektiv (3. Dekl.)", "schwierig"],
+      ["gravis, grave", "Adjektiv (3. Dekl.)", "schwer, ernst"],
+      ["levis, leve", "Adjektiv (3. Dekl.)", "leicht (Gewicht)"],
+      ["omnis, omne", "Adjektiv (3. Dekl.)", "jeder, ganz, alle"],
+      ["similis, simile", "Adjektiv (3. Dekl.)", "ähnlich"],
+      ["dulcis, dulce", "Adjektiv (3. Dekl.)", "süß, angenehm"],
+      ["tristis, triste", "Adjektiv (3. Dekl.)", "traurig"],
+      ["utilis, utile", "Adjektiv (3. Dekl.)", "nützlich"],
+      ["felix, felicis", "Adjektiv (3. Dekl.)", "glücklich"],
+      ["ingens, ingentis", "Adjektiv (3. Dekl.)", "gewaltig, riesig"],
+      ["prudens, prudentis", "Adjektiv (3. Dekl.)", "klug, umsichtig"],
+      ["sapiens, sapientis", "Adjektiv (3. Dekl.)", "weise"],
+      ["ego", "Personalpronomen", "ich"],
+      ["tu", "Personalpronomen", "du"],
+      ["nos", "Personalpronomen", "wir"],
+      ["vos", "Personalpronomen", "ihr"],
+      ["is, ea, id", "Pronomen", "dieser, er/sie/es"],
+      ["hic, haec, hoc", "Demonstrativpronomen", "dieser, diese, dieses"],
+      ["ille, illa, illud", "Demonstrativpronomen", "jener, jene, jenes"],
+      ["ipse, ipsa, ipsum", "Pronomen", "selbst"],
+      ["idem, eadem, idem", "Pronomen", "derselbe"],
+      ["qui, quae, quod", "Relativpronomen", "welcher, der"],
+      ["meus, -a, -um", "Possessivpronomen", "mein"],
+      ["tuus, -a, -um", "Possessivpronomen", "dein"],
+      ["noster, -tra, -trum", "Possessivpronomen", "unser"],
+      ["vester, -tra, -trum", "Possessivpronomen", "euer"],
+      ["suus, -a, -um", "Possessivpronomen", "sein, ihr (reflexiv)"],
+      ["nemo", "Indefinitpronomen", "niemand"],
+      ["nihil", "Indefinitpronomen", "nichts"],
+      ["semper", "Adverb", "immer"],
+      ["numquam", "Adverb", "nie, niemals"],
+      ["saepe", "Adverb", "oft"],
+      ["iam", "Adverb", "schon, bereits"],
+      ["nunc", "Adverb", "jetzt, nun"],
+      ["tunc / tum", "Adverb", "damals, dann"],
+      ["mox", "Adverb", "bald"],
+      ["statim", "Adverb", "sofort"],
+      ["tandem", "Adverb", "endlich"],
+      ["hodie", "Adverb", "heute"],
+      ["heri", "Adverb", "gestern"],
+      ["cras", "Adverb", "morgen"],
+      ["hic (Adverb)", "Adverb", "hier"],
+      ["ibi", "Adverb", "dort"],
+      ["bene", "Adverb", "gut"],
+      ["male", "Adverb", "schlecht"],
+      ["non", "Adverb", "nicht"],
+      ["et", "Konjunktion", "und, auch"],
+      ["sed", "Konjunktion", "aber, sondern"],
+      ["aut", "Konjunktion", "oder"],
+      ["nam", "Konjunktion", "denn"],
+      ["quod", "Konjunktion", "weil, dass"],
+      ["si", "Konjunktion", "wenn, falls"],
+      ["cum", "Präposition (+ Abl.) / Konj.", "mit / als, weil, obwohl"],
+      ["in", "Präposition (+ Akk./Abl.)", "in, nach / in, auf"],
+      ["ad", "Präposition (+ Akk.)", "zu, nach, bei"],
+      ["ex / e", "Präposition (+ Abl.)", "aus"],
+      ["ab / a", "Präposition (+ Abl.)", "von, weg von"],
+      ["de", "Präposition (+ Abl.)", "von ... herab, über"],
+      ["per", "Präposition (+ Akk.)", "durch"],
+      ["pro", "Präposition (+ Abl.)", "für, vor"],
+      ["sine", "Präposition (+ Abl.)", "ohne"],
+      ["sub", "Präposition (+ Akk./Abl.)", "unter"]
+    ];
+
+    const ALL_DECLENSIONS = [
+      "a-Deklination",
+      "o-Deklination",
+      "konsonantische Deklination",
+      "i-Deklination",
+      "u-Deklination",
+      "e-Deklination"
+    ];
+    const ALL_GENDERS = ["Maskulinum (m.)", "Femininum (f.)", "Neutrum (n.)"];
+    const ALL_CONJUGATIONS = [
+      "a-Konjugation",
+      "e-Konjugation",
+      "konsonantische Konjugation",
+      "kurze i-Konjugation",
+      "i-Konjugation",
+      "unregelmäßiges Verb"
+    ];
+
+    const GENDER_LABELS = {
+      "m.": "Maskulinum (m.)",
+      "f.": "Femininum (f.)",
+      "n.": "Neutrum (n.)"
+    };
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function pickWrongFrom(pool, correct, count = 3) {
+      const candidates = shuffle(pool.filter(x => x !== correct));
+      return candidates.slice(0, count);
+    }
+
+    const NOUN_MEANINGS = Array.from(new Set(NOUNS.map(n => n[4])));
+    const VERB_MEANINGS = Array.from(new Set(VERBS.map(v => v[3])));
+    const OTHER_MEANINGS = Array.from(new Set(OTHER_VOCAB.map(o => o[2])));
+
+    function buildQuestion(item) {
+      if (item.kind === "NOMEN") {
+        const [lemma, gen, genus, dekl, bedeutung] = item.data;
+        const askType = Math.random() < 0.5 ? "MEANING" : "GRAMMAR";
+        if (askType === "MEANING") {
+          const correct = bedeutung;
+          const opts = shuffle([correct, ...pickWrongFrom(NOUN_MEANINGS, correct)]);
+          return {
+            id: item.id,
+            category: "NOMEN",
+            badgeLabel: "SUBSTANTIV",
+            kindLabel: "Bedeutung",
+            q: `Was bedeutet '${lemma}, ${gen}' auf Deutsch?`,
+            lemma: `${lemma}, ${gen} (${genus}, ${dekl})`,
+            hint: "Wähle die passende deutsche Bedeutung.",
+            opts,
+            ans: opts.indexOf(correct),
+            exp: `'${lemma}, ${gen}' ist ${GENDER_LABELS[genus]} (${dekl}) und bedeutet: ${bedeutung}.`,
+            speakLat: `${lemma}, ${gen}`
+          };
+        } else {
+          const gLabel = GENDER_LABELS[genus];
+          const correct = `${gLabel} · ${dekl}`;
+          const wrongCombos = [];
+          ALL_GENDERS.forEach(g => {
+            ALL_DECLENSIONS.forEach(d => {
+              const c = `${g} · ${d}`;
+              if (c !== correct) wrongCombos.push(c);
+            });
+          });
+          const opts = shuffle([correct, ...shuffle(wrongCombos).slice(0, 3)]);
+          return {
+            id: item.id,
+            category: "NOMEN",
+            badgeLabel: "SUBSTANTIV",
+            kindLabel: "Genus & Deklination",
+            q: `Welches Genus (Geschlecht) und welche Deklination hat '${lemma}, ${gen}'?`,
+            lemma: `${lemma}, ${gen}`,
+            hint: `Bedeutung: ${bedeutung}`,
+            opts,
+            ans: opts.indexOf(correct),
+            exp: `'${lemma}, ${gen}' (${bedeutung}) ist ${gLabel} und gehört zur ${dekl}.`,
+            speakLat: `${lemma}, ${gen}`
+          };
+        }
+      }
+
+      if (item.kind === "VERB") {
+        const [inf, stamm, konj, bedeutung] = item.data;
+        const askType = Math.random() < 0.5 ? "MEANING" : "CONJUGATION";
+        if (askType === "MEANING") {
+          const correct = bedeutung;
+          const opts = shuffle([correct, ...pickWrongFrom(VERB_MEANINGS, correct)]);
+          return {
+            id: item.id,
+            category: "VERB",
+            badgeLabel: "VERB",
+            kindLabel: "Bedeutung",
+            q: `Was bedeutet das Verb '${inf}' auf Deutsch?`,
+            lemma: `${stamm} (${konj})`,
+            hint: "Wähle die passende deutsche Übersetzung.",
+            opts,
+            ans: opts.indexOf(correct),
+            exp: `'${inf}' (${stamm}) gehört zur ${konj} und bedeutet: ${bedeutung}.`,
+            speakLat: inf
+          };
+        } else {
+          const correct = konj;
+          const opts = shuffle([correct, ...pickWrongFrom(ALL_CONJUGATIONS, correct)]);
+          return {
+            id: item.id,
+            category: "VERB",
+            badgeLabel: "VERB",
+            kindLabel: "Konjugation (Beugung)",
+            q: `Zu welcher Konjugation (Beugung) gehört '${inf}'?`,
+            lemma: `${stamm}`,
+            hint: `Bedeutung: ${bedeutung}`,
+            opts,
+            ans: opts.indexOf(correct),
+            exp: `'${inf}' (${bedeutung}, ${stamm}) ist: ${konj}.`,
+            speakLat: stamm
+          };
+        }
+      }
+
+      // VOKABEL (weitere 100)
+      const [wort, info, bedeutung] = item.data;
+      const correct = bedeutung;
+      const opts = shuffle([correct, ...pickWrongFrom(OTHER_MEANINGS, correct)]);
+      return {
+        id: item.id,
+        category: "VOKABEL",
+        badgeLabel: "VOKABEL",
+        kindLabel: info,
+        q: `Was bedeutet '${wort}' auf Deutsch?`,
+        lemma: `${wort} — ${info}`,
+        hint: "Wähle die richtige Übersetzung.",
+        opts,
+        ans: opts.indexOf(correct),
+        exp: `'${wort}' (${info}) bedeutet: ${bedeutung}.`,
+        speakLat: wort
+      };
+    }
+
+    const ALL_ITEMS = [
+      ...NOUNS.map((d, i) => ({ id: `N${i}`, kind: "NOMEN", data: d })),
+      ...VERBS.map((d, i) => ({ id: `V${i}`, kind: "VERB", data: d })),
+      ...OTHER_VOCAB.map((d, i) => ({ id: `O${i}`, kind: "VOKABEL", data: d }))
+    ];
+
+    // Sprachausgabe
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let activeSpeakTrigger = null;
+
+    function stopSpeaking() {
+      if (ttsSupported) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+      document.getElementById("ttsStatus").textContent = "";
+    }
+
+    function speakText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported) {
+        document.getElementById("ttsStatus").textContent = "Vorlesen wird von diesem Browser nicht unterstützt.";
+        return;
+      }
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) {
+        stopSpeaking();
+        return;
+      }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      utter.rate = lang.startsWith("la") ? 0.92 : 1.0;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2))) ||
+                    (lang.startsWith("la") ? voices.find(v => v.lang && v.lang.toLowerCase().startsWith("it")) : null);
+      if (voice) utter.voice = voice;
+      utter.onend = () => stopSpeaking();
+      utter.onerror = () => stopSpeaking();
+      window.speechSynthesis.speak(utter);
+    }
+
+    const STORAGE_KEY = "latein_300_random_v1";
+    let state = {
+      mode: "ALL",
+      round: 1,
+      totalScore: 0,
+      streak: 0,
+      masteredIds: []
+    };
+
+    let currentRoundQuestions = [];
+    let currentIndex = 0;
+    let currentSessionScore = 0;
+    let answeredCurrent = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getPoolForMode() {
+      if (state.mode === "ALL") return ALL_ITEMS;
+      return ALL_ITEMS.filter(item => item.kind === state.mode);
+    }
+
+    function startNewRound(incrementRound = true) {
+      stopSpeaking();
+      if (incrementRound) state.round += 1;
+      const pool = shuffle(getPoolForMode());
+      const picked = pool.slice(0, 10);
+      currentRoundQuestions = picked.map(buildQuestion);
+      currentIndex = 0;
+      currentSessionScore = 0;
+      answeredCurrent = false;
+      saveState();
+      renderAll();
+    }
+
+    function updateStats() {
+      document.getElementById("roundNumber").textContent = state.round;
+      document.getElementById("masteredCount").textContent = state.masteredIds.length;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+
+      const pct = Math.round((state.masteredIds.length / ALL_ITEMS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    function renderQuiz() {
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+
+      if (currentIndex >= currentRoundQuestions.length) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        document.getElementById("summaryScore").textContent = `${currentSessionScore} / ${currentRoundQuestions.length}`;
+        let msg = "Gute Runde! Starte direkt die nächsten 10 zufälligen Vokabeln.";
+        if (currentSessionScore === 10) msg = "Perfekt! 10 von 10 richtig!";
+        else if (currentSessionScore < 5) msg = "Dranbleiben! Mit jeder zufälligen Runde festigen sich die Formen.";
+        document.getElementById("summaryMessage").textContent = msg;
+        return;
+      }
+
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+
+      const q = currentRoundQuestions[currentIndex];
+      const badge = document.getElementById("currentCategoryBadge");
+      badge.className = `level-badge lvl-${q.category}`;
+      badge.textContent = q.badgeLabel;
+      document.getElementById("currentQuestionKind").textContent = q.kindLabel;
+      document.getElementById("questionCounter").textContent = `Frage ${currentIndex + 1} von ${currentRoundQuestions.length}`;
+      document.getElementById("questionText").textContent = q.q;
+      document.getElementById("lemmaBox").textContent = q.lemma;
+      document.getElementById("questionHint").textContent = q.hint;
+
+      document.getElementById("speakQuestionBtn").onclick = () => {
+        speakText(q.speakLat || q.q, "la-IT", document.getElementById("speakQuestionBtn"));
+      };
+
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+
+      q.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+
+        const speakBtn = document.createElement("button");
+        speakBtn.type = "button";
+        speakBtn.className = "option-speak-btn";
+        speakBtn.textContent = "🔊";
+        speakBtn.title = `Option ${keys[idx]} vorlesen`;
+        speakBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          speakText(optText, "de-DE", speakBtn);
+        });
+
+        row.appendChild(btn);
+        row.appendChild(speakBtn);
+        optionsList.appendChild(row);
+      });
+
+      document.getElementById("feedbackBox").classList.remove("show");
+      const nextBtn = document.getElementById("nextQuestionBtn");
+      nextBtn.disabled = true;
+      nextBtn.textContent = currentIndex === currentRoundQuestions.length - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+    }
+
+    function handleAnswer(chosenIdx) {
+      if (answeredCurrent) return;
+      answeredCurrent = true;
+
+      const q = currentRoundQuestions[currentIndex];
+      const isCorrect = chosenIdx === q.ans;
+
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+
+      if (isCorrect) {
+        currentSessionScore += 1;
+        state.totalScore += 10;
+        state.streak += 1;
+        if (!state.masteredIds.includes(q.id)) state.masteredIds.push(q.id);
+        feedbackTitle.className = "feedback-title ok";
+        feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err";
+        feedbackTitle.textContent = `Nicht ganz — richtig ist: ${q.opts[q.ans]}`;
+      }
+
+      document.getElementById("feedbackExplain").textContent = q.exp;
+      document.getElementById("speakFeedbackBtn").onclick = () => {
+        speakText(q.exp, "de-DE", document.getElementById("speakFeedbackBtn"));
+      };
+
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateStats();
+      saveState();
+    }
+
+    function renderAll() {
+      updateStats();
+      renderQuiz();
+    }
+
+    document.querySelectorAll("#modeFilters .btn-filter").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#modeFilters .btn-filter").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+        startNewRound(false);
+      });
+    });
+
+    document.getElementById("newRoundBtn").addEventListener("click", () => startNewRound(true));
+    document.getElementById("nextRoundBtn").addEventListener("click", () => startNewRound(true));
+    document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+
+    document.getElementById("nextQuestionBtn").addEventListener("click", () => {
+      stopSpeaking();
+      currentIndex += 1;
+      answeredCurrent = false;
+      renderAll();
+    });
+
+    document.getElementById("resetProgressBtn").addEventListener("click", () => {
+      if (confirm("Möchtest du Punktestand und Fortschritt wirklich zurücksetzen?")) {
+        stopSpeaking();
+        state = { mode: state.mode, round: 1, totalScore: 0, streak: 0, masteredIds: [] };
+        localStorage.removeItem(STORAGE_KEY);
+        startNewRound(false);
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      if (document.getElementById("quizActiveView").style.display !== "none" && !answeredCurrent) {
+        const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+        const idx = map[e.key.toLowerCase()];
+        if (idx !== undefined) handleAnswer(idx);
+      }
+      if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) {
+        document.getElementById("nextQuestionBtn").click();
+      } else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") {
+        document.getElementById("speakQuestionBtn").click();
+      }
+    });
+
+    loadState();
+    document.querySelectorAll("#modeFilters .btn-filter").forEach(b => {
+      b.classList.toggle("active", b.dataset.mode === state.mode);
+    });
+    startNewRound(false);
+  </script>
+</body>
+</html>
+
