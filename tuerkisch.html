@@ -1210,7 +1210,8 @@
       totalScore: 0,
       streak: 0,
       answeredCurrent: false,
-      currentSessionScore: 0
+      currentSessionScore: 0,
+      shuffledQuestionOrder: []
     };
 
     // Strikte Trennung der Antwortoptionen nach Zielsprache:
@@ -1239,6 +1240,26 @@
     // Speichert die aktuell gewürfelten Optionen und den neuen Index der richtigen Antwort
     let currentShuffledOptions = [];
     let currentCorrectIndex = 0;
+
+    function buildShuffledQuestionOrder(lesson) {
+      return shuffleArray(lesson.questions.map((_, idx) => idx));
+    }
+
+    function ensureShuffledQuestions(lesson) {
+      if (
+        !Array.isArray(state.shuffledQuestionOrder) ||
+        state.shuffledQuestionOrder.length !== lesson.questions.length ||
+        new Set(state.shuffledQuestionOrder).size !== lesson.questions.length
+      ) {
+        state.shuffledQuestionOrder = buildShuffledQuestionOrder(lesson);
+      }
+    }
+
+    function getCurrentQuestion(lesson) {
+      ensureShuffledQuestions(lesson);
+      const qIdx = state.shuffledQuestionOrder[state.currentQuestionIndex] ?? 0;
+      return lesson.questions[qIdx];
+    }
 
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -1304,6 +1325,7 @@
         state.currentQuestionIndex = 0;
         state.answeredCurrent = false;
         state.currentSessionScore = 0;
+        state.shuffledQuestionOrder = [];
       }
     }
 
@@ -1345,6 +1367,7 @@
           state.currentQuestionIndex = 0;
           state.answeredCurrent = false;
           state.currentSessionScore = 0;
+          state.shuffledQuestionOrder = buildShuffledQuestionOrder(LESSONS[globalIndex]);
           saveState();
           renderAll();
         });
@@ -1388,7 +1411,7 @@
       quizActiveView.style.display = "block";
       summaryView.classList.remove("show");
 
-      const qObj = lesson.questions[state.currentQuestionIndex];
+      const qObj = getCurrentQuestion(lesson);
       document.getElementById("questionCounter").textContent =
         `Frage ${state.currentQuestionIndex + 1} von ${lesson.questions.length}`;
       document.getElementById("questionTypeLabel").textContent = `${lesson.level} · ${lesson.title}`;
@@ -1452,7 +1475,7 @@
       state.answeredCurrent = true;
 
       const lesson = LESSONS[state.currentLessonIndex];
-      const qObj = lesson.questions[state.currentQuestionIndex];
+      const qObj = getCurrentQuestion(lesson);
       const isCorrect = chosenIdx === currentCorrectIndex;
 
       const buttons = document.querySelectorAll("#optionsList .option-btn");
@@ -1507,6 +1530,7 @@
       state.answeredCurrent = false;
 
       if (state.currentQuestionIndex >= lesson.questions.length) {
+        state.shuffledQuestionOrder = [];
         if (!state.completedLessons.includes(lesson.id)) {
           state.completedLessons.push(lesson.id);
         }
@@ -1527,6 +1551,7 @@
       state.currentQuestionIndex = 0;
       state.answeredCurrent = false;
       state.currentSessionScore = 0;
+      state.shuffledQuestionOrder = buildShuffledQuestionOrder(LESSONS[newIndex]);
       saveState();
       renderAll();
     }
@@ -1566,7 +1591,8 @@
             totalScore: 0,
             streak: 0,
             answeredCurrent: false,
-            currentSessionScore: 0
+            currentSessionScore: 0,
+            shuffledQuestionOrder: buildShuffledQuestionOrder(LESSONS[0])
           };
           document.querySelectorAll("#levelFilters .btn-filter").forEach(b => {
             b.classList.toggle("active", b.dataset.level === "ALL");
@@ -1600,6 +1626,7 @@
 
     refreshVoices();
     loadState();
+    ensureShuffledQuestions(LESSONS[state.currentLessonIndex] || LESSONS[0]);
     setupEvents();
     renderAll();
   </script>
