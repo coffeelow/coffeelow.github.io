@@ -502,7 +502,6 @@
         const seedTokens = tokenize(zufallssatz);
         const chains = SCHABLONEN[themaKey] || SCHABLONEN.frieden;
 
-        // Start-Slot per Markov-Wurf aus zufallssatz oder Schablone wählen
         let startSlot = pick(chains)[0];
         for (const tok of seedTokens) {
           if (model.wordToSlot.has(tok) && Math.random() < 0.45) {
@@ -526,7 +525,6 @@
 
         const parts = chosenSlots.map((slot) => {
           const pool = model.data[slot] || model.data[model.slots[0]];
-          // Markov-Würfel: 6 zufällige Kandidaten ziehen und nach seed-Übergang gewichten
           const sample = Array.from({ length: 6 }, () => pick(pool));
           const scored = sample.map((phrase) => [phrase, scorePhraseWithSeed(phrase, seedTokens, model)]);
           return weightedPick(scored);
@@ -583,7 +581,7 @@
       document.getElementById("btn-vietnam").addEventListener("click", () => renderBatch("vietnam-liste", "vietnam"));
 
       // =========================================================================
-      // TTS-STEUERUNG + SILENT AUDIO KEEP-ALIVE (frischer Zufallssatz pro Zug)
+      // TTS-STEUERUNG + LOCKSCREEN KEEP-ALIVE (Audio + MediaSession + Watchdog)
       // =========================================================================
       const statusEl = document.getElementById("tts-status");
       const controls = {
@@ -608,36 +606,83 @@
       };
 
       let activeMode = null;
+      let isPaused = false;
       let timer = null;
+      let watchdogTimer = null;
+      let nextDueAt = 0;
       let lastSpoken = "";
+
+      function clearTimers() {
+        clearTimeout(timer);
+        clearTimeout(watchdogTimer);
+        timer = null;
+        watchdogTimer = null;
+      }
 
       function createSilentWavUrl() {
         const sampleRate = 8000;
-        const numSamples = sampleRate;
+        const seconds = 5;
+        const numSamples = sampleRate * seconds;
         const buf = new ArrayBuffer(44 + numSamples);
         const view = new DataView(buf);
         const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
         writeStr(0, "RIFF"); view.setUint32(4, 36 + numSamples, true); writeStr(8, "WAVE");
         writeStr(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
-        view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+        writeStr(22, 1, true); view.setUint32(24, sampleRate, true);
         view.setUint32(28, sampleRate, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true);
         writeStr(36, "data"); view.setUint32(40, numSamples, true);
-        new Uint8Array(buf, 44).fill(128);
+        const data = new Uint8Array(buf, 44);
+        for (let i = 0; i < numSamples; i++) {
+          // Minimales, praktisch unhörbares Rauschen, damit Audio-Tracks nicht als stumm verworfen werden
+          data[i] = 128 + ((i % 97 === 0) ? 1 : 0);
+        }
         return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
       }
 
       const silentAudio = document.createElement("audio");
       silentAudio.src = createSilentWavUrl();
       silentAudio.loop = true;
-      silentAudio.volume = 0.01;
+      silentAudio.volume = 0.03;
       silentAudio.setAttribute("playsinline", "");
+
+      function setupMediaSessionHandlers() {
+        if (!("mediaSession" in navigator)) return;
+        try {
+          navigator.mediaSession.setActionHandler("play", async () => {
+            if (!activeMode) return;
+            isPaused = false;
+            try { await silentAudio.play(); } catch (_) {}
+            navigator.mediaSession.playbackState = "playing";
+            speakMode(activeMode);
+          });
+          navigator.mediaSession.setActionHandler("pause", () => {
+            if (!activeMode) return;
+            isPaused = true;
+            clearTimers();
+            silentAudio.pause();
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+            navigator.mediaSession.playbackState = "paused";
+            statusEl.textContent = "Pausiert (Sperrbildschirm).";
+          });
+          navigator.mediaSession.setActionHandler("stop", () => {
+            stopTTS();
+          });
+        } catch (_) {}
+      }
+
+      setupMediaSessionHandlers();
 
       function stopTTS() {
         activeMode = null;
-        clearTimeout(timer);
+        isPaused = false;
+        nextDueAt = 0;
+        clearTimers();
         silentAudio.pause();
         silentAudio.currentTime = 0;
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.playbackState = "none";
+        }
         Object.values(controls).forEach((cfg) => {
           cfg.start.disabled = false;
           cfg.stop.disabled = true;
@@ -658,22 +703,43 @@
         return text;
       }
 
+      function scheduleNext(mode) {
+        if (!activeMode || activeMode !== mode || isPaused) return;
+        clearTimers();
+        const delay = Math.floor(Math.random() * 10001) + 10000;
+        nextDueAt = Date.now() + delay;
+        statusEl.textContent = `Warte ${(delay / 1000).toFixed(1)} Sek...`;
+        timer = setTimeout(() => {
+          if (activeMode === mode && !isPaused) speakMode(mode);
+        }, delay);
+      }
+
       function speakMode(mode) {
-        if (!activeMode || activeMode !== mode) return;
+        if (!activeMode || activeMode !== mode || isPaused) return;
+        clearTimers();
         const cfg = controls[mode];
         const text = pickFreshRandomSentence(mode);
         const u = new SpeechSynthesisUtterance(text);
         u.lang = "de-DE";
 
-        const scheduleNext = () => {
-          if (activeMode !== mode) return;
-          const delay = Math.floor(Math.random() * 10001) + 10000;
-          statusEl.textContent = `Warte ${(delay / 1000).toFixed(1)} Sek...`;
-          timer = setTimeout(() => speakMode(mode), delay);
+        let finished = false;
+        const finishOnce = () => {
+          if (finished) return;
+          finished = true;
+          scheduleNext(mode);
         };
 
-        u.onend = scheduleNext;
-        u.onerror = scheduleNext;
+        u.onend = finishOnce;
+        u.onerror = finishOnce;
+
+        const estMs = Math.max(4500, text.length * 95 + 4500);
+        watchdogTimer = setTimeout(() => {
+          if (activeMode !== mode || isPaused || finished) return;
+          if ("speechSynthesis" in window && !window.speechSynthesis.speaking) {
+            finishOnce();
+          }
+        }, estMs);
+
         statusEl.textContent = `Liest ${cfg.label} vor...`;
         if ("mediaSession" in navigator && "MediaMetadata" in window) {
           navigator.mediaSession.metadata = new MediaMetadata({
@@ -681,16 +747,33 @@
             artist: cfg.label,
             album: "Satzbaugenerator"
           });
+          navigator.mediaSession.playbackState = "playing";
+        }
+        if (silentAudio.paused) {
+          silentAudio.play().catch(() => {});
         }
         window.speechSynthesis.cancel();
         window.speechSynthesis.speak(u);
       }
+
+      document.addEventListener("visibilitychange", () => {
+        if (!activeMode || isPaused) return;
+        if (document.visibilityState === "visible") {
+          if (silentAudio.paused) {
+            silentAudio.play().catch(() => {});
+          }
+          if (nextDueAt > 0 && Date.now() >= nextDueAt && !window.speechSynthesis.speaking) {
+            speakMode(activeMode);
+          }
+        }
+      });
 
       Object.entries(controls).forEach(([mode, cfg]) => {
         cfg.start.addEventListener("click", async () => {
           if (!("speechSynthesis" in window)) return;
           stopTTS();
           activeMode = mode;
+          isPaused = false;
           cfg.start.disabled = true;
           cfg.stop.disabled = false;
           cfg.start.classList.add(cfg.activeClass);
