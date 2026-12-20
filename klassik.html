@@ -220,7 +220,7 @@ const CLASSICAL_PROFILES = [
     leadGain: 1.15,
     bassCutoff: [0.18, 0.42],
     leadCutoff: [0.30, 0.72],
-    reverb: { wet: 0.28, decay: 0.52, taps: 5 },
+    reverb: { wet: 0.24, decay: 0.42, taps: 5 },
     melodyChance: 0.78,
     percCount: 3
   },
@@ -232,7 +232,7 @@ const CLASSICAL_PROFILES = [
     leadGain: 1.22,
     bassCutoff: [0.24, 0.54],
     leadCutoff: [0.36, 0.80],
-    reverb: { wet: 0.32, decay: 0.56, taps: 6 },
+    reverb: { wet: 0.26, decay: 0.44, taps: 5 },
     melodyChance: 0.84,
     percCount: 2
   },
@@ -244,7 +244,7 @@ const CLASSICAL_PROFILES = [
     leadGain: 1.15,
     bassCutoff: [0.16, 0.40],
     leadCutoff: [0.26, 0.66],
-    reverb: { wet: 0.30, decay: 0.54, taps: 6 },
+    reverb: { wet: 0.25, decay: 0.43, taps: 5 },
     melodyChance: 0.74,
     percCount: 3
   },
@@ -256,7 +256,7 @@ const CLASSICAL_PROFILES = [
     leadGain: 1.08,
     bassCutoff: [0.14, 0.34],
     leadCutoff: [0.22, 0.56],
-    reverb: { wet: 0.24, decay: 0.46, taps: 5 },
+    reverb: { wet: 0.20, decay: 0.38, taps: 4 },
     melodyChance: 0.76,
     percCount: 3
   },
@@ -268,7 +268,7 @@ const CLASSICAL_PROFILES = [
     leadGain: 1.20,
     bassCutoff: [0.20, 0.48],
     leadCutoff: [0.28, 0.74],
-    reverb: { wet: 0.35, decay: 0.58, taps: 6 },
+    reverb: { wet: 0.28, decay: 0.45, taps: 5 },
     melodyChance: 0.72,
     percCount: 2
   }
@@ -445,18 +445,29 @@ class Instrument {
     const n = this.randomJitter > 0 ? rand(this.randomJitter) : 0;
     const channels = 2;
     const isPerc = (this.waveGPU === percussionGPU);
-    const gainScale = (isPerc ? 0.68 : 0.145) * this.gainMult;
-    const effDuration = isPerc ? Math.min(1.0, duration * 1.45) : Math.min(1.5, duration);
+    const gainScale = (isPerc ? 0.65 : 0.145) * this.gainMult;
+    const effDuration = isPerc ? Math.min(0.85, duration * 1.15) : Math.min(1.15, duration);
     const safeTone = Number.isFinite(tone) ? tone : 0;
     const rootOffset = (Array.isArray(scale) && scale.length > 0 && Number.isFinite(scale[0])) ? scale[0] : 0;
     const activeRands = this.buildStepRands(vol);
 
+    // Kurzer Fade-Out am Ende eines Events verhindert harte "hängende" Kanten im Buffer
+    const tailFadeSamples = Math.min(Math.floor(audioCtx.sampleRate * 0.08), Math.floor(effDuration * audioCtx.sampleRate * 0.25));
+
     for (let channel = 0; channel < channels; channel++) {
       const nowBuffering = buffer.getChannelData(channel);
       const xs = this.wave(audioCtx.sampleRate, this.tone + safeTone, activeRands, effDuration, this.waveGPU, rootOffset);
-      for (let i = 0; i < xs.length; ++i) {
-        if (i + offset + n < nowBuffering.length) {
-          nowBuffering[i + offset + n] += xs[i] * gainScale * vol * this.chVols[channel];
+      const maxLen = Math.min(xs.length, Math.floor(effDuration * audioCtx.sampleRate));
+
+      for (let i = 0; i < maxLen; ++i) {
+        const targetIdx = i + offset + n;
+        if (targetIdx < nowBuffering.length) {
+          let envFade = 1.0;
+          const remaining = maxLen - 1 - i;
+          if (tailFadeSamples > 0 && remaining < tailFadeSamples) {
+            envFade = remaining / tailFadeSamples;
+          }
+          nowBuffering[targetIdx] += xs[i] * envFade * gainScale * vol * this.chVols[channel];
         }
       }
     }
@@ -474,8 +485,10 @@ class Melody {
     this.r = Math.random();
     this.r2 = Math.random();
     this.note = 0;
+    this.lastTone = null;
+    this.repeatStreak = 0;
     this.makeMelodyI = 0;
-    this.durationScale = options.durationScale ?? 1.25;
+    this.durationScale = options.durationScale ?? 1.15;
     this.gainScale = options.gainScale ?? 1.0;
     this.timbreEveryBars = options.timbreEveryBars ?? 8;
     this.pauseFactor = options.pauseFactor ?? 0.30;
@@ -484,10 +497,10 @@ class Melody {
 
   makeMelody() {
     this.pauseProb = Math.random() * this.pauseFactor;
-    this.randomProb = 0.25 + Math.random() * 0.75;
-    this.repeatProb = 0.15 + Math.random() * 0.65;
-    this.toneUpProb = 0.20 + Math.random() * 0.75;
-    this.toneDownProb = 0.20 + Math.random() * 0.75;
+    this.randomProb = 0.30 + Math.random() * 0.70;
+    this.repeatProb = 0.08 + Math.random() * 0.25;
+    this.toneUpProb = 0.25 + Math.random() * 0.70;
+    this.toneDownProb = 0.25 + Math.random() * 0.70;
     this.min = rand(scale.length);
     this.max = rand(scale.length);
     if (this.min > this.max) {
@@ -498,7 +511,7 @@ class Melody {
     this.vs = [];
     for (let i = 0; i < 8; ++i) this.vs.push(1);
     this.makeMelodyI += 1;
-    this.duration = 0.35 + 0.85 * Math.random();
+    this.duration = 0.25 + 0.65 * Math.random();
   }
 
   play(buffer, offset) {
@@ -506,38 +519,58 @@ class Melody {
 
     if (this.i % (this.vs.length * 4) == 0) this.makeMelody();
 
-    let duration = (0.25 + 0.75 * Math.random()) * this.duration * this.durationScale;
+    let duration = (0.25 + 0.65 * Math.random()) * this.duration * this.durationScale;
     let prob = (this.pauseProb + this.randomProb + this.repeatProb + this.toneUpProb + this.toneDownProb) * Math.random();
     const vol = this.vs[i] * this.gainScale;
 
+    let chosenTone = null;
+
     if (prob > 0 && prob < this.pauseProb) {
+      this.repeatStreak = 0;
     }
     prob -= this.pauseProb;
 
-    if (prob > 0 && prob < this.randomProb) {
+    if (chosenTone === null && prob > 0 && prob < this.randomProb) {
       this.note = this.min + rand(Math.max(1, this.max - this.min));
-      this.instrument.render(buffer, offset, scale[this.note], duration, vol);
+      chosenTone = scale[this.note];
     }
     prob -= this.randomProb;
 
-    if (prob > 0 && prob < this.repeatProb) {
-      this.instrument.render(buffer, offset, scale[this.note], duration, vol);
+    if (chosenTone === null && prob > 0 && prob < this.repeatProb) {
+      chosenTone = scale[this.note];
+      duration *= 0.65;
     }
     prob -= this.repeatProb;
 
-    if (prob > 0 && prob < this.toneUpProb) {
+    if (chosenTone === null && prob > 0 && prob < this.toneUpProb) {
       this.note += 1;
       if (this.note > this.max) this.note = this.min + rand(Math.max(1, this.max - this.min));
-      this.instrument.render(buffer, offset, scale[this.note], duration, vol);
+      chosenTone = scale[this.note];
     }
     prob -= this.toneUpProb;
 
-    if (prob > 0 && prob < this.toneDownProb) {
+    if (chosenTone === null && prob > 0 && prob < this.toneDownProb) {
       this.note -= 1;
       if (this.note < this.min) this.note = this.min + rand(Math.max(1, this.max - this.min));
-      this.instrument.render(buffer, offset, scale[this.note], duration, vol);
+      chosenTone = scale[this.note];
     }
     prob -= this.toneDownProb;
+
+    if (chosenTone !== null) {
+      if (chosenTone === this.lastTone) {
+        this.repeatStreak += 1;
+        // Verhindert, dass derselbe Ton endlos aufeinander gestapelt wird
+        if (this.repeatStreak >= 2) {
+          this.note = this.min + rand(Math.max(1, this.max - this.min));
+          chosenTone = scale[this.note];
+          this.repeatStreak = 0;
+        }
+      } else {
+        this.repeatStreak = 0;
+      }
+      this.lastTone = chosenTone;
+      this.instrument.render(buffer, offset, chosenTone, duration, vol);
+    }
 
     this.i += 1;
   }
@@ -732,8 +765,8 @@ function downloadBufferWAV() {
 }
 
 function addConcertHallReverb(buffer, options = {}) {
-  const wet = options.wet ?? 0.28;
-  const decay = options.decay ?? 0.52;
+  const wet = options.wet ?? 0.24;
+  const decay = options.decay ?? 0.42;
   const taps = options.taps ?? 5;
 
   const sr = buffer.sampleRate;
@@ -787,7 +820,7 @@ function buildClassicalArrangement() {
 
   const waves = [instrument];
 
-  // 1. Bass-Melodien (alle von Beginn an aktiv)
+  // 1. Bass-Melodien
   for (let i = 0; i < 5; ++i) {
     const voiceType = activeProfile.bassTypes[i % activeProfile.bassTypes.length];
     const ins = new Instrument(-12, wave, selectrandom(waves), {
@@ -798,20 +831,20 @@ function buildClassicalArrangement() {
       lockType: true,
       randsRanges: {
         0: activeProfile.bassCutoff,
-        19: [0.25, 0.90]
+        19: [0.15, 0.65]
       }
     });
     const m = new Melody(4, ins, {
-      durationScale: 1.50 + Math.random() * 0.45,
+      durationScale: 1.15 + Math.random() * 0.30,
       gainScale: 1.0,
       timbreEveryBars: 8,
-      pauseFactor: 0.18
+      pauseFactor: 0.20
     });
     m.i = 0;
     ms.push(m);
   }
 
-  // 2. Oberstimmen-Melodien (alle von Beginn an aktiv)
+  // 2. Oberstimmen-Melodien
   for (let i = 0; i < 5; ++i) {
     const voiceType = activeProfile.leadTypes[i % activeProfile.leadTypes.length];
     const ins = new Instrument(0, wave, selectrandom(waves), {
@@ -826,16 +859,16 @@ function buildClassicalArrangement() {
       }
     });
     const m = new Melody(2, ins, {
-      durationScale: 1.35 + Math.random() * 0.45,
+      durationScale: 1.05 + Math.random() * 0.30,
       gainScale: 0.95,
       timbreEveryBars: 6,
-      pauseFactor: 0.25
+      pauseFactor: 0.26
     });
     m.i = 0;
     ms.push(m);
   }
 
-  // 3. Warme Pauken / Gran Cassa (kein Blech: nur Typ 1 und 9, von Beginn an aktiv)
+  // 3. Warme Pauken / Gran Cassa
   for (let i = 0; i < activeProfile.percCount; ++i) {
     const ins = new Instrument(0, wave, percussion, {
       pan: 0.25 + i * 0.25,
@@ -846,10 +879,10 @@ function buildClassicalArrangement() {
       randsRanges: { 0: [0.15, 0.35], 5: [0.15, 0.38] }
     });
     const pMel = new Melody(4, ins, {
-      durationScale: 1.25,
+      durationScale: 1.0,
       gainScale: 0.85,
       timbreEveryBars: 16,
-      pauseFactor: 0.22
+      pauseFactor: 0.24
     });
     pMel.i = 0;
     ms.push(pMel);
@@ -950,7 +983,7 @@ function makeLoop() {
         });
       }
     } else {
-      addConcertHallReverb(computingBuffer, activeProfile ? activeProfile.reverb : { wet: 0.28, decay: 0.52, taps: 5 });
+      addConcertHallReverb(computingBuffer, activeProfile ? activeProfile.reverb : { wet: 0.24, decay: 0.42, taps: 5 });
       readyBuffer = computingBuffer;
       lastCompletedBuffer = computingBuffer;
       computingBuffer = null;
@@ -979,7 +1012,7 @@ function initKernels() {
     const attackRate = 40.0 * (0.9 * rands[5] + 0.1);
 
     const overTime = Math.max(0.0, t - duration);
-    const releaseTail = Math.exp(-overTime * (4.0 + rands[4] * 12.0));
+    const releaseTail = Math.exp(-overTime * (8.0 + rands[4] * 16.0));
     const releaseEnv = ((-Math.atan((t - duration) * releaseRate) + Math.PI / 2.0) / Math.PI) * releaseTail;
     const attackEnv = (Math.atan((t - 0.01) * attackRate) + Math.PI / 2.0) / Math.PI;
     const env = releaseEnv * attackEnv;
@@ -1148,7 +1181,7 @@ function initKernels() {
     }
 
     const subOsc = Math.sin(baseFreq * 0.5 * t * pi2);
-    y += subOsc * (rands[19] * 0.3);
+    y += subOsc * (rands[19] * 0.22);
 
     const noiseAmount = rands[17] * 0.06;
     const burstDuration = 0.04 + rands[18] * 0.22;
@@ -1287,7 +1320,10 @@ let normalize = function(xs) {
     else if (xs[i] < min) min = xs[i];
   }
   var a = Math.max(Math.abs(max), Math.abs(min));
-  if (a === 0) return xs;
+  if (a < 1e-4) {
+    for (let i = 0; i < xs.length; ++i) xs[i] = 0;
+    return xs;
+  }
   for (let i = 0; i < xs.length; ++i) xs[i] /= a;
   return xs;
 };
