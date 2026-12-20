@@ -138,7 +138,7 @@
 
   <div class="box frieden-box">
     <div class="box-header">
-      <div class="box-titel">Weltfrieden — 5 Sätze (20 Modi, je 20 Strings/Array):</div>
+      <div class="box-titel">Weltfrieden — markovwuerfel(frieden, zufallssatz):</div>
       <button class="reload-btn" id="btn-frieden">Neu würfeln</button>
     </div>
     <div id="frieden-liste"></div>
@@ -146,7 +146,7 @@
 
   <div class="box">
     <div class="box-header">
-      <div class="box-titel">x = f(f) — 5 Witze (20 Modi, je 20 Strings/Array):</div>
+      <div class="box-titel">x = f(f) — markovwuerfel(witze, zufallssatz):</div>
       <button class="reload-btn" id="btn-witze">Neu würfeln</button>
     </div>
     <div id="witze-liste"></div>
@@ -154,7 +154,7 @@
 
   <div class="box vietnam-box">
     <div class="box-header">
-      <div class="box-titel">Rainbow Six in Vietnam — 5 Sätze (20 Modi, je 20 Strings/Array):</div>
+      <div class="box-titel">Rainbow Six in Vietnam — markovwuerfel(vietnam, zufallssatz):</div>
       <button class="reload-btn" id="btn-vietnam">Neu würfeln</button>
     </div>
     <div id="vietnam-liste"></div>
@@ -232,19 +232,6 @@
           "ein offenes Tor", "ein klarer Himmel", "ein ruhiger Puls", "ein Fixpunkt"
         ]
       };
-
-      function generateFrieden(mode) {
-        const f = friedenData;
-        const m = ((mode % MODE_COUNT) + MODE_COUNT) % MODE_COUNT;
-        const templates = [
-          () => `${pick(f.Akteur)} ${pick(f.Geste)} ${pick(f.Objekt)}, ${pick(f.Folge)}.`,
-          () => `Weltfrieden beginnt ${pick(f.Zeit)}: ${pick(f.Akteur)} ${pick(f.Geste)} ${pick(f.Objekt)}.`,
-          () => `${pick(f.Ort)} erscheint ${pick(f.Zeichen)}, ${pick(f.Folge)}.`,
-          () => `Kein Ultimatum: ${pick(f.Akteur)} ${pick(f.Geste)} ${pick(f.Objekt)} (${pick(f.Ort)}).`,
-          () => `Fixpunkt ${m + 1}: ${pick(f.Zeichen)} ersetzt ${pick(f.Objekt)}, ${pick(f.Folge)}.`
-        ];
-        return templates[m % templates.length]();
-      }
 
       // =========================================================================
       // 2. WITZE (x = f(f)) — 20 Modi, jedes Array hat exakt 20 Strings
@@ -330,15 +317,6 @@
         ]
       };
 
-      function generateJoke(mode) {
-        const d = jokeData;
-        const m = ((mode % MODE_COUNT) + MODE_COUNT) % MODE_COUNT;
-        if (m % 2 === 0) {
-          return `${pick(d.Agent)} ${pick(d.SpeakVerb)} ${pick(d.Target)} ${pick(d.SpeakContext)}: „${pick(d.Miss)}, ${pick(d.Miss)}, ${pick(d.Miss)}, ${pick(d.Hit)}“`;
-        }
-        return `${pick(d.System)} ${pick(d.SystemVerb)} ${pick(d.SystemObj)}, ${pick(d.OutcomeTrigger)} ${pick(d.OutcomeResult)}.`;
-      }
-
       // =========================================================================
       // 3. RAINBOW SIX IN VIETNAM — 20 Modi, jedes Array hat exakt 20 Strings
       // =========================================================================
@@ -413,51 +391,196 @@
         ]
       };
 
-      function generateVietnam(mode) {
-        const v = vietnamData;
-        const m = ((mode % MODE_COUNT) + MODE_COUNT) % MODE_COUNT;
-        if (m % 2 === 0) {
-          return `${pick(v.Operator)} ${pick(v.RadioVerb)} ${pick(v.RadioChannel)} zu ${pick(v.Contact)}: „${pick(v.Callout)}, ${pick(v.Callout)}, ${pick(v.Callout)}, ${pick(v.Breached)}“`;
-        }
-        return `${pick(v.Squad)} ${pick(v.MoveVerb)} ${pick(v.MoveObj)} (Modus ${m + 1}): ${pick(v.TacticalResult)}.`;
-      }
+      const themen = {
+        frieden: friedenData,
+        witze: jokeData,
+        vietnam: vietnamData
+      };
 
-      const generators = {
-        frieden: generateFrieden,
-        witze: generateJoke,
-        vietnam: generateVietnam
+      const SCHABLONEN = {
+        frieden: [
+          ["Akteur", "Geste", "Objekt", "Folge"],
+          ["Ort", "Zeichen", "Folge"],
+          ["Akteur", "Geste", "Objekt", "Ort"],
+          ["Zeichen", "Objekt", "Folge"]
+        ],
+        witze: [
+          ["Agent", "SpeakVerb", "Target", "SpeakContext", "Miss", "Miss", "Hit"],
+          ["System", "SystemVerb", "SystemObj", "OutcomeTrigger", "OutcomeResult"],
+          ["Agent", "SpeakVerb", "Target", "Miss", "Hit"],
+          ["System", "SystemVerb", "SystemObj", "OutcomeResult"]
+        ],
+        vietnam: [
+          ["Operator", "RadioVerb", "RadioChannel", "Contact", "Callout", "Callout", "Breached"],
+          ["Squad", "MoveVerb", "MoveObj", "TacticalResult"],
+          ["Operator", "RadioVerb", "Contact", "Callout", "Breached"],
+          ["Squad", "MoveVerb", "MoveObj"]
+        ]
       };
 
       // =========================================================================
-      // RENDERING (5 Einträge pro Box, aus zufälligen Modi)
+      // MARKOV-WÜRFEL: markovwuerfel(thema, zufallssatz)
       // =========================================================================
-      function renderBatch(containerId, generatorFn) {
+      const markovCache = new Map();
+
+      function tokenize(text) {
+        return String(text || "")
+          .toLowerCase()
+          .replace(/[„“"(),.:;!?—–-]/g, " ")
+          .split(/\s+/)
+          .filter(Boolean);
+      }
+
+      function buildThemaModel(themaKey) {
+        if (markovCache.has(themaKey)) return markovCache.get(themaKey);
+        const data = themen[themaKey] || friedenData;
+        const slots = Object.keys(data);
+        const slotTransitions = new Map();
+        const wordTransitions = new Map();
+        const wordToSlot = new Map();
+
+        slots.forEach((slot) => {
+          data[slot].forEach((phrase) => {
+            const tokens = tokenize(phrase);
+            tokens.forEach((tok) => {
+              if (!wordToSlot.has(tok)) wordToSlot.set(tok, slot);
+            });
+            for (let i = 0; i < tokens.length - 1; i++) {
+              const a = tokens[i];
+              const b = tokens[i + 1];
+              if (!wordTransitions.has(a)) wordTransitions.set(a, new Map());
+              const nextMap = wordTransitions.get(a);
+              nextMap.set(b, (nextMap.get(b) || 0) + 1);
+            }
+          });
+        });
+
+        (SCHABLONEN[themaKey] || SCHABLONEN.frieden).forEach((chain) => {
+          for (let i = 0; i < chain.length - 1; i++) {
+            const s1 = chain[i];
+            const s2 = chain[i + 1];
+            if (!slotTransitions.has(s1)) slotTransitions.set(s1, new Map());
+            const m = slotTransitions.get(s1);
+            m.set(s2, (m.get(s2) || 0) + 1);
+          }
+        });
+
+        const model = { data, slots, slotTransitions, wordTransitions, wordToSlot };
+        markovCache.set(themaKey, model);
+        return model;
+      }
+
+      function weightedPick(entries) {
+        const total = entries.reduce((sum, [, w]) => sum + Math.max(0.01, w), 0);
+        let r = Math.random() * total;
+        for (const [val, w] of entries) {
+          r -= Math.max(0.01, w);
+          if (r <= 0) return val;
+        }
+        return entries[entries.length - 1][0];
+      }
+
+      function scorePhraseWithSeed(phrase, seedTokens, model) {
+        if (!seedTokens.length) return 1;
+        const pTokens = tokenize(phrase);
+        let overlap = 0;
+        for (const t of pTokens) {
+          if (seedTokens.includes(t)) overlap += 2.5;
+          const nextMap = model.wordTransitions.get(t);
+          if (nextMap) {
+            for (const s of seedTokens) {
+              if (nextMap.has(s)) overlap += 1.0;
+            }
+          }
+        }
+        return 1 + overlap;
+      }
+
+      function markovwuerfel(thema, zufallssatz = "") {
+        const themaKey = typeof thema === "string" && themen[thema] ? thema : "frieden";
+        const model = buildThemaModel(themaKey);
+        const seedTokens = tokenize(zufallssatz);
+        const chains = SCHABLONEN[themaKey] || SCHABLONEN.frieden;
+
+        // Start-Slot per Markov-Wurf aus zufallssatz oder Schablone wählen
+        let startSlot = pick(chains)[0];
+        for (const tok of seedTokens) {
+          if (model.wordToSlot.has(tok) && Math.random() < 0.45) {
+            startSlot = model.wordToSlot.get(tok);
+            break;
+          }
+        }
+
+        const chainLen = Math.min(6, Math.max(3, pick(chains).length));
+        const chosenSlots = [startSlot];
+        for (let step = 1; step < chainLen; step++) {
+          const prev = chosenSlots[chosenSlots.length - 1];
+          const nextMap = model.slotTransitions.get(prev);
+          if (nextMap && nextMap.size > 0) {
+            const candidate = weightedPick([...nextMap.entries()]);
+            chosenSlots.push(model.data[candidate] ? candidate : pick(model.slots));
+          } else {
+            chosenSlots.push(pick(model.slots));
+          }
+        }
+
+        const parts = chosenSlots.map((slot) => {
+          const pool = model.data[slot] || model.data[model.slots[0]];
+          // Markov-Würfel: 6 zufällige Kandidaten ziehen und nach seed-Übergang gewichten
+          const sample = Array.from({ length: 6 }, () => pick(pool));
+          const scored = sample.map((phrase) => [phrase, scorePhraseWithSeed(phrase, seedTokens, model)]);
+          return weightedPick(scored);
+        });
+
+        if (themaKey === "witze" && parts.length >= 2) {
+          const head = parts.slice(0, -1).join(" ");
+          const tail = parts[parts.length - 1];
+          return `${head}: „${tail}“`;
+        }
+        if (themaKey === "vietnam" && parts.length >= 2) {
+          const head = parts.slice(0, -2).join(" ") || parts[0];
+          const call = parts.slice(-2).join(", ");
+          return `${head}: „${call}“`;
+        }
+        const sentence = parts.join(", ");
+        return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`;
+      }
+
+      // =========================================================================
+      // RENDERING (5 Einträge pro Box via markovwuerfel)
+      // =========================================================================
+      const lastSentenceByThema = {
+        frieden: "",
+        witze: "",
+        vietnam: ""
+      };
+
+      function renderBatch(containerId, themaKey) {
         const container = document.getElementById(containerId);
         container.innerHTML = "";
-        const modes = Array.from({ length: MODE_COUNT }, (_, i) => i);
-        for (let i = modes.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [modes[i], modes[j]] = [modes[j], modes[i]];
-        }
+        let seed = lastSentenceByThema[themaKey] || "";
         for (let idx = 0; idx < DISPLAY_COUNT; idx++) {
+          const satz = markovwuerfel(themaKey, seed);
+          seed = satz;
           const div = document.createElement("div");
           div.className = "eintrag";
-          div.textContent = `${idx + 1}. ${generatorFn(modes[idx])}`;
+          div.textContent = `${idx + 1}. ${satz}`;
           container.appendChild(div);
         }
+        lastSentenceByThema[themaKey] = seed;
       }
 
       function renderAll() {
-        renderBatch("frieden-liste", generateFrieden);
-        renderBatch("witze-liste", generateJoke);
-        renderBatch("vietnam-liste", generateVietnam);
+        renderBatch("frieden-liste", "frieden");
+        renderBatch("witze-liste", "witze");
+        renderBatch("vietnam-liste", "vietnam");
       }
 
       renderAll();
 
-      document.getElementById("btn-frieden").addEventListener("click", () => renderBatch("frieden-liste", generateFrieden));
-      document.getElementById("btn-witze").addEventListener("click", () => renderBatch("witze-liste", generateJoke));
-      document.getElementById("btn-vietnam").addEventListener("click", () => renderBatch("vietnam-liste", generateVietnam));
+      document.getElementById("btn-frieden").addEventListener("click", () => renderBatch("frieden-liste", "frieden"));
+      document.getElementById("btn-witze").addEventListener("click", () => renderBatch("witze-liste", "witze"));
+      document.getElementById("btn-vietnam").addEventListener("click", () => renderBatch("vietnam-liste", "vietnam"));
 
       // =========================================================================
       // TTS-STEUERUNG + SILENT AUDIO KEEP-ALIVE (frischer Zufallssatz pro Zug)
@@ -524,14 +647,14 @@
       }
 
       function pickFreshRandomSentence(mode) {
-        const gen = generators[mode];
-        let text = gen(Math.floor(Math.random() * MODE_COUNT));
+        let text = markovwuerfel(mode, lastSpoken);
         let attempts = 0;
         while (text === lastSpoken && attempts < 8) {
-          text = gen(Math.floor(Math.random() * MODE_COUNT));
+          text = markovwuerfel(mode, `${lastSpoken} ${attempts}`);
           attempts++;
         }
         lastSpoken = text;
+        lastSentenceByThema[mode] = text;
         return text;
       }
 
