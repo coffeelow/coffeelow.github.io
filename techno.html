@@ -206,6 +206,66 @@ function clamp01(v) {
   return Math.max(0.001, Math.min(0.999, v));
 }
 
+const TRACK_PROFILES = [
+  {
+    name: "Sub & Dub",
+    bassTypes: [0, 2],
+    leadTypes: [0, 2, 7],
+    bassGain: 1.25,
+    leadGain: 0.92,
+    bassCutoff: [0.12, 0.36],
+    leadCutoff: [0.22, 0.65],
+    reverb: { wet: 0.34, decay: 0.56, taps: 6 },
+    melodyChance: 0.42
+  },
+  {
+    name: "Pluck & Rhodes",
+    bassTypes: [2, 9],
+    leadTypes: [3, 5, 0],
+    bassGain: 1.12,
+    leadGain: 1.05,
+    bassCutoff: [0.20, 0.52],
+    leadCutoff: [0.35, 0.82],
+    reverb: { wet: 0.24, decay: 0.44, taps: 5 },
+    melodyChance: 0.50
+  },
+  {
+    name: "Vocal & Choir",
+    bassTypes: [0, 9],
+    leadTypes: [7, 9, 2],
+    bassGain: 1.18,
+    leadGain: 1.02,
+    bassCutoff: [0.15, 0.45],
+    leadCutoff: [0.28, 0.72],
+    reverb: { wet: 0.38, decay: 0.58, taps: 6 },
+    melodyChance: 0.38
+  },
+  {
+    name: "Dry Pulse",
+    bassTypes: [2],
+    leadTypes: [0, 3],
+    bassGain: 1.22,
+    leadGain: 0.95,
+    bassCutoff: [0.25, 0.58],
+    leadCutoff: [0.30, 0.70],
+    reverb: { wet: 0.14, decay: 0.32, taps: 3 },
+    melodyChance: 0.48
+  },
+  {
+    name: "Lush Ensemble",
+    bassTypes: [9, 0],
+    leadTypes: [9, 5, 7, 3],
+    bassGain: 1.10,
+    leadGain: 0.98,
+    bassCutoff: [0.18, 0.48],
+    leadCutoff: [0.25, 0.78],
+    reverb: { wet: 0.32, decay: 0.52, taps: 5 },
+    melodyChance: 0.44
+  }
+];
+
+var activeProfile = TRACK_PROFILES[0];
+
 function generateGermanFilename() {
   const adjektive = [
     "hypnotischer", "dunkler", "metallischer", "pulsierender", "kalter",
@@ -756,13 +816,14 @@ let instrumentGPU = null;
 let percussionGPU = null;
 
 function buildTechnoArrangement() {
-  currentBpm = 127 + rand(8);
+  activeProfile = selectrandom(TRACK_PROFILES);
+  currentBpm = 126 + rand(10);
   stepDurationSec = 60 / currentBpm / 4;
   stepSamples = Math.round(stepDurationSec * audioCtx.sampleRate);
   totalSteps = Math.floor(frameCount / stepSamples);
   currentStep = 0;
 
-  speed = 0.175 + Math.random() * 0.11;
+  speed = 0.15 + Math.random() * 0.14;
   makeScale();
   ms = [];
   rhythmTracks = [];
@@ -770,9 +831,9 @@ function buildTechnoArrangement() {
   // 1. Techno-Rhythmusgerüst (Kick, Offbeat-Hat, 16tel-Hat, Clap)
   const kickInst = new Instrument(0, wave, percussion, {
     mono: true,
-    gainMult: 1.32,
+    gainMult: 1.25 + Math.random() * 0.16,
     stepJitter: 0.04,
-    randsRanges: { 0: [0.55, 0.80], 2: [0.60, 0.90], 4: [0.38, 0.56], 5: [0.30, 0.44], 6: [0.50, 0.62] },
+    randsRanges: { 0: [0.50, 0.82], 2: [0.55, 0.92], 4: [0.35, 0.58], 5: [0.28, 0.46], 6: [0.48, 0.64] },
     randsOverride: { 10: 0.15 }
   });
   rhythmTracks.push(new TechnoRhythmTrack(kickInst, [
@@ -780,10 +841,10 @@ function buildTechnoArrangement() {
   ], { notes: new Array(16).fill(scale[0]), durationSteps: 1.4, timbreEveryBars: 16, dropMode: "dropOnly", keepMono: true }));
 
   const openHatInst = new Instrument(12, wave, percussion, {
-    pan: 0.58,
-    gainMult: 0.66,
+    pan: 0.35 + Math.random() * 0.35,
+    gainMult: 0.55 + Math.random() * 0.22,
     stepJitter: 0.08,
-    randsRanges: { 5: [0.18, 0.45], 6: [0.42, 0.68], 17: [0.35, 0.85], 20: [0.0, 1.0], 22: [0.15, 0.90] },
+    randsRanges: { 5: [0.18, 0.48], 6: [0.40, 0.70], 17: [0.30, 0.85], 20: [0.0, 1.0], 22: [0.15, 0.90] },
     randsOverride: { 10: 0.85, 21: 0.2 }
   });
   rhythmTracks.push(new TechnoRhythmTrack(openHatInst, [
@@ -791,8 +852,8 @@ function buildTechnoArrangement() {
   ], { durationSteps: 0.9, timbreEveryBars: 8 }));
 
   const closedHatInst = new Instrument(19, wave, percussion, {
-    pan: 0.42,
-    gainMult: 0.42,
+    pan: 0.30 + Math.random() * 0.40,
+    gainMult: 0.34 + Math.random() * 0.18,
     stepJitter: 0.14,
     randsRanges: { 5: [0.65, 0.98], 6: [0.75, 1.00], 8: [0.15, 0.75], 9: [0.20, 0.95], 20: [0.0, 1.0], 21: [0.0, 1.0], 22: [0.20, 0.95] },
     randsOverride: { 10: 0.85 }
@@ -802,28 +863,34 @@ function buildTechnoArrangement() {
   ], { durationSteps: 0.25, timbreEveryBars: 4 }));
 
   const clapInst = new Instrument(5, wave, percussion, {
-    pan: 0.52,
-    gainMult: 0.78,
+    pan: 0.42 + Math.random() * 0.18,
+    gainMult: 0.68 + Math.random() * 0.22,
     stepJitter: 0.10,
-    randsRanges: { 2: [0.55, 0.95], 5: [0.35, 0.60], 6: [0.50, 0.75], 8: [0.20, 0.80], 17: [0.25, 0.85] },
+    randsRanges: { 2: [0.50, 0.95], 5: [0.32, 0.62], 6: [0.48, 0.76], 8: [0.20, 0.80], 17: [0.25, 0.85] },
     randsOverride: { 10: 0.75 }
   });
   rhythmTracks.push(new TechnoRhythmTrack(clapInst, [
     0, 0, 0, 0, 0.9, 0, 0, 0, 0, 0, 0, 0, 0.9, 0, 0, 0
   ], { durationSteps: 0.75, timbreEveryBars: 8, dropMode: "fill" }));
 
-  // 2. Melodieführung auf halber Geschwindigkeit (ohne Blech-/Metall-Stimmen)
+  // 2. Melodieführung auf halber Geschwindigkeit mit track-individuellen Klangfarben
   const waves = [instrument];
 
   for (let i = 0; i < 5; ++i) {
+    const voiceType = activeProfile.bassTypes[i % activeProfile.bassTypes.length];
     let ins = new Instrument(-12, wave, selectrandom(waves), {
-      gainMult: 1.15,
-      stepJitter: 0.08,
-      allowedInstTypes: [0, 2, 9]
+      gainMult: activeProfile.bassGain * (0.82 + Math.random() * 0.36),
+      stepJitter: 0.09,
+      allowedInstTypes: [voiceType],
+      lockType: true,
+      randsRanges: {
+        0: activeProfile.bassCutoff,
+        19: [0.15, 0.95]
+      }
     });
     const m = new Melody(4, ins, {
-      durationScale: 1.44,
-      gainScale: 1.05,
+      durationScale: 1.2 + Math.random() * 0.55,
+      gainScale: 0.9 + Math.random() * 0.35,
       dropMode: "dropOnly",
       timbreEveryBars: 8
     });
@@ -832,14 +899,21 @@ function buildTechnoArrangement() {
   }
 
   for (let i = 0; i < 5; ++i) {
+    const voiceType = activeProfile.leadTypes[i % activeProfile.leadTypes.length];
     let ins = new Instrument(0, wave, selectrandom(waves), {
-      gainMult: 1.0,
-      stepJitter: 0.12,
-      allowedInstTypes: [0, 2, 3, 5, 7, 9]
+      pan: 0.15 + (i / 4) * 0.70,
+      gainMult: activeProfile.leadGain * (0.78 + Math.random() * 0.44),
+      stepJitter: 0.13,
+      allowedInstTypes: [voiceType],
+      lockType: true,
+      randsRanges: {
+        0: activeProfile.leadCutoff,
+        23: [0.0, 1.0]
+      }
     });
     const m = new Melody(2, ins, {
-      durationScale: 1.30,
-      gainScale: 0.95,
+      durationScale: 1.05 + Math.random() * 0.55,
+      gainScale: 0.8 + Math.random() * 0.4,
       timbreEveryBars: 4
     });
     m.i = rand(frameCount);
@@ -909,10 +983,10 @@ function makeLoop() {
 
     if (perc < 100) {
       document.getElementById("status").textContent = waitingForNextTrack
-        ? `Rendere Track (${currentBpm} BPM): ${Math.round(perc)}% – Wechsel danach`
-        : `Rendere Track (${currentBpm} BPM): ${Math.round(perc)}%`;
+        ? `Rendere ${activeProfile.name} (${currentBpm} BPM): ${Math.round(perc)}% – Wechsel danach`
+        : `Rendere ${activeProfile.name} (${currentBpm} BPM): ${Math.round(perc)}%`;
     } else {
-      document.getElementById("status").textContent = `Läuft (${currentBpm} BPM)`;
+      document.getElementById("status").textContent = `Läuft: ${activeProfile.name} (${currentBpm} BPM)`;
     }
 
     if (currentStep < totalSteps) {
@@ -948,7 +1022,7 @@ function makeLoop() {
 
         if (currentStep % 2 === 0) {
           ms.forEach(m => {
-            const playChance = (m.instrument.waveGPU === percussionGPU) ? 0.9 : 0.45;
+            const playChance = (m.instrument.waveGPU === percussionGPU) ? 0.9 : activeProfile.melodyChance;
             if (Math.random() < playChance) {
               m.play(computingBuffer, offset, barIndex);
             }
@@ -960,11 +1034,7 @@ function makeLoop() {
         currentStep++;
       }
     } else {
-      addStereoReverb(computingBuffer, {
-        wet: 0.26,
-        decay: 0.48,
-        taps: 5
-      });
+      addStereoReverb(computingBuffer, activeProfile.reverb);
       readyBuffer = computingBuffer;
       lastCompletedBuffer = computingBuffer;
       computingBuffer = null;
