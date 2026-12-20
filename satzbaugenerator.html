@@ -580,7 +580,7 @@
       document.getElementById("btn-vietnam").addEventListener("click", () => renderBatch("vietnam-liste", "vietnam"));
 
       // =========================================================================
-      // TTS + FIREFOX LOCKSCREEN PAUSE-CLOCK (Audio timeupdate + MediaSession)
+      // TTS + AUDIO-KEEP-ALIVE + HEARTBEAT
       // =========================================================================
       const statusEl = document.getElementById("tts-status");
       const controls = {
@@ -608,9 +608,14 @@
       let isPaused = false;
       let isSpeaking = false;
       let pauseUntil = 0;
+      let speakStartedAt = 0;
       let lastSpoken = "";
       let activeUtterance = null;
       let runToken = 0;
+      let heartbeatInterval = null;
+      let wakeLock = null;
+      let audioCtx = null;
+      let keepAliveSource = null;
 
       function createSilentWavUrl() {
         const sampleRate = 8000;
@@ -637,19 +642,90 @@
       silentAudio.volume = 0.03;
       silentAudio.setAttribute("playsinline", "");
 
-      // Audio-gesteuerter Pause-Tick (zuverlässiger bei gesperrtem Display als setTimeout)
-      silentAudio.addEventListener("timeupdate", () => {
-        if (!activeMode || isPaused || isSpeaking) return;
+      async function startAudioKeepAlive() {
+        try { await silentAudio.play(); } catch (_) {}
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") await audioCtx.resume();
+          if (!keepAliveSource) {
+            const buffer = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+            const ch = buffer.getChannelData(0);
+            for (let i = 0; i < ch.length; i++) {
+              ch[i] = (i % 131 === 0) ? 0.0005 : 0;
+            }
+            const src = audioCtx.createBufferSource();
+            src.buffer = buffer;
+            src.loop = true;
+            const gain = audioCtx.createGain();
+            gain.gain.value = 0.01;
+            src.connect(gain);
+            gain.connect(audioCtx.destination);
+            src.start();
+            keepAliveSource = src;
+          }
+        } catch (_) {}
+      }
+
+      function stopAudioKeepAlive() {
+        silentAudio.pause();
+        silentAudio.currentTime = 0;
+        try {
+          if (keepAliveSource) {
+            keepAliveSource.stop();
+            keepAliveSource.disconnect();
+            keepAliveSource = null;
+          }
+        } catch (_) {}
+      }
+
+      async function requestWakeLock() {
+        try {
+          if ("wakeLock" in navigator && document.visibilityState === "visible") {
+            wakeLock = await navigator.wakeLock.request("screen");
+          }
+        } catch (_) {}
+      }
+
+      async function releaseWakeLock() {
+        try {
+          if (wakeLock) {
+            await wakeLock.release();
+            wakeLock = null;
+          }
+        } catch (_) {}
+      }
+
+      function checkLoopTick() {
+        if (!activeMode || isPaused) return;
         const now = Date.now();
-        if (pauseUntil > 0) {
+        const synth = window.speechSynthesis;
+
+        if (synth && synth.paused) {
+          try { synth.resume(); } catch (_) {}
+        }
+
+        if (!isSpeaking && pauseUntil > 0) {
           const remaining = Math.max(0, (pauseUntil - now) / 1000);
           statusEl.textContent = `Pause (${controls[activeMode].label}): ${remaining.toFixed(1)} Sek...`;
           if (now >= pauseUntil) {
             pauseUntil = 0;
             speakMode(activeMode, runToken);
           }
+          return;
         }
-      });
+
+        // Hänger-Erkennung: Wenn TTS länger als 35s "spricht", aber speaking/pending false ist
+        if (isSpeaking && speakStartedAt > 0 && now - speakStartedAt > 35000) {
+          if (synth && !synth.speaking && !synth.pending) {
+            isSpeaking = false;
+            scheduleNext(activeMode, runToken);
+          }
+        }
+      }
+
+      silentAudio.addEventListener("timeupdate", checkLoopTick);
 
       function setupMediaSessionHandlers() {
         if (!("mediaSession" in navigator)) return;
@@ -657,7 +733,7 @@
           navigator.mediaSession.setActionHandler("play", async () => {
             if (!activeMode) return;
             isPaused = false;
-            try { await silentAudio.play(); } catch (_) {}
+            await startAudioKeepAlive();
             navigator.mediaSession.playbackState = "playing";
             if (!isSpeaking) speakMode(activeMode, runToken);
           });
@@ -666,7 +742,7 @@
             isPaused = true;
             isSpeaking = false;
             pauseUntil = 0;
-            silentAudio.pause();
+            stopAudioKeepAlive();
             if ("speechSynthesis" in window) window.speechSynthesis.cancel();
             navigator.mediaSession.playbackState = "paused";
             statusEl.textContent = "Pausiert (Sperrbildschirm).";
@@ -685,9 +761,12 @@
         isPaused = false;
         isSpeaking = false;
         pauseUntil = 0;
+        speakStartedAt = 0;
         activeUtterance = null;
-        silentAudio.pause();
-        silentAudio.currentTime = 0;
+        clearInterval(heartbeatInterval);
+        heartbeatInterval = null;
+        stopAudioKeepAlive();
+        releaseWakeLock();
         if ("speechSynthesis" in window) {
           window.speechSynthesis.cancel();
         }
@@ -719,10 +798,9 @@
         const delay = Math.floor(Math.random() * 10001) + 10000;
         pauseUntil = Date.now() + delay;
         isSpeaking = false;
+        speakStartedAt = 0;
         statusEl.textContent = `Pause (${controls[mode].label}): ${(delay / 1000).toFixed(1)} Sek...`;
-        if (silentAudio.paused) {
-          silentAudio.play().catch(() => {});
-        }
+        startAudioKeepAlive();
       }
 
       function speakMode(mode, token) {
@@ -744,6 +822,7 @@
         u.volume = 1.0;
         activeUtterance = u;
         isSpeaking = true;
+        speakStartedAt = Date.now();
         pauseUntil = 0;
 
         let finished = false;
@@ -752,6 +831,7 @@
           finished = true;
           activeUtterance = null;
           isSpeaking = false;
+          speakStartedAt = 0;
           scheduleNext(mode, token);
         };
 
@@ -770,26 +850,16 @@
           });
           navigator.mediaSession.playbackState = "playing";
         }
-        if (silentAudio.paused) {
-          silentAudio.play().catch(() => {});
-        }
-
+        startAudioKeepAlive();
         synth.speak(u);
       }
 
-      document.addEventListener("visibilitychange", () => {
+      document.addEventListener("visibilitychange", async () => {
         if (!activeMode || isPaused) return;
         if (document.visibilityState === "visible") {
-          if (silentAudio.paused) {
-            silentAudio.play().catch(() => {});
-          }
-          if ("speechSynthesis" in window && window.speechSynthesis.paused) {
-            try { window.speechSynthesis.resume(); } catch (_) {}
-          }
-          if (!isSpeaking && pauseUntil > 0 && Date.now() >= pauseUntil) {
-            pauseUntil = 0;
-            speakMode(activeMode, runToken);
-          }
+          await startAudioKeepAlive();
+          await requestWakeLock();
+          checkLoopTick();
         }
       });
 
@@ -803,10 +873,12 @@
           cfg.start.disabled = true;
           cfg.stop.disabled = false;
           cfg.start.classList.add(cfg.activeClass);
-          try { await silentAudio.play(); } catch (_) {}
+          await startAudioKeepAlive();
+          await requestWakeLock();
           if ("mediaSession" in navigator) {
             navigator.mediaSession.playbackState = "playing";
           }
+          heartbeatInterval = setInterval(checkLoopTick, 2000);
           speakMode(mode, token);
         });
         cfg.stop.addEventListener("click", stopTTS);
