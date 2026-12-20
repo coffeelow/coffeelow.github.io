@@ -196,24 +196,85 @@ function mypow(x, y) {
 
 var scale = [0];
 var currentModeName = "Dur";
-var currentBassCount = 0;
-var currentPercCount = 0;
-var currentVocalCount = 0;
+var activeProfile = null;
+var speed = 0.2;
 
 function rand(n) {
   return Math.floor(n * Math.random() * 0.999);
-}
-
-function randRange(min, max) {
-  return min + rand(max - min + 1);
 }
 
 function selectrandom(xs) {
   return xs[Math.floor(Math.random() * xs.length)];
 }
 
+function clamp01(v) {
+  return Math.max(0.001, Math.min(0.999, v));
+}
+
+const CLASSICAL_PROFILES = [
+  {
+    name: "Kammer-Streicher",
+    bassTypes: [9, 0],
+    leadTypes: [9, 3, 0],
+    bassGain: 1.25,
+    leadGain: 1.15,
+    bassCutoff: [0.18, 0.42],
+    leadCutoff: [0.30, 0.72],
+    reverb: { wet: 0.28, decay: 0.52, taps: 5 },
+    melodyChance: 0.78,
+    percCount: 3
+  },
+  {
+    name: "Barock-Orgel & Cembalo",
+    bassTypes: [5, 0],
+    leadTypes: [3, 5, 2],
+    bassGain: 1.18,
+    leadGain: 1.22,
+    bassCutoff: [0.24, 0.54],
+    leadCutoff: [0.36, 0.80],
+    reverb: { wet: 0.32, decay: 0.56, taps: 6 },
+    melodyChance: 0.84,
+    percCount: 2
+  },
+  {
+    name: "Choral & Holzbläser",
+    bassTypes: [0, 9],
+    leadTypes: [7, 2, 9],
+    bassGain: 1.30,
+    leadGain: 1.15,
+    bassCutoff: [0.16, 0.40],
+    leadCutoff: [0.26, 0.66],
+    reverb: { wet: 0.30, decay: 0.54, taps: 6 },
+    melodyChance: 0.74,
+    percCount: 3
+  },
+  {
+    name: "Dunkles Cello-Quartett",
+    bassTypes: [0, 2],
+    leadTypes: [0, 9, 7],
+    bassGain: 1.35,
+    leadGain: 1.08,
+    bassCutoff: [0.14, 0.34],
+    leadCutoff: [0.22, 0.56],
+    reverb: { wet: 0.24, decay: 0.46, taps: 5 },
+    melodyChance: 0.76,
+    percCount: 3
+  },
+  {
+    name: "Lyrisches Nocturne",
+    bassTypes: [9, 3],
+    leadTypes: [3, 7, 9],
+    bassGain: 1.16,
+    leadGain: 1.20,
+    bassCutoff: [0.20, 0.48],
+    leadCutoff: [0.28, 0.74],
+    reverb: { wet: 0.35, decay: 0.58, taps: 6 },
+    melodyChance: 0.72,
+    percCount: 2
+  }
+];
+
 function generateGermanClassicalFilename() {
-  // 100 deutsche Adjektive (maskulin Nominativ, ASCII-kompatibel)
   const adjektive = [
     "erhabener", "feierlicher", "melancholischer", "lyrischer", "sturmischer",
     "zarter", "wuerdevoller", "dramatischer", "schwebender", "klagender",
@@ -237,7 +298,6 @@ function generateGermanClassicalFilename() {
     "verklungener", "nachhallender", "wirbelnder", "gleitender", "ruhender"
   ];
 
-  // 100 deutsche Substantive (maskulin, ASCII-kompatibel)
   const substantive = [
     "akkord", "satz", "choral", "kanon", "satzteil",
     "klang", "ton", "grundton", "oberton", "klangkoerper",
@@ -264,6 +324,35 @@ function generateGermanClassicalFilename() {
   return `klassik_${selectrandom(adjektive)}_${selectrandom(substantive)}.wav`;
 }
 
+function sc2scale(sc, x0) {
+  let s = [x0];
+  for (let i = 0; i < sc.length; ++i) s.push(s[i] + sc[i]);
+  return s;
+}
+
+function makeScale() {
+  const modes = [
+    { name: "Dur", intervals: [2, 2, 1, 2, 2, 2, 1] },
+    { name: "Moll", intervals: [2, 1, 2, 2, 1, 2, 2] },
+    { name: "Harm. Moll", intervals: [2, 1, 2, 2, 1, 3, 1] },
+    { name: "Dorisch", intervals: [2, 1, 2, 2, 2, 1, 2] }
+  ];
+  const chosen = selectrandom(modes);
+  currentModeName = chosen.name;
+
+  let sc = [...chosen.intervals];
+  let n = rand(sc.length);
+  for (let i = 0; i < n; ++i) sc.unshift(sc.pop());
+  sc = sc.concat(sc, sc);
+
+  let scale0 = sc2scale(sc, rand(12) - 12 - 5);
+  scale = [];
+  for (let i = 0; i < scale0.length; ++i) {
+    if (scale0[i] < 12) scale.push(scale0[i]);
+  }
+  if (scale.length === 0) scale = [0];
+}
+
 class Instrument {
   constructor(tone, waveFunction, waveGPU, options = {}) {
     this.tone = tone;
@@ -274,11 +363,15 @@ class Instrument {
     this.allowedPercTypes = options.allowedPercTypes ?? null;
     this.baseRandsOverride = options.randsOverride ? { ...options.randsOverride } : {};
     this.randsRanges = options.randsRanges ? { ...options.randsRanges } : {};
+    this.stepJitter = options.stepJitter ?? 0.08;
+    this.lockType = options.lockType ?? false;
+    this.randomJitter = options.randomJitter ?? 64;
 
     let pan = options.pan ?? (0.15 + Math.random() * 0.7);
     this.chVols = [pan, 1.0 - pan];
 
     this.rands = new Float32Array(24);
+    this.stepRands = new Float32Array(24);
     this.randomizeTimbre();
   }
 
@@ -286,10 +379,19 @@ class Instrument {
     for (let i = 0; i < 24; ++i) {
       this.rands[i] = Math.random();
     }
-    this.rands[0] = 0.25 + Math.random() * 0.55;
-    this.rands[4] = 0.25 + Math.random() * 0.65;
-    this.rands[5] = 0.25 + Math.random() * 0.70;
-    this.rands[17] = Math.random() * 0.25;
+    this.rands[0] = 0.20 + Math.random() * 0.70;
+    this.rands[1] = Math.random();
+    this.rands[2] = Math.random();
+    this.rands[4] = 0.25 + Math.random() * 0.70;
+    this.rands[5] = 0.20 + Math.random() * 0.70;
+    this.rands[6] = Math.random();
+    this.rands[10] = Math.random();
+    this.rands[17] = Math.random() * 0.12;
+    this.rands[19] = Math.random();
+    this.rands[20] = Math.random();
+    this.rands[21] = Math.random();
+    this.rands[22] = Math.random();
+    this.rands[23] = Math.random();
 
     if (this.allowedInstTypes && this.allowedInstTypes.length > 0) {
       const chosenType = selectrandom(this.allowedInstTypes);
@@ -310,300 +412,134 @@ class Instrument {
     }
   }
 
+  buildStepRands(vel) {
+    this.stepRands.set(this.rands);
+    const jitter = this.stepJitter;
+
+    if (jitter > 0) {
+      const modIndices = [0, 2, 3, 7, 8, 9, 17, 19, 20, 21, 22, 23];
+      for (let k = 0; k < modIndices.length; k++) {
+        const idx = modIndices[k];
+        if (this.baseRandsOverride[idx] !== undefined) continue;
+        const delta = (Math.random() - 0.5) * 2.0 * jitter;
+        let nextVal = this.stepRands[idx] + delta;
+        if (this.randsRanges[idx]) {
+          const [minV, maxV] = this.randsRanges[idx];
+          nextVal = Math.max(minV, Math.min(maxV, nextVal));
+        } else {
+          nextVal = clamp01(nextVal);
+        }
+        this.stepRands[idx] = nextVal;
+      }
+    }
+
+    if (!this.lockType) {
+      this.stepRands[6] = this.rands[6];
+      this.stepRands[10] = this.rands[10];
+    }
+
+    return this.stepRands;
+  }
+
   render(buffer, offset, tone, duration, vol) {
+    const n = this.randomJitter > 0 ? rand(this.randomJitter) : 0;
     const channels = 2;
     const isPerc = (this.waveGPU === percussionGPU);
-    const gainScale = (isPerc ? 0.65 : 0.085) * this.gainMult;
-    const effDuration = Math.min(0.95, isPerc ? Math.max(0.22, duration * 1.25) : duration);
+    const gainScale = (isPerc ? 0.68 : 0.145) * this.gainMult;
+    const effDuration = isPerc ? Math.min(1.0, duration * 1.45) : Math.min(1.5, duration);
     const safeTone = Number.isFinite(tone) ? tone : 0;
     const rootOffset = (Array.isArray(scale) && scale.length > 0 && Number.isFinite(scale[0])) ? scale[0] : 0;
-
-    const xs = this.wave(audioCtx.sampleRate, this.tone + safeTone, this.rands, effDuration, this.waveGPU, rootOffset);
-    const maxSamples = Math.min(
-      xs.length,
-      Math.max(2048, Math.ceil((effDuration + 0.20) * audioCtx.sampleRate))
-    );
-
-    const humanizeSamples = rand(Math.floor(audioCtx.sampleRate * 0.008));
+    const activeRands = this.buildStepRands(vol);
 
     for (let channel = 0; channel < channels; channel++) {
       const nowBuffering = buffer.getChannelData(channel);
-      const chGain = gainScale * vol * this.chVols[channel];
-      for (let i = 0; i < maxSamples; ++i) {
-        const pos = i + offset + humanizeSamples;
-        if (pos < nowBuffering.length) {
-          nowBuffering[pos] += xs[i] * chGain;
+      const xs = this.wave(audioCtx.sampleRate, this.tone + safeTone, activeRands, effDuration, this.waveGPU, rootOffset);
+      for (let i = 0; i < xs.length; ++i) {
+        if (i + offset + n < nowBuffering.length) {
+          nowBuffering[i + offset + n] += xs[i] * gainScale * vol * this.chVols[channel];
         }
       }
     }
   }
 }
 
-function sc2scale(sc, x0) {
-  let s = [x0];
-  for (let i = 0; i < sc.length; ++i) s.push(s[i] + sc[i]);
-  return s;
-}
-
-function makeClassicalScale() {
-  const modes = [
-    { name: "Dur", intervals: [2, 2, 1, 2, 2, 2, 1] },
-    { name: "Natürliches Moll", intervals: [2, 1, 2, 2, 1, 2, 2] },
-    { name: "Harmonisches Moll", intervals: [2, 1, 2, 2, 1, 3, 1] }
-  ];
-  const chosen = selectrandom(modes);
-  currentModeName = chosen.name;
-  const sc = chosen.intervals.concat(chosen.intervals, chosen.intervals, chosen.intervals);
-  const root = -21 + rand(8);
-  scale = sc2scale(sc, root);
-}
-
-const CADENCES = [
-  [0, 3, 4, 0],
-  [0, 5, 3, 4],
-  [0, 4, 5, 2, 3, 0, 3, 4],
-  [0, 3, 1, 4],
-  [0, 5, 1, 4, 0, 3, 4, 0]
-];
-
-class ClassicalVoice {
-  constructor(instrument, role, options = {}) {
+class Melody {
+  constructor(stepSize, instrument, options = {}) {
+    this.stepSize = stepSize;
     this.instrument = instrument;
-    this.role = role;
-    this.octaveOffset = options.octaveOffset ?? 7;
-    this.density = options.density ?? 0.7;
-    this.subStyle = options.subStyle ?? 0;
-    this.activeModulo = options.activeModulo ?? 1;
-    this.activeRemainder = options.activeRemainder ?? 0;
-    this.melodyDeg = this.octaveOffset + 4;
-    this.pattern = new Array(16).fill(null);
+    this.index = 0;
+    this.i = 0;
+    this.min = rand(scale.length);
+    this.max = rand(scale.length);
+    this.r = Math.random();
+    this.r2 = Math.random();
+    this.note = 0;
+    this.makeMelodyI = 0;
+    this.durationScale = options.durationScale ?? 1.25;
+    this.gainScale = options.gainScale ?? 1.0;
+    this.timbreEveryBars = options.timbreEveryBars ?? 8;
+    this.pauseFactor = options.pauseFactor ?? 0.30;
+    this.makeMelody();
   }
 
-  getChordTones(chordRoot) {
-    return [
-      chordRoot,
-      chordRoot + 2,
-      chordRoot + 4,
-      chordRoot + 7
-    ];
-  }
-
-  generateBar(barIndex, chordRoot, isPhraseEnd) {
-    this.pattern.fill(null);
-    if (this.activeModulo > 1 && (barIndex % this.activeModulo) !== this.activeRemainder) {
-      return;
+  makeMelody() {
+    this.pauseProb = Math.random() * this.pauseFactor;
+    this.randomProb = 0.25 + Math.random() * 0.75;
+    this.repeatProb = 0.15 + Math.random() * 0.65;
+    this.toneUpProb = 0.20 + Math.random() * 0.75;
+    this.toneDownProb = 0.20 + Math.random() * 0.75;
+    this.min = rand(scale.length);
+    this.max = rand(scale.length);
+    if (this.min > this.max) {
+      let swp = this.min;
+      this.min = this.max;
+      this.max = swp;
     }
-
-    const chord = this.getChordTones(chordRoot);
-    const base = this.octaveOffset;
-
-    if (this.role === "bass") {
-      const style = this.subStyle % 8;
-      if (style === 0) {
-        this.pattern[0] = { deg: base + chord[0], dur: 6.0, vel: 0.90 };
-        this.pattern[8] = { deg: base + (isPhraseEnd ? chord[2] : chord[0]), dur: 6.0, vel: 0.80 };
-      } else if (style === 1) {
-        const walk = [chord[0], chord[2], chord[1], chord[2]];
-        for (let s = 0; s < 16; s += 4) {
-          this.pattern[s] = { deg: base + walk[(s / 4) % 4], dur: 1.5, vel: s === 0 ? 0.90 : 0.78 };
-        }
-      } else if (style === 2) {
-        const fig = [chord[0], chord[1], chord[2], chord[3], chord[2], chord[1], chord[2], chord[0]];
-        for (let s = 0; s < 16; s += 2) {
-          this.pattern[s] = { deg: base + fig[(s / 2) % fig.length], dur: 1.5, vel: (s % 4 === 0) ? 0.80 : 0.66 };
-        }
-      } else if (style === 3) {
-        this.pattern[2] = { deg: base + chord[1], dur: 2.6, vel: 0.84 };
-        this.pattern[10] = { deg: base + chord[2], dur: 2.6, vel: 0.84 };
-      } else if (style === 4) {
-        this.pattern[4] = { deg: base + chord[2], dur: 1.5, vel: 0.84 };
-        this.pattern[12] = { deg: base + chord[3], dur: 1.5, vel: 0.84 };
-      } else if (style === 5) {
-        this.pattern[0] = { deg: base + chord[0], dur: 5.0, vel: 0.88 };
-        this.pattern[14] = { deg: base + chord[2], dur: 1.5, vel: 0.78 };
-      } else if (style === 6) {
-        const arp = [chord[2], chord[3], chord[1], chord[2]];
-        for (let s = 0; s < 16; s += 4) {
-          this.pattern[s] = { deg: base + arp[(s / 4) % 4], dur: 2.4, vel: 0.78 };
-        }
-      } else {
-        if (barIndex % 2 === 0) {
-          this.pattern[0] = { deg: base + chord[0], dur: 5.5, vel: 0.90 };
-          this.pattern[8] = { deg: base + chord[2], dur: 4.5, vel: 0.80 };
-        }
-      }
-    } else if (this.role === "arpeggio") {
-      const style = rand(3);
-      if (style === 1) {
-        const alberti = [chord[0], chord[2], chord[1], chord[2]];
-        for (let s = 0; s < 16; s += 2) {
-          const deg = base + alberti[(s / 2) % 4];
-          const accent = (s % 4 === 0) ? 0.76 : 0.56;
-          this.pattern[s] = { deg, dur: 1.8, vel: accent };
-        }
-      } else if (style === 2 && !isPhraseEnd) {
-        const wave = [chord[0], chord[1], chord[2], chord[3], chord[2], chord[1], chord[2], chord[3]];
-        for (let s = 0; s < 16; s++) {
-          const deg = base + wave[s % wave.length];
-          const accent = (s % 4 === 0) ? 0.70 : 0.48;
-          this.pattern[s] = { deg, dur: 1.0, vel: accent };
-        }
-      } else {
-        const arp = [chord[0], chord[1], chord[2], chord[3], chord[2], chord[1], chord[2], chord[1]];
-        for (let s = 0; s < 16; s += 2) {
-          if (isPhraseEnd && s >= 12) break;
-          const deg = base + arp[(s / 2) % arp.length];
-          const accent = (s % 4 === 0) ? 0.78 : 0.56;
-          this.pattern[s] = { deg, dur: isPhraseEnd && s === 10 ? 4.0 : 1.9, vel: accent };
-        }
-      }
-    } else if (this.role === "stringsPad") {
-      const interval = (barIndex % 2 === 0) ? chord[1] : chord[2];
-      this.pattern[0] = { deg: base + interval, dur: 7.5, vel: 0.62 };
-    } else if (this.role === "lead") {
-      let s = 0;
-      while (s < 16) {
-        const isStrongBeat = (s % 4 === 0);
-        if (isPhraseEnd && s >= 8) {
-          const target = base + (Math.random() < 0.7 ? chord[0] : chord[1]);
-          this.pattern[s] = { deg: target, dur: 6.0, vel: 0.88 };
-          break;
-        }
-
-        if (isStrongBeat || Math.random() < this.density) {
-          if (isStrongBeat) {
-            const candidates = chord.map(c => base + c);
-            let best = candidates[0];
-            let bestDist = 99;
-            for (const c of candidates) {
-              const d = Math.abs(c - this.melodyDeg);
-              if (d < bestDist || (d === bestDist && Math.random() < 0.5)) {
-                best = c;
-                bestDist = d;
-              }
-            }
-            this.melodyDeg = best;
-          } else {
-            const step = selectrandom([-1, 1, -2, 2]);
-            this.melodyDeg = Math.max(base, Math.min(base + 11, this.melodyDeg + step));
-          }
-
-          const lenOptions = isStrongBeat ? [4, 4, 6, 8] : [2, 2, 4];
-          let noteSteps = selectrandom(lenOptions);
-          if (s + noteSteps > 16) noteSteps = 16 - s;
-
-          const vel = isStrongBeat ? (0.84 + Math.random() * 0.14) : (0.65 + Math.random() * 0.15);
-          this.pattern[s] = { deg: this.melodyDeg, dur: noteSteps * 0.92, vel };
-          s += noteSteps;
-        } else {
-          s += 2;
-        }
-      }
-    } else if (this.role === "woodwind") {
-      for (let s = 2; s < 16; s += 4) {
-        if (Math.random() < 0.75) {
-          const toneChoice = selectrandom([chord[1], chord[2], chord[3]]);
-          this.pattern[s] = { deg: base + toneChoice, dur: 2.5, vel: 0.76 + Math.random() * 0.14 };
-        }
-      }
-    } else if (this.role === "horn") {
-      this.pattern[0] = { deg: base + chord[0], dur: 6.0, vel: 0.74 };
-      if (isPhraseEnd) {
-        this.pattern[8] = { deg: base + chord[2], dur: 5.5, vel: 0.78 };
-      }
-    } else if (this.role === "timpani") {
-      this.pattern[0] = { deg: chordRoot, dur: 3.0, vel: 0.94 };
-      this.pattern[8] = { deg: chordRoot + 4, dur: 2.8, vel: 0.84 };
-    } else if (this.role === "timpaniHigh") {
-      this.pattern[4] = { deg: chordRoot + 4, dur: 2.5, vel: 0.84 };
-      this.pattern[12] = { deg: chordRoot, dur: 2.5, vel: 0.88 };
-    } else if (this.role === "granCassa") {
-      this.pattern[0] = { deg: chordRoot, dur: 3.8, vel: 0.95 };
-      if (barIndex % 2 === 1) {
-        this.pattern[8] = { deg: chordRoot, dur: 3.2, vel: 0.85 };
-      }
-    } else if (this.role === "snareDrum") {
-      this.pattern[6] = { deg: chordRoot + 2, dur: 1.2, vel: 0.86 };
-      this.pattern[12] = { deg: chordRoot + 2, dur: 1.2, vel: 0.90 };
-      if (isPhraseEnd) {
-        this.pattern[14] = { deg: chordRoot + 2, dur: 0.8, vel: 0.92 };
-        this.pattern[15] = { deg: chordRoot + 2, dur: 0.8, vel: 0.98 };
-      }
-    } else if (this.role === "cymbals") {
-      if (barIndex % 2 === 0) {
-        this.pattern[0] = { deg: chordRoot + 4, dur: 6.0, vel: 0.90 };
-      }
-    } else if (this.role === "triangle") {
-      for (let s = 2; s < 16; s += 4) {
-        this.pattern[s] = { deg: chordRoot + 4, dur: 1.8, vel: 0.86 };
-      }
-    } else if (this.role === "glockenspiel") {
-      const glockNotes = [chord[2], chord[3], chord[1], chord[2]];
-      for (let s = 0; s < 16; s += 4) {
-        this.pattern[s] = {
-          deg: glockNotes[(barIndex + s / 4) % glockNotes.length],
-          dur: 2.4,
-          vel: 0.88
-        };
-      }
-    } else if (this.role === "tubularBells") {
-      this.pattern[8] = { deg: chordRoot, dur: 5.0, vel: 0.92 };
-    } else if (this.role === "vocal") {
-      const vStyle = this.subStyle % 8;
-      if (vStyle === 0) {
-        let s = 0;
-        while (s < 16) {
-          const isStrong = (s % 4 === 0);
-          if (isStrong) {
-            const candidates = chord.map(c => base + c);
-            this.melodyDeg = candidates.reduce((prev, curr) =>
-              Math.abs(curr - this.melodyDeg) < Math.abs(prev - this.melodyDeg) ? curr : prev
-            );
-          } else {
-            this.melodyDeg = Math.max(base, Math.min(base + 9, this.melodyDeg + selectrandom([-1, 1])));
-          }
-          this.pattern[s] = { deg: this.melodyDeg, dur: 2.8, vel: isStrong ? 0.86 : 0.72 };
-          s += 4;
-        }
-      } else if (vStyle === 1) {
-        this.pattern[0] = { deg: base + chord[1], dur: 7.5, vel: 0.78 };
-        this.pattern[12] = { deg: base + chord[2], dur: 2.8, vel: 0.76 };
-      } else if (vStyle === 2) {
-        this.pattern[4] = { deg: base + chord[2], dur: 3.0, vel: 0.82 };
-        this.pattern[12] = { deg: base + chord[3], dur: 3.0, vel: 0.82 };
-      } else if (vStyle === 3) {
-        const line = [chord[3], chord[2], chord[1], chord[0]];
-        for (let s = 0; s < 16; s += 4) {
-          this.pattern[s] = { deg: base + line[(s / 4) % 4], dur: 2.6, vel: 0.78 };
-        }
-      } else if (vStyle === 4) {
-        this.pattern[2] = { deg: base + chord[1], dur: 2.8, vel: 0.80 };
-        this.pattern[10] = { deg: base + chord[0], dur: 2.8, vel: 0.80 };
-      } else if (vStyle === 5) {
-        const up = [chord[0], chord[1], chord[2], chord[3]];
-        for (let s = 0; s < 16; s += 4) {
-          this.pattern[s] = { deg: base + up[(s / 4) % 4], dur: 2.6, vel: 0.76 };
-        }
-      } else if (vStyle === 6) {
-        this.pattern[8] = { deg: base + chord[2], dur: 6.0, vel: 0.80 };
-      } else {
-        this.pattern[0] = { deg: base + chord[0], dur: 5.0, vel: 0.86 };
-        this.pattern[8] = { deg: base + chord[2], dur: 5.0, vel: 0.82 };
-      }
-    }
+    this.vs = [];
+    for (let i = 0; i < 8; ++i) this.vs.push(1);
+    this.makeMelodyI += 1;
+    this.duration = 0.35 + 0.85 * Math.random();
   }
 
-  playStep(buffer, offset, stepIndex, barIndex, stepDurationSec, phraseEnvelope) {
-    const s = stepIndex % 16;
-    const ev = this.pattern[s];
-    if (!ev) return;
+  play(buffer, offset) {
+    let i = this.i % this.vs.length;
 
-    const idx = Math.max(0, Math.min(scale.length - 1, ev.deg));
-    const noteToPlay = scale[idx];
-    const durSec = ev.dur * stepDurationSec;
-    const finalVel = ev.vel * phraseEnvelope;
+    if (this.i % (this.vs.length * 4) == 0) this.makeMelody();
 
-    this.instrument.render(buffer, offset, noteToPlay, durSec, finalVel);
+    let duration = (0.25 + 0.75 * Math.random()) * this.duration * this.durationScale;
+    let prob = (this.pauseProb + this.randomProb + this.repeatProb + this.toneUpProb + this.toneDownProb) * Math.random();
+    const vol = this.vs[i] * this.gainScale;
+
+    if (prob > 0 && prob < this.pauseProb) {
+    }
+    prob -= this.pauseProb;
+
+    if (prob > 0 && prob < this.randomProb) {
+      this.note = this.min + rand(Math.max(1, this.max - this.min));
+      this.instrument.render(buffer, offset, scale[this.note], duration, vol);
+    }
+    prob -= this.randomProb;
+
+    if (prob > 0 && prob < this.repeatProb) {
+      this.instrument.render(buffer, offset, scale[this.note], duration, vol);
+    }
+    prob -= this.repeatProb;
+
+    if (prob > 0 && prob < this.toneUpProb) {
+      this.note += 1;
+      if (this.note > this.max) this.note = this.min + rand(Math.max(1, this.max - this.min));
+      this.instrument.render(buffer, offset, scale[this.note], duration, vol);
+    }
+    prob -= this.toneUpProb;
+
+    if (prob > 0 && prob < this.toneDownProb) {
+      this.note -= 1;
+      if (this.note < this.min) this.note = this.min + rand(Math.max(1, this.max - this.min));
+      this.instrument.render(buffer, offset, scale[this.note], duration, vol);
+    }
+    prob -= this.toneDownProb;
+
+    this.i += 1;
   }
 }
 
@@ -617,14 +553,7 @@ var readyBuffer = null;
 var activeBuffer = null;
 var lastCompletedBuffer = null;
 
-var voices = [];
-var currentStep = 0;
-var totalSteps = 0;
-var baseStepSamples = 0;
-var stepDurationSec = 0;
-var currentBpm = 84;
-var currentCadence = [0, 3, 4, 0];
-
+var ms = [];
 var source = null;
 var playing = false;
 var needNewTrack = true;
@@ -677,7 +606,6 @@ function switchToReadyTrackAndQueueNext() {
   readyBuffer = null;
   waitingForNextTrack = false;
   needNewTrack = true;
-  currentStep = 0;
   updateNextButtonUI();
 
   stopCurrentPlayback(true);
@@ -719,7 +647,6 @@ async function nextTrack() {
 
   waitingForNextTrack = false;
   needNewTrack = true;
-  currentStep = 0;
   updateNextButtonUI();
   stopCurrentPlayback(true);
   updateDownloadButtonState();
@@ -805,9 +732,9 @@ function downloadBufferWAV() {
 }
 
 function addConcertHallReverb(buffer, options = {}) {
-  const wet = options.wet ?? 0.22;
-  const decay = options.decay ?? 0.48;
-  const taps = options.taps ?? 4;
+  const wet = options.wet ?? 0.28;
+  const decay = options.decay ?? 0.52;
+  const taps = options.taps ?? 5;
 
   const sr = buffer.sampleRate;
   const numChannels = buffer.numberOfChannels;
@@ -829,14 +756,22 @@ function addConcertHallReverb(buffer, options = {}) {
     }
 
     let peak = 0.0;
+    let sumSq = 0.0;
     for (let i = 0; i < data.length; i++) {
-      const abs = Math.abs(data[i]);
+      const v = data[i];
+      const abs = Math.abs(v);
       if (abs > peak) peak = abs;
+      sumSq += v * v;
     }
-    const norm = peak > 0.90 ? (0.90 / peak) : 1.0;
+    const rms = Math.sqrt(sumSq / Math.max(1, data.length));
+    const targetRms = 0.14;
+    let gainFactor = rms > 1e-6 ? Math.min(2.2, Math.max(0.8, targetRms / rms)) : 1.0;
+    if (peak * gainFactor > 0.92) {
+      gainFactor = 0.92 / peak;
+    }
 
     for (let i = 0; i < data.length; i++) {
-      data[i] = data[i] * norm;
+      data[i] = Math.tanh(data[i] * gainFactor * 1.15);
     }
   }
 }
@@ -845,167 +780,80 @@ let instrumentGPU = null;
 let percussionGPU = null;
 
 function buildClassicalArrangement() {
-  currentBpm = 78 + rand(20);
-  stepDurationSec = 60 / currentBpm / 4;
-  baseStepSamples = Math.round(stepDurationSec * audioCtx.sampleRate);
-  totalSteps = Math.floor(frameCount / baseStepSamples);
-  currentStep = 0;
+  activeProfile = selectrandom(CLASSICAL_PROFILES);
+  speed = 0.14 + Math.random() * 0.10;
+  makeScale();
+  ms = [];
 
-  makeClassicalScale();
-  currentCadence = selectrandom(CADENCES);
-  voices = [];
+  const waves = [instrument];
 
-  const bassPresets = [
-    { name: "Kontrabass Arco",   octaveOffset: 0, pan: 0.08, gain: 0.92, instTypes: [9],    subStyle: 0, subOsc: 0.65, cutoff: 0.30, attack: 0.35, mod: 1, rem: 0 },
-    { name: "Pizzicato-Bass",    octaveOffset: 0, pan: 0.92, gain: 1.05, instTypes: [3],    subStyle: 1, subOsc: 0.35, cutoff: 0.58, attack: 0.92, mod: 1, rem: 0 },
-    { name: "Violoncello I",     octaveOffset: 7, pan: 0.18, gain: 0.88, instTypes: [4],    subStyle: 2, subOsc: 0.15, cutoff: 0.50, attack: 0.40, mod: 2, rem: 0 },
-    { name: "Violoncello II",    octaveOffset: 7, pan: 0.82, gain: 0.88, instTypes: [1],    subStyle: 3, subOsc: 0.15, cutoff: 0.48, attack: 0.36, mod: 2, rem: 1 },
-    { name: "Fagott",            octaveOffset: 7, pan: 0.28, gain: 0.92, instTypes: [2],    subStyle: 4, subOsc: 0.10, cutoff: 0.52, attack: 0.65, mod: 1, rem: 0 },
-    { name: "Kontrafagott",      octaveOffset: 0, pan: 0.72, gain: 0.90, instTypes: [6],    subStyle: 5, subOsc: 0.60, cutoff: 0.26, attack: 0.32, mod: 2, rem: 1 },
-    { name: "Bassklarinette",    octaveOffset: 7, pan: 0.38, gain: 0.88, instTypes: [5],    subStyle: 6, subOsc: 0.20, cutoff: 0.46, attack: 0.45, mod: 2, rem: 0 },
-    { name: "Tuba / Basshorn",   octaveOffset: 0, pan: 0.62, gain: 0.90, instTypes: [8],    subStyle: 7, subOsc: 0.45, cutoff: 0.28, attack: 0.30, mod: 4, rem: 0 }
-  ];
-
-  const bassCount = randRange(3, 8);
-  currentBassCount = bassCount;
-  const bassScaleFactor = 1.0 - (bassCount - 3) * 0.05;
-
-  [...bassPresets]
-    .sort(() => Math.random() - 0.5)
-    .slice(0, bassCount)
-    .forEach(bp => {
-      const bassInst = new Instrument(0, wave, instrument, {
-        pan: bp.pan,
-        gainMult: bp.gain * bassScaleFactor,
-        allowedInstTypes: bp.instTypes,
-        randsOverride: {
-          0: bp.cutoff,
-          4: 0.44,
-          5: bp.attack,
-          19: bp.subOsc
-        }
-      });
-      voices.push(new ClassicalVoice(bassInst, "bass", {
-        octaveOffset: bp.octaveOffset,
-        subStyle: bp.subStyle,
-        activeModulo: bp.mod,
-        activeRemainder: bp.rem
-      }));
+  // 1. Bass-Melodien (alle von Beginn an aktiv)
+  for (let i = 0; i < 5; ++i) {
+    const voiceType = activeProfile.bassTypes[i % activeProfile.bassTypes.length];
+    const ins = new Instrument(-12, wave, selectrandom(waves), {
+      pan: 0.12 + (i / 4) * 0.76,
+      gainMult: activeProfile.bassGain * (0.85 + Math.random() * 0.35),
+      stepJitter: 0.09,
+      allowedInstTypes: [voiceType],
+      lockType: true,
+      randsRanges: {
+        0: activeProfile.bassCutoff,
+        19: [0.25, 0.90]
+      }
     });
-
-  const pianoInst = new Instrument(0, wave, instrument, {
-    pan: 0.30,
-    gainMult: 0.82,
-    allowedInstTypes: [1, 3],
-    randsOverride: { 0: 0.54, 2: 0.38, 4: 0.55, 5: 0.88, 19: 0.12 }
-  });
-  voices.push(new ClassicalVoice(pianoInst, "arpeggio", { octaveOffset: 7, activeModulo: 1, activeRemainder: 0 }));
-
-  const stringsPadInst = new Instrument(0, wave, instrument, {
-    pan: 0.70,
-    gainMult: 0.62,
-    allowedInstTypes: [9],
-    randsOverride: { 0: 0.42, 4: 0.35, 5: 0.24, 19: 0.10, 21: 0.65 }
-  });
-  voices.push(new ClassicalVoice(stringsPadInst, "stringsPad", { octaveOffset: 7, activeModulo: 2, activeRemainder: 0 }));
-
-  const leadViolinInst = new Instrument(0, wave, instrument, {
-    pan: 0.16,
-    gainMult: 0.98,
-    allowedInstTypes: [9],
-    randsOverride: { 0: 0.64, 4: 0.45, 5: 0.32, 19: 0.05, 21: 0.72 }
-  });
-  voices.push(new ClassicalVoice(leadViolinInst, "lead", { octaveOffset: 14, density: 0.72 }));
-
-  const woodwindInst = new Instrument(0, wave, instrument, {
-    pan: 0.64,
-    gainMult: 0.82,
-    allowedInstTypes: [2, 5],
-    randsOverride: { 0: 0.44, 2: 0.82, 4: 0.50, 5: 0.40, 19: 0.0 }
-  });
-  voices.push(new ClassicalVoice(woodwindInst, "woodwind", { octaveOffset: 14, activeModulo: 2, activeRemainder: 1 }));
-
-  const hornInst = new Instrument(0, wave, instrument, {
-    pan: 0.84,
-    gainMult: 0.74,
-    allowedInstTypes: [6],
-    randsOverride: { 0: 0.38, 2: 0.25, 4: 0.42, 5: 0.28, 19: 0.12, 21: 0.25 }
-  });
-  voices.push(new ClassicalVoice(hornInst, "horn", { octaveOffset: 7, activeModulo: 4, activeRemainder: 2 }));
-
-  const percussionPresets = [
-    { role: "timpani",      pan: 0.35, gainMult: 1.25, mod: 1, rem: 0, randsOverride: { 10: 0.95, 0: 0.20, 2: 0.40, 5: 0.20, 6: 0.52, 8: 0.14, 17: 0.08 } },
-    { role: "timpaniHigh",  pan: 0.65, gainMult: 1.18, mod: 2, rem: 1, randsOverride: { 10: 0.95, 0: 0.28, 2: 0.35, 5: 0.24, 6: 0.62, 8: 0.16, 17: 0.08 } },
-    { role: "granCassa",    pan: 0.50, gainMult: 1.32, mod: 2, rem: 0, randsOverride: { 10: 0.15, 0: 0.18, 2: 0.25, 4: 0.38, 5: 0.16, 6: 0.48, 8: 0.10, 17: 0.06 } },
-    { role: "snareDrum",    pan: 0.25, gainMult: 1.18, mod: 1, rem: 0, randsOverride: { 10: 0.75, 2: 0.70, 5: 0.42, 6: 0.72, 8: 0.22, 17: 0.24 } },
-    { role: "cymbals",      pan: 0.75, gainMult: 1.12, mod: 4, rem: 0, randsOverride: { 10: 0.85, 5: 0.08, 6: 0.48, 8: 0.12, 17: 0.20, 21: 0.20 } },
-    { role: "triangle",     pan: 0.15, gainMult: 1.20, mod: 2, rem: 1, randsOverride: { 10: 0.65, 2: 0.30, 4: 0.28, 5: 0.18, 6: 0.68, 8: 0.28, 17: 0.04, 20: 0.25 } },
-    { role: "glockenspiel", pan: 0.85, gainMult: 1.22, mod: 2, rem: 0, randsOverride: { 10: 0.55, 5: 0.24, 6: 0.58, 8: 0.20, 17: 0.04 } },
-    { role: "tubularBells", pan: 0.45, gainMult: 1.22, mod: 4, rem: 3, randsOverride: { 10: 0.65, 2: 0.45, 4: 0.20, 5: 0.14, 6: 0.48, 8: 0.18, 17: 0.04, 20: 0.75 } }
-  ];
-
-  const percCount = randRange(3, 8);
-  currentPercCount = percCount;
-  const percScaleFactor = 1.0 - (percCount - 3) * 0.03;
-
-  [...percussionPresets]
-    .sort(() => Math.random() - 0.5)
-    .slice(0, percCount)
-    .forEach(pp => {
-      const percInst = new Instrument(0, wave, percussion, {
-        pan: pp.pan,
-        gainMult: pp.gainMult * percScaleFactor,
-        randsOverride: pp.randsOverride
-      });
-      voices.push(new ClassicalVoice(percInst, pp.role, {
-        octaveOffset: 0,
-        activeModulo: pp.mod,
-        activeRemainder: pp.rem
-      }));
+    const m = new Melody(4, ins, {
+      durationScale: 1.50 + Math.random() * 0.45,
+      gainScale: 1.0,
+      timbreEveryBars: 8,
+      pauseFactor: 0.18
     });
+    m.i = 0;
+    ms.push(m);
+  }
 
-  const vocalPresets = [
-    { name: "Sopran I",    octaveOffset: 14, pan: 0.06, gain: 0.86, instTypes: [7], vowel: 0.10, sub: 0.00, subStyle: 0, mod: 1, rem: 0 },
-    { name: "Sopran II",   octaveOffset: 14, pan: 0.94, gain: 0.84, instTypes: [5], vowel: 0.32, sub: 0.00, subStyle: 2, mod: 2, rem: 1 },
-    { name: "Mezzosopran", octaveOffset: 14, pan: 0.24, gain: 0.82, instTypes: [7], vowel: 0.55, sub: 0.00, subStyle: 4, mod: 2, rem: 0 },
-    { name: "Alt I",       octaveOffset: 7,  pan: 0.76, gain: 0.84, instTypes: [4], vowel: 0.60, sub: 0.00, subStyle: 1, mod: 1, rem: 0 },
-    { name: "Alt II",      octaveOffset: 7,  pan: 0.18, gain: 0.82, instTypes: [7], vowel: 0.15, sub: 0.00, subStyle: 3, mod: 4, rem: 2 },
-    { name: "Tenor I",     octaveOffset: 7,  pan: 0.80, gain: 0.86, instTypes: [7], vowel: 0.85, sub: 0.05, subStyle: 5, mod: 2, rem: 1 },
-    { name: "Tenor II",    octaveOffset: 7,  pan: 0.36, gain: 0.82, instTypes: [1], vowel: 0.38, sub: 0.05, subStyle: 6, mod: 4, rem: 3 },
-    { name: "Bass-Chor",   octaveOffset: 0,  pan: 0.54, gain: 0.88, instTypes: [7], vowel: 0.62, sub: 0.25, subStyle: 7, mod: 2, rem: 0 }
-  ];
-
-  const vocalCount = randRange(3, 8);
-  currentVocalCount = vocalCount;
-  const vocalScaleFactor = 1.0 - (vocalCount - 3) * 0.05;
-
-  [...vocalPresets]
-    .sort(() => Math.random() - 0.5)
-    .slice(0, vocalCount)
-    .forEach((vp, idx) => {
-      const vocalInst = new Instrument(0, wave, instrument, {
-        pan: vp.pan,
-        gainMult: vp.gain * vocalScaleFactor,
-        allowedInstTypes: vp.instTypes,
-        randsOverride: {
-          0: 0.52 + Math.random() * 0.2,
-          4: 0.36,
-          5: 0.24,
-          17: 0.04,
-          19: vp.sub,
-          23: vp.vowel
-        }
-      });
-
-      const voice = new ClassicalVoice(vocalInst, "vocal", {
-        octaveOffset: vp.octaveOffset,
-        subStyle: vp.subStyle,
-        activeModulo: vp.mod,
-        activeRemainder: vp.rem
-      });
-      voice.melodyDeg = vp.octaveOffset + (idx % 4) * 2;
-      voices.push(voice);
+  // 2. Oberstimmen-Melodien (alle von Beginn an aktiv)
+  for (let i = 0; i < 5; ++i) {
+    const voiceType = activeProfile.leadTypes[i % activeProfile.leadTypes.length];
+    const ins = new Instrument(0, wave, selectrandom(waves), {
+      pan: 0.10 + (i / 4) * 0.80,
+      gainMult: activeProfile.leadGain * (0.85 + Math.random() * 0.35),
+      stepJitter: 0.12,
+      allowedInstTypes: [voiceType],
+      lockType: true,
+      randsRanges: {
+        0: activeProfile.leadCutoff,
+        23: [0.0, 1.0]
+      }
     });
+    const m = new Melody(2, ins, {
+      durationScale: 1.35 + Math.random() * 0.45,
+      gainScale: 0.95,
+      timbreEveryBars: 6,
+      pauseFactor: 0.25
+    });
+    m.i = 0;
+    ms.push(m);
+  }
+
+  // 3. Warme Pauken / Gran Cassa (kein Blech: nur Typ 1 und 9, von Beginn an aktiv)
+  for (let i = 0; i < activeProfile.percCount; ++i) {
+    const ins = new Instrument(0, wave, percussion, {
+      pan: 0.25 + i * 0.25,
+      gainMult: 0.85,
+      stepJitter: 0.05,
+      allowedPercTypes: [1, 9],
+      lockType: true,
+      randsRanges: { 0: [0.15, 0.35], 5: [0.15, 0.38] }
+    });
+    const pMel = new Melody(4, ins, {
+      durationScale: 1.25,
+      gainScale: 0.85,
+      timbreEveryBars: 16,
+      pauseFactor: 0.22
+    });
+    pMel.i = 0;
+    ms.push(pMel);
+  }
 }
 
 function startPlayback(buffer, offset = 0) {
@@ -1026,7 +874,7 @@ function startPlayback(buffer, offset = 0) {
 
   gainNode = audioCtx.createGain();
   gainNode.connect(audioCtx.destination);
-  gainNode.gain.value = 0.45;
+  gainNode.gain.value = 0.55;
 
   source.connect(gainNode);
   startTime = audioCtx.currentTime - offset;
@@ -1067,54 +915,42 @@ function makeLoop() {
   }
 
   if (computingBuffer) {
-    const perc = Math.min(100, (currentStep / totalSteps) * 100);
-    const ensembleInfo = `${currentBassCount} Bass, ${currentPercCount} Perc, ${currentVocalCount} Vocals`;
+    var sum = 0;
+    ms.forEach((m) => { sum += m.i; });
+    var perc = Math.min(100, sum * 100 / frameCount / Math.max(1, ms.length));
     document.getElementById("progress").value = perc;
+
+    const label = activeProfile ? activeProfile.name : "Klassik";
     document.getElementById("status").textContent =
       perc < 100
         ? (waitingForNextTrack
-            ? `Komponiere (${currentModeName}, ${currentBpm} BPM | ${ensembleInfo}): ${Math.round(perc)}% – Wechsel danach`
-            : `Komponiere (${currentModeName}, ${currentBpm} BPM | ${ensembleInfo}): ${Math.round(perc)}%`)
-        : `Spielt (${currentModeName}, ${currentBpm} BPM | ${ensembleInfo})`;
+            ? `Komponiere ${label} (${currentModeName}): ${Math.round(perc)}% – Wechsel danach`
+            : `Komponiere ${label} (${currentModeName}): ${Math.round(perc)}%`)
+        : `Spielt: ${label} (${currentModeName})`;
 
-    if (currentStep < totalSteps) {
-      const stepsPerChunk = 1;
-      for (let c = 0; c < stepsPerChunk && currentStep < totalSteps; c++) {
-        const barIndex = Math.floor(currentStep / 16);
-        const stepInBar = currentStep % 16;
-
-        if (stepInBar === 0) {
-          if (barIndex > 0 && barIndex % 16 === 0 && Math.random() < 0.6) {
-            currentCadence = selectrandom(CADENCES);
+    if (perc < 100) {
+      for (let j = 0; j < 4; ++j) {
+        ms.forEach((m) => {
+          let cnt = 2;
+          for (let k = 0; k < cnt; ++k) {
+            if (m.i < frameCount) {
+              const barIndex = Math.floor(m.i / (audioCtx.sampleRate * 2));
+              if (m.timbreEveryBars > 0 && barIndex > 0 && barIndex % m.timbreEveryBars === 0 && Math.random() < 0.02) {
+                m.instrument.randomizeTimbre();
+              }
+              const playChance = (m.instrument.waveGPU === percussionGPU)
+                ? 0.72
+                : (activeProfile ? activeProfile.melodyChance : 0.78);
+              if (Math.random() < playChance) m.play(computingBuffer, m.i);
+              m.i += Math.round(2 * speed * m.stepSize * audioCtx.sampleRate / cnt);
+            } else {
+              m.i = frameCount;
+            }
           }
-          const chordRoot = currentCadence[barIndex % currentCadence.length];
-          const isPhraseEnd = (barIndex % 4 === 3);
-
-          voices.forEach(v => {
-            v.generateBar(barIndex, chordRoot, isPhraseEnd);
-          });
-        }
-
-        const phraseProgress = ((barIndex % 8) * 16 + stepInBar) / 128;
-        const phraseEnvelope = 0.78 + 0.25 * Math.sin(phraseProgress * Math.PI);
-
-        const rubatoFactor = 1.0 + 0.03 * Math.sin(phraseProgress * Math.PI * 2);
-        const offset = Math.floor(currentStep * baseStepSamples);
-
-        if (offset < frameCount) {
-          voices.forEach(v => {
-            v.playStep(computingBuffer, offset, currentStep, barIndex, stepDurationSec * rubatoFactor, phraseEnvelope);
-          });
-        }
-
-        currentStep++;
+        });
       }
     } else {
-      addConcertHallReverb(computingBuffer, {
-        wet: 0.22,
-        decay: 0.48,
-        taps: 4
-      });
+      addConcertHallReverb(computingBuffer, activeProfile ? activeProfile.reverb : { wet: 0.28, decay: 0.52, taps: 5 });
       readyBuffer = computingBuffer;
       lastCompletedBuffer = computingBuffer;
       computingBuffer = null;
@@ -1374,59 +1210,6 @@ function initKernels() {
       const satWave = Math.tanh((1.2 + rands[2] * 1.0) * (subWave + octWave));
       bodyEnv = Math.exp(-tSquashed * (2.2 + rands[5] * 4.0));
       y = satWave * bodyEnv;
-    } else if (percType === 2) {
-      const bend = 1.0 + 0.12 * Math.sin(Math.min(1.0, tSquashed * 6.0) * 3.14159265) * rands[0];
-      const f1 = baseFreq * 1.5 * bend;
-      const m1 = Math.sin(f1 * t * pi2);
-      const m2 = Math.sin(f1 * 2.0 * t * pi2) * 0.55 * Math.exp(-tSquashed * 4.5);
-      const m3 = Math.sin(f1 * 3.01 * t * pi2) * 0.3 * Math.exp(-tSquashed * 8.0);
-      bodyEnv = Math.exp(-tSquashed * (2.6 + rands[5] * 5.0));
-      y = Math.tanh((m1 + m2 + m3) * 0.95) * 0.72 * bodyEnv;
-    } else if (percType === 3) {
-      const woodFreq = baseFreq * 2.0;
-      const pDrop = 1.0 + 0.06 * Math.exp(-t * 90.0);
-      const w1 = Math.sin(woodFreq * pDrop * t * pi2);
-      const w2 = Math.sin(woodFreq * 2.756 * pDrop * t * pi2) * 0.52 * Math.exp(-tSquashed * 14.0);
-      bodyEnv = Math.exp(-tSquashed * (7.5 + rands[5] * 11.0));
-      y = (w1 + w2) * 0.72 * bodyEnv;
-    } else if (percType === 4) {
-      const kFreq = baseFreq * 1.5;
-      const tine1 = Math.sin(kFreq * t * pi2);
-      const tineBuzz = Math.sin(kFreq * 6.24 * t * pi2) * 0.35 * Math.exp(-tSquashed * 16.0);
-      const tineOct = Math.sin(kFreq * 2.0 * t * pi2) * 0.35 * Math.exp(-tSquashed * 5.0);
-      bodyEnv = Math.exp(-tSquashed * (2.0 + rands[5] * 4.2));
-      y = (tine1 + tineBuzz + tineOct) * 0.75 * bodyEnv;
-    } else if (percType === 5) {
-      const hFreq = baseFreq * 2.0;
-      const fund = Math.sin(hFreq * t * pi2);
-      const oct = Math.sin(hFreq * 2.0 * t * pi2) * 0.62 * Math.exp(-tSquashed * 2.8);
-      const fifth = Math.sin(hFreq * 2.98 * t * pi2) * 0.42 * Math.exp(-tSquashed * 4.8);
-      bodyEnv = Math.exp(-tSquashed * (1.8 + rands[5] * 3.6));
-      y = (fund + oct + fifth) * 0.75 * bodyEnv;
-    } else if (percType === 6) {
-      const bellFreq = baseFreq * 2.5;
-      const modRatio = (rands[20] < 0.5) ? 1.41421356 : 1.7320508;
-      const modIdx = (1.2 + rands[2] * 1.8) * Math.exp(-tSquashed * (5.5 + rands[4] * 8.0));
-      const mod = Math.sin(bellFreq * modRatio * t * pi2) * modIdx;
-      const bell = Math.sin(bellFreq * t * pi2 + mod);
-      bodyEnv = Math.exp(-tSquashed * (3.0 + rands[5] * 6.5));
-      y = bell * 0.8 * bodyEnv;
-    } else if (percType === 7) {
-      const shellFreq = baseFreq * 1.3 * (1.0 + 0.25 * Math.exp(-t * 55.0));
-      const shell = Math.sin(shellFreq * t * pi2) * Math.exp(-tSquashed * 9.0);
-      const rim = Math.sin(shellFreq * 2.38 * t * pi2) * 0.45 * Math.exp(-tSquashed * 22.0);
-      const snareNoise = rawNoise * Math.exp(-tSquashed * (6.5 + rands[5] * 10.0)) * (0.52 + rands[2] * 0.3);
-      y = (shell + rim) * 0.65 + snareNoise;
-    } else if (percType === 8) {
-      const mFreq = baseFreq * 4.0;
-      const metal = (
-        Math.sin(mFreq * 1.0 * t * pi2) +
-        Math.sin(mFreq * 1.48 * t * pi2) +
-        Math.sin(mFreq * 2.13 * t * pi2)
-      ) * 0.22;
-      const hatDecay = Math.exp(-tSquashed * (8.0 + rands[5] * 14.0));
-      const shakerRise = (rands[21] > 0.5) ? Math.min(1.0, t / 0.025) : 1.0;
-      y = (rawNoise * 0.78 + metal) * hatDecay * shakerRise * 0.9;
     } else if (percType === 9) {
       const tomFreq = baseFreq * 0.85 * (1.0 + (0.2 + rands[0] * 0.25) * Math.exp(-tSquashed * 10.0));
       const f1 = Math.sin(tomFreq * t * pi2);
@@ -1439,50 +1222,26 @@ function initKernels() {
       const pitchDropAmount = rands[0] * 0.45;
       const dropSpeed = 10.0 + rands[4] * 20.0;
       const pitchMultiplier = 1.0 + pitchDropAmount * Math.exp(-tSquashed * dropSpeed);
-
       const bodyDecayRate = 2.8 + rands[5] * 7.5;
-      const rawBodyEnv = Math.exp(-tSquashed * bodyDecayRate);
-      bodyEnv = Math.pow(Math.max(0.0001, rawBodyEnv), envSquash);
-
+      bodyEnv = Math.pow(Math.max(0.0001, Math.exp(-tSquashed * bodyDecayRate)), envSquash);
       let a = 1.0;
       for (let i = 0; i < 4; i++) {
         if (i < n) {
-          const pMod = (((Math.floor(tone) + i) % 7) + 7) % 7;
-          let pDeg = 0.0;
-          if (pMod === 1) pDeg = 2.0;
-          else if (pMod === 2) pDeg = 4.0;
-          else if (pMod === 3) pDeg = 5.0;
-          else if (pMod === 4) pDeg = 7.0;
-          else if (pMod === 5) pDeg = 9.0;
-          else if (pMod === 6) pDeg = 11.0;
-
-          const pTn = rootOffset + pDeg - 12.0;
-          const pFreq = 440.0 * Math.pow(2.0, pTn / 12.0) * pitchMultiplier;
-          const sineWave = Math.sin(pFreq * t * pi2);
-          const softBody = Math.tanh(1.6 * sineWave);
-          const mix = rands[2];
-          const wave = mix * sineWave + (1.0 - mix) * softBody;
-
-          const partialDecay = Math.exp(-tSquashed * (1.8 + i * 3.5) * (1.2 - 0.5 * rands[3 + i * 4]));
-          y += a * wave * partialDecay;
-          a *= 0.42 + 0.45 * rands[3 + i * 4 + 1];
+          const pFreq = baseFreq * (i + 1) * pitchMultiplier;
+          const wave = Math.tanh(1.6 * Math.sin(pFreq * t * pi2));
+          y += a * wave * Math.exp(-tSquashed * (1.8 + i * 3.5));
+          a *= 0.45;
         }
       }
       y *= bodyEnv;
     }
 
-    const transientAmount = rands[17] * 0.16;
+    const transientAmount = rands[17] * 0.08;
     const transientDecay = Math.exp(-tSquashed * (14.0 + rands[18] * 24.0));
     const transientNoise = rawNoise * transientDecay * transientAmount;
 
-    const clickAmount = rands[8] * 0.14;
-    const clickFreq = 1400.0 + rands[9] * 1800.0;
-    const clickEnv = Math.exp(-t * (160.0 + rands[9] * 160.0));
-    const clickWave = Math.sin(t * clickFreq * pi2) * 0.6 + rawNoise * 0.4;
-    const attackClick = clickWave * clickEnv * clickAmount;
-
-    return Math.tanh((y * tailFade + transientNoise + attackClick) * 0.95) * 0.85;
-  }).setOutput([audioCtx.sampleRate]);
+    return Math.tanh((y * tailFade + transientNoise) * 0.95) * 0.8;
+  }).setOutput([audioCtx.sampleRate / 2]);
 }
 
 async function toggleAudio() {
@@ -1560,7 +1319,7 @@ function percussion(sampleRate, tone, rands, duration, rootOffset) {
   const safeRoot = Number.isFinite(rootOffset) ? rootOffset : 0;
   let xs = percussionGPU(sampleRate, tone, rands, duration, safeRoot);
   xs = normalize(xs);
-  for (let i = 0; i < xs.length; ++i) xs[i] *= 2.5;
+  for (let i = 0; i < xs.length; ++i) xs[i] *= 2.2;
   return xs;
 }
 </script>
