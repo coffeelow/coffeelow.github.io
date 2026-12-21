@@ -1,0 +1,4447 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Italienisch Lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #16a34a;
+      --accent-hover: #15803d;
+      --success: #22c55e;
+      --error: #f43f5e;
+      --warning: #eab308;
+      --border: #334155;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #14532d 55%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(30, 41, 59, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .flag-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #16a34a 0 33%, #f8fafc 33% 66%, #dc2626 66% 100%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .stat-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-pill strong {
+      color: #fff;
+    }
+
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      margin-bottom: 22px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #16a34a, #f8fafc, #dc2626);
+      transition: width 0.35s ease;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      transition: all 0.18s ease;
+      font-weight: 600;
+    }
+
+    .btn-filter {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+
+    .btn-filter:hover,
+    .btn-filter.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-speak:hover {
+      background: rgba(56, 189, 248, 0.28);
+      color: #fff;
+    }
+
+    .btn-speak.speaking {
+      background: #0284c7;
+      color: #fff;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+
+    .lesson-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 10px;
+      margin-bottom: 24px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 12px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .lesson-chip {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .lesson-chip:hover {
+      border-color: #64748b;
+      transform: translateY(-1px);
+    }
+
+    .lesson-chip.current {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    .lesson-chip.completed {
+      border-color: rgba(34, 197, 94, 0.55);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .chip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .chip-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quiz-card {
+      background: rgba(30, 41, 59, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .lesson-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .level-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .lvl-A1 { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-A2 { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-B1 { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-B2 { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+
+    .question-counter {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .question-box {
+      margin-bottom: 22px;
+    }
+
+    .question-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .question-prompt-label {
+      font-size: 0.85rem;
+      color: #86efac;
+      font-weight: 600;
+    }
+
+    .question-text {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .question-hint {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .tts-status {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+      min-height: 1.1em;
+    }
+
+    .options-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+
+    .option-btn {
+      flex: 1;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 15px 16px;
+      border-radius: 12px;
+      text-align: left;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #4ade80;
+      background: #334155;
+    }
+
+    .option-key {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .option-btn.correct {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--success);
+      color: #dcfce7;
+    }
+
+    .option-btn.wrong {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--error);
+      color: #ffe4e6;
+    }
+
+    .option-speak-btn {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      color: #7dd3fc;
+      width: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .option-speak-btn:hover {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.16);
+      color: #fff;
+    }
+
+    .option-speak-btn.speaking {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .feedback-box {
+      display: none;
+      padding: 16px 18px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .feedback-title {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+
+    .feedback-explain {
+      color: #cbd5e1;
+      font-size: 0.93rem;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      padding: 11px 22px;
+      font-size: 0.95rem;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .summary-box {
+      display: none;
+      text-align: center;
+      padding: 24px 12px;
+    }
+
+    .summary-box.show {
+      display: block;
+    }
+
+    .summary-score {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: #4ade80;
+      margin: 10px 0;
+    }
+
+    @media (max-width: 640px) {
+      .quiz-card {
+        padding: 20px;
+      }
+      .question-text {
+        font-size: 1.15rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">IT</div>
+        <div>
+          <h1>Italienisch Lernen mit Multiple Choice</h1>
+          <p>50 Lektionen (A1–B2) · je 10 Vokabeln (Lektion 4: 20 Zahlen) · zufällig IT↔DE</p>
+        </div>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+        <div class="stat-pill">Gesamtpunkte: <strong id="totalScore">0</strong></div>
+        <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header">
+        <span>Kursfortschritt</span>
+        <span id="progressPercent">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="levelFilters">
+        <button class="btn-filter active" data-level="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-level="A1">A1 (1–15)</button>
+        <button class="btn-filter" data-level="A2">A2 (16–28)</button>
+        <button class="btn-filter" data-level="B1">B1 (29–40)</button>
+        <button class="btn-filter" data-level="B2">B2 (41–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn" title="Sprachausgabe stoppen">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn" title="Fortschritt zurücksetzen">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-A1" id="currentLevelBadge">A1</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Übersetzung &amp; Wortschatz</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn" title="Frage und Ausdrücke vorlesen">
+              🔊 Vorlesen
+            </button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+
+        <div class="options-list" id="optionsList"></div>
+
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn" title="Erklärung und Lösung vorlesen">
+              🔊 Lösung vorlesen
+            </button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-A1" id="summaryLevelBadge">A1</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+
+    const LESSONS = [
+      {
+            "id": 1,
+            "level": "A1",
+            "title": "Begrüßung & Verabschiedung",
+            "items": [
+                  {
+                        "it": "Ciao",
+                        "de": "Hallo / Tschüss",
+                        "hint": "Informell",
+                        "exp": "'Ciao' funktioniert für Begrüßung und Abschied im Freundeskreis."
+                  },
+                  {
+                        "it": "Buongiorno",
+                        "de": "Guten Morgen / Guten Tag",
+                        "hint": "Am Vormittag",
+                        "exp": "'Buongiorno' nutzt man bis zum frühen Nachmittag."
+                  },
+                  {
+                        "it": "Buonasera",
+                        "de": "Guten Abend",
+                        "hint": "Am Abend",
+                        "exp": "'Buonasera' verwendet man ab dem Nachmittag/Abend."
+                  },
+                  {
+                        "it": "Buonanotte",
+                        "de": "Gute Nacht",
+                        "hint": "Vor dem Schlafen",
+                        "exp": "'Buonanotte' sagt man beim Zubettgehen."
+                  },
+                  {
+                        "it": "Arrivederci",
+                        "de": "Auf Wiedersehen",
+                        "hint": "Standard-Abschied",
+                        "exp": "'Arrivederci' ist der höfliche Standardabschied."
+                  },
+                  {
+                        "it": "Arrivederla",
+                        "de": "Auf Wiedersehen (sehr formell)",
+                        "hint": "Förmlich",
+                        "exp": "'Arrivederla' wirkt besonders distanziert/formell."
+                  },
+                  {
+                        "it": "A presto",
+                        "de": "Bis bald",
+                        "hint": "Beim Abschied",
+                        "exp": "'A presto' bedeutet wörtlich 'auf bald'."
+                  },
+                  {
+                        "it": "A domani",
+                        "de": "Bis morgen",
+                        "hint": "Verabredung",
+                        "exp": "'A domani' = bis morgen."
+                  },
+                  {
+                        "it": "Salve",
+                        "de": "Guten Tag / Hallo (neutral)",
+                        "hint": "Neutral",
+                        "exp": "'Salve' ist eine neutrale Begrüßung ohne Du/Sie-Festlegung."
+                  },
+                  {
+                        "it": "Ci vediamo",
+                        "de": "Wir sehen uns",
+                        "hint": "Locker",
+                        "exp": "'Ci vediamo' entspricht 'bis dann'."
+                  }
+            ]
+      },
+      {
+            "id": 2,
+            "level": "A1",
+            "title": "Vorstellen & Höflichkeit",
+            "items": [
+                  {
+                        "it": "Mi chiamo Marco",
+                        "de": "Ich heiße Marco",
+                        "hint": "Eigener Name",
+                        "exp": "'Chiamarsi' = heißen."
+                  },
+                  {
+                        "it": "Come si chiama?",
+                        "de": "Wie heißen Sie?",
+                        "hint": "Höflich (Lei)",
+                        "exp": "'Come si chiama?' fragt formell nach dem Namen."
+                  },
+                  {
+                        "it": "Piacere",
+                        "de": "Freut mich",
+                        "hint": "Nach dem Kennenlernen",
+                        "exp": "'Piacere' ist die Kurzform von 'Piacere di conoscerla'."
+                  },
+                  {
+                        "it": "Per favore",
+                        "de": "Bitte",
+                        "hint": "Höflichkeitswort",
+                        "exp": "'Per favore' = bitte."
+                  },
+                  {
+                        "it": "Grazie",
+                        "de": "Danke",
+                        "hint": "Standard-Dank",
+                        "exp": "'Grazie' = danke."
+                  },
+                  {
+                        "it": "Prego",
+                        "de": "Bitte sehr / Gern geschehen",
+                        "hint": "Antwort auf Danke",
+                        "exp": "'Prego' ist die Standardantwort auf 'grazie'."
+                  },
+                  {
+                        "it": "Scusi",
+                        "de": "Entschuldigen Sie",
+                        "hint": "Höfliche Unterbrechung",
+                        "exp": "'Scusi' nutzt man im Singular formell."
+                  },
+                  {
+                        "it": "Mi dispiace",
+                        "de": "Es tut mir leid",
+                        "hint": "Bedauern",
+                        "exp": "'Mi dispiace' drückt Mitgefühl oder Bedauern aus."
+                  },
+                  {
+                        "it": "Sono tedesco / tedesca",
+                        "de": "Ich bin Deutscher / Deutsche",
+                        "hint": "Nationalität",
+                        "exp": "'Tedesco' (m.) / 'tedesca' (f.) = deutsch."
+                  },
+                  {
+                        "it": "Di dov'è?",
+                        "de": "Woher kommen Sie?",
+                        "hint": "Herkunft",
+                        "exp": "'Di dov'è?' fragt höflich nach der Herkunft."
+                  }
+            ]
+      },
+      {
+            "id": 3,
+            "level": "A1",
+            "title": "Alphabet & Aussprache",
+            "items": [
+                  {
+                        "it": "C + e/i",
+                        "de": "tsch (wie cello)",
+                        "hint": "Palatales c",
+                        "exp": "Vor e/i klingt 'c' wie 'tsch', vor a/o/u wie 'k'."
+                  },
+                  {
+                        "it": "CH + e/i",
+                        "de": "k (wie che)",
+                        "hint": "Harter Laut",
+                        "exp": "'ch' macht c vor e/i hart wie 'k'."
+                  },
+                  {
+                        "it": "G + e/i",
+                        "de": "dsch (wie gelato)",
+                        "hint": "Palatales g",
+                        "exp": "Vor e/i klingt 'g' wie 'dsch', vor a/o/u wie 'g'."
+                  },
+                  {
+                        "it": "GL + i",
+                        "de": "lj (ähnlich wie Milliarde)",
+                        "hint": "Mouilliert",
+                        "exp": "'gli' klingt weich wie 'lj' (z. B. 'famiglia')."
+                  },
+                  {
+                        "it": "GN",
+                        "de": "nj (wie span. ñ)",
+                        "hint": "Nasal",
+                        "exp": "'gn' klingt wie 'nj' (z. B. 'gnocchi')."
+                  },
+                  {
+                        "it": "SC + e/i",
+                        "de": "sch (wie scena)",
+                        "hint": "Zischlaut",
+                        "exp": "'sc' vor e/i entspricht deutschem 'sch'."
+                  },
+                  {
+                        "it": "H",
+                        "de": "stumm (kein Laut)",
+                        "hint": "Orthografie",
+                        "exp": "Im Italienischen ist 'h' stumm (z. B. 'ho', 'hanno')."
+                  },
+                  {
+                        "it": "Z",
+                        "de": "ts oder ds",
+                        "hint": "Scharf/stimmhaft",
+                        "exp": "'z' klingt je nach Wort wie 'ts' ('grazie') oder 'ds' ('zero')."
+                  },
+                  {
+                        "it": "Q",
+                        "de": "kw (wie quadro)",
+                        "hint": "Immer mit u",
+                        "exp": "'q' steht immer vor 'u' und einem weiteren Vokal."
+                  },
+                  {
+                        "it": "R",
+                        "de": "gerolltes Zungenspitzen-r",
+                        "hint": "Konsonant",
+                        "exp": "Das italienische 'r' wird deutlich gerollt."
+                  }
+            ]
+      },
+      {
+            "id": 4,
+            "level": "A1",
+            "title": "Zahlen 1 bis 20",
+            "items": [
+                  {
+                        "it": "uno",
+                        "de": "eins",
+                        "hint": "1",
+                        "exp": "'uno' = 1."
+                  },
+                  {
+                        "it": "due",
+                        "de": "zwei",
+                        "hint": "2",
+                        "exp": "'due' = 2."
+                  },
+                  {
+                        "it": "tre",
+                        "de": "drei",
+                        "hint": "3",
+                        "exp": "'tre' = 3."
+                  },
+                  {
+                        "it": "quattro",
+                        "de": "vier",
+                        "hint": "4",
+                        "exp": "'quattro' = 4."
+                  },
+                  {
+                        "it": "cinque",
+                        "de": "fünf",
+                        "hint": "5",
+                        "exp": "'cinque' = 5."
+                  },
+                  {
+                        "it": "sei",
+                        "de": "sechs",
+                        "hint": "6",
+                        "exp": "'sei' = 6."
+                  },
+                  {
+                        "it": "sette",
+                        "de": "sieben",
+                        "hint": "7",
+                        "exp": "'sette' = 7."
+                  },
+                  {
+                        "it": "otto",
+                        "de": "acht",
+                        "hint": "8",
+                        "exp": "'otto' = 8."
+                  },
+                  {
+                        "it": "nove",
+                        "de": "neun",
+                        "hint": "9",
+                        "exp": "'nove' = 9."
+                  },
+                  {
+                        "it": "dieci",
+                        "de": "zehn",
+                        "hint": "10",
+                        "exp": "'dieci' = 10."
+                  },
+                  {
+                        "it": "undici",
+                        "de": "elf",
+                        "hint": "11",
+                        "exp": "'undici' = 11."
+                  },
+                  {
+                        "it": "dodici",
+                        "de": "zwölf",
+                        "hint": "12",
+                        "exp": "'dodici' = 12."
+                  },
+                  {
+                        "it": "tredici",
+                        "de": "dreizehn",
+                        "hint": "13",
+                        "exp": "'tredici' = 13."
+                  },
+                  {
+                        "it": "quattordici",
+                        "de": "vierzehn",
+                        "hint": "14",
+                        "exp": "'quattordici' = 14."
+                  },
+                  {
+                        "it": "quindici",
+                        "de": "fünfzehn",
+                        "hint": "15",
+                        "exp": "'quindici' = 15."
+                  },
+                  {
+                        "it": "sedici",
+                        "de": "sechzehn",
+                        "hint": "16",
+                        "exp": "'sedici' = 16."
+                  },
+                  {
+                        "it": "diciassette",
+                        "de": "siebzehn",
+                        "hint": "17",
+                        "exp": "'diciassette' = 17."
+                  },
+                  {
+                        "it": "diciotto",
+                        "de": "achtzehn",
+                        "hint": "18",
+                        "exp": "'diciotto' = 18."
+                  },
+                  {
+                        "it": "diciannove",
+                        "de": "neunzehn",
+                        "hint": "19",
+                        "exp": "'diciannove' = 19."
+                  },
+                  {
+                        "it": "venti",
+                        "de": "zwanzig",
+                        "hint": "20",
+                        "exp": "'venti' = 20."
+                  }
+            ]
+      },
+      {
+            "id": 5,
+            "level": "A1",
+            "title": "Farben",
+            "items": [
+                  {
+                        "it": "rosso",
+                        "de": "rot",
+                        "hint": "Farbe",
+                        "exp": "'rosso' = rot."
+                  },
+                  {
+                        "it": "bianco",
+                        "de": "weiß",
+                        "hint": "Farbe",
+                        "exp": "'bianco' = weiß."
+                  },
+                  {
+                        "it": "blu",
+                        "de": "blau (dunkel/unveränderlich)",
+                        "hint": "Farbe",
+                        "exp": "'blu' bleibt im Plural unverändert."
+                  },
+                  {
+                        "it": "verde",
+                        "de": "grün",
+                        "hint": "Farbe",
+                        "exp": "'verde' = grün."
+                  },
+                  {
+                        "it": "giallo",
+                        "de": "gelb",
+                        "hint": "Farbe",
+                        "exp": "'giallo' = gelb."
+                  },
+                  {
+                        "it": "nero",
+                        "de": "schwarz",
+                        "hint": "Farbe",
+                        "exp": "'nero' = schwarz."
+                  },
+                  {
+                        "it": "viola",
+                        "de": "lila / violett",
+                        "hint": "Farbe",
+                        "exp": "'viola' = violett."
+                  },
+                  {
+                        "it": "grigio",
+                        "de": "grau",
+                        "hint": "Farbe",
+                        "exp": "'grigio' = grau."
+                  },
+                  {
+                        "it": "arancione",
+                        "de": "orange",
+                        "hint": "Farbe",
+                        "exp": "'arancione' = orange."
+                  },
+                  {
+                        "it": "rosa",
+                        "de": "rosa",
+                        "hint": "Farbe",
+                        "exp": "'rosa' = rosa."
+                  }
+            ]
+      },
+      {
+            "id": 6,
+            "level": "A1",
+            "title": "Ja, Nein & Grundfragen",
+            "items": [
+                  {
+                        "it": "Sì",
+                        "de": "Ja",
+                        "hint": "Zustimmung",
+                        "exp": "'Sì' = ja (mit Akzent)."
+                  },
+                  {
+                        "it": "No",
+                        "de": "Nein",
+                        "hint": "Ablehnung",
+                        "exp": "'No' = nein."
+                  },
+                  {
+                        "it": "Che cosa?",
+                        "de": "Was?",
+                        "hint": "Fragewort",
+                        "exp": "'Che cosa?' / 'Cosa?' / 'Che?' = was?"
+                  },
+                  {
+                        "it": "Dove?",
+                        "de": "Wo?",
+                        "hint": "Ortsfrage",
+                        "exp": "'Dove?' = wo?"
+                  },
+                  {
+                        "it": "Non capisco",
+                        "de": "Ich verstehe nicht",
+                        "hint": "Verständnis",
+                        "exp": "'capire' = verstehen."
+                  },
+                  {
+                        "it": "Chi?",
+                        "de": "Wer?",
+                        "hint": "Personenfrage",
+                        "exp": "'Chi?' = wer?"
+                  },
+                  {
+                        "it": "Quando?",
+                        "de": "Wann?",
+                        "hint": "Zeitfrage",
+                        "exp": "'Quando?' = wann?"
+                  },
+                  {
+                        "it": "Perché?",
+                        "de": "Warum? / Weil",
+                        "hint": "Ursache",
+                        "exp": "'Perché?' fragt nach dem Grund und antwortet auch darauf."
+                  },
+                  {
+                        "it": "Come?",
+                        "de": "Wie?",
+                        "hint": "Art und Weise",
+                        "exp": "'Come?' = wie?"
+                  },
+                  {
+                        "it": "Forse",
+                        "de": "Vielleicht",
+                        "hint": "Unsicherheit",
+                        "exp": "'Forse' = vielleicht."
+                  }
+            ]
+      },
+      {
+            "id": 7,
+            "level": "A1",
+            "title": "Artikel & 'essere' (sein)",
+            "items": [
+                  {
+                        "it": "il libro",
+                        "de": "das Buch (bestimmt, m.)",
+                        "hint": "Artikel il",
+                        "exp": "'il' steht vor vielen männlichen Konsonanten."
+                  },
+                  {
+                        "it": "lo studente",
+                        "de": "der Student",
+                        "hint": "Artikel lo",
+                        "exp": "'lo' steht vor s+Konsonant, z, gn, ps, x, y."
+                  },
+                  {
+                        "it": "la casa",
+                        "de": "das Haus (bestimmt, f.)",
+                        "hint": "Artikel la",
+                        "exp": "'la' = weiblicher bestimmter Artikel."
+                  },
+                  {
+                        "it": "l'amico",
+                        "de": "der Freund",
+                        "hint": "Elision",
+                        "exp": "Vor Vokal wird 'lo'/'la' zu 'l''."
+                  },
+                  {
+                        "it": "un caffè",
+                        "de": "ein Kaffee",
+                        "hint": "Unbestimmt m.",
+                        "exp": "'un' = unbestimmter Artikel maskulin."
+                  },
+                  {
+                        "it": "una pizza",
+                        "de": "eine Pizza",
+                        "hint": "Unbestimmt f.",
+                        "exp": "'una' = unbestimmter Artikel feminin."
+                  },
+                  {
+                        "it": "Siamo tedeschi",
+                        "de": "Wir sind Deutsche",
+                        "hint": "essere 1. Pl.",
+                        "exp": "'siamo' = wir sind."
+                  },
+                  {
+                        "it": "Sei stanco",
+                        "de": "Du bist müde",
+                        "hint": "essere 2. Sg.",
+                        "exp": "'sei' = du bist."
+                  },
+                  {
+                        "it": "Sono a casa",
+                        "de": "Ich bin zu Hause",
+                        "hint": "essere 1. Sg.",
+                        "exp": "'sono' = ich bin."
+                  },
+                  {
+                        "it": "Non è vero",
+                        "de": "Das ist nicht wahr",
+                        "hint": "Verneinung",
+                        "exp": "'non' steht direkt vor dem Verb."
+                  }
+            ]
+      },
+      {
+            "id": 8,
+            "level": "A1",
+            "title": "Familie & Verwandte",
+            "items": [
+                  {
+                        "it": "la madre / la mamma",
+                        "de": "Mutter / Mama",
+                        "hint": "Familie",
+                        "exp": "'madre' ist neutral, 'mamma' familiär."
+                  },
+                  {
+                        "it": "il padre / il papà",
+                        "de": "Vater / Papa",
+                        "hint": "Familie",
+                        "exp": "'padre' ist neutral, 'papà' familiär."
+                  },
+                  {
+                        "it": "il fratello",
+                        "de": "Bruder",
+                        "hint": "Geschwister",
+                        "exp": "'fratello' = Bruder."
+                  },
+                  {
+                        "it": "la sorella",
+                        "de": "Schwester",
+                        "hint": "Geschwister",
+                        "exp": "'sorella' = Schwester."
+                  },
+                  {
+                        "it": "il bambino",
+                        "de": "Kind / Junge",
+                        "hint": "Kinder",
+                        "exp": "'bambino' = Kind/Junge."
+                  },
+                  {
+                        "it": "la famiglia",
+                        "de": "Familie",
+                        "hint": "Gesamte Gruppe",
+                        "exp": "'famiglia' = Familie."
+                  },
+                  {
+                        "it": "il nonno",
+                        "de": "Großvater / Opa",
+                        "hint": "Großeltern",
+                        "exp": "'nonno' = Opa."
+                  },
+                  {
+                        "it": "la nonna",
+                        "de": "Großmutter / Oma",
+                        "hint": "Großeltern",
+                        "exp": "'nonna' = Oma."
+                  },
+                  {
+                        "it": "il marito",
+                        "de": "Ehemann",
+                        "hint": "Partnerschaft",
+                        "exp": "'marito' = Ehemann."
+                  },
+                  {
+                        "it": "la moglie",
+                        "de": "Ehefrau",
+                        "hint": "Partnerschaft",
+                        "exp": "'moglie' = Ehefrau."
+                  }
+            ]
+      },
+      {
+            "id": 9,
+            "level": "A1",
+            "title": "Wochentage & Tageszeiten",
+            "items": [
+                  {
+                        "it": "lunedì",
+                        "de": "Montag",
+                        "hint": "Wochentag",
+                        "exp": "'lunedì' = Montag."
+                  },
+                  {
+                        "it": "martedì",
+                        "de": "Dienstag",
+                        "hint": "Wochentag",
+                        "exp": "'martedì' = Dienstag."
+                  },
+                  {
+                        "it": "mercoledì",
+                        "de": "Mittwoch",
+                        "hint": "Wochentag",
+                        "exp": "'mercoledì' = Mittwoch."
+                  },
+                  {
+                        "it": "giovedì",
+                        "de": "Donnerstag",
+                        "hint": "Wochentag",
+                        "exp": "'giovedì' = Donnerstag."
+                  },
+                  {
+                        "it": "venerdì",
+                        "de": "Freitag",
+                        "hint": "Wochentag",
+                        "exp": "'venerdì' = Freitag."
+                  },
+                  {
+                        "it": "sabato",
+                        "de": "Samstag",
+                        "hint": "Wochenende",
+                        "exp": "'sabato' = Samstag."
+                  },
+                  {
+                        "it": "domenica",
+                        "de": "Sonntag",
+                        "hint": "Wochenende",
+                        "exp": "'domenica' = Sonntag."
+                  },
+                  {
+                        "it": "oggi",
+                        "de": "heute",
+                        "hint": "Zeitangabe",
+                        "exp": "'oggi' = heute."
+                  },
+                  {
+                        "it": "ieri",
+                        "de": "gestern",
+                        "hint": "Vergangenheit",
+                        "exp": "'ieri' = gestern."
+                  },
+                  {
+                        "it": "la sera",
+                        "de": "Abend",
+                        "hint": "Tageszeit",
+                        "exp": "'la sera' = der Abend."
+                  }
+            ]
+      },
+      {
+            "id": 10,
+            "level": "A1",
+            "title": "Essen & Trinken im Alltag",
+            "items": [
+                  {
+                        "it": "l'acqua",
+                        "de": "Wasser",
+                        "hint": "Getränk",
+                        "exp": "'acqua' = Wasser."
+                  },
+                  {
+                        "it": "Buon appetito",
+                        "de": "Guten Appetit",
+                        "hint": "Tischgruß",
+                        "exp": "'Buon appetito' wünscht guten Appetit."
+                  },
+                  {
+                        "it": "il pane",
+                        "de": "Brot",
+                        "hint": "Grundnahrungsmittel",
+                        "exp": "'pane' = Brot."
+                  },
+                  {
+                        "it": "il tè",
+                        "de": "Tee",
+                        "hint": "Heißgetränk",
+                        "exp": "'tè' = Tee."
+                  },
+                  {
+                        "it": "il caffè",
+                        "de": "Kaffee",
+                        "hint": "Heißgetränk",
+                        "exp": "'caffè' = Kaffee."
+                  },
+                  {
+                        "it": "il latte",
+                        "de": "Milch",
+                        "hint": "Getränk",
+                        "exp": "'latte' = Milch."
+                  },
+                  {
+                        "it": "il formaggio",
+                        "de": "Käse",
+                        "hint": "Lebensmittel",
+                        "exp": "'formaggio' = Käse."
+                  },
+                  {
+                        "it": "l'uovo",
+                        "de": "Ei",
+                        "hint": "Lebensmittel",
+                        "exp": "'uovo' = Ei."
+                  },
+                  {
+                        "it": "la zuppa",
+                        "de": "Suppe",
+                        "hint": "Vorspeise",
+                        "exp": "'zuppa' = Suppe."
+                  },
+                  {
+                        "it": "la carne",
+                        "de": "Fleisch",
+                        "hint": "Hauptgericht",
+                        "exp": "'carne' = Fleisch."
+                  }
+            ]
+      },
+      {
+            "id": 11,
+            "level": "A1",
+            "title": "Im Café & Restaurant",
+            "items": [
+                  {
+                        "it": "Un'acqua, per favore",
+                        "de": "Ein Wasser, bitte",
+                        "hint": "Bestellung",
+                        "exp": "'acqua' ist feminin, daher 'un''."
+                  },
+                  {
+                        "it": "Il conto, per favore",
+                        "de": "Die Rechnung, bitte",
+                        "hint": "Am Ende",
+                        "exp": "'il conto' = die Rechnung."
+                  },
+                  {
+                        "it": "È buonissimo",
+                        "de": "Das ist sehr lecker",
+                        "hint": "Geschmack",
+                        "exp": "'buonissimo' = Superlativ von buono."
+                  },
+                  {
+                        "it": "il menu",
+                        "de": "Speisekarte",
+                        "hint": "Auswahl",
+                        "exp": "'menu' = Speisekarte."
+                  },
+                  {
+                        "it": "il tavolo",
+                        "de": "Tisch",
+                        "hint": "Sitzplatz",
+                        "exp": "'tavolo' = Tisch."
+                  },
+                  {
+                        "it": "la sedia",
+                        "de": "Stuhl",
+                        "hint": "Sitzmöbel",
+                        "exp": "'sedia' = Stuhl."
+                  },
+                  {
+                        "it": "la forchetta",
+                        "de": "Gabel",
+                        "hint": "Besteck",
+                        "exp": "'forchetta' = Gabel."
+                  },
+                  {
+                        "it": "il coltello",
+                        "de": "Messer",
+                        "hint": "Besteck",
+                        "exp": "'coltello' = Messer."
+                  },
+                  {
+                        "it": "il cucchiaio",
+                        "de": "Löffel",
+                        "hint": "Besteck",
+                        "exp": "'cucchiaio' = Löffel."
+                  },
+                  {
+                        "it": "la mancia",
+                        "de": "Trinkgeld",
+                        "hint": "Bezahlen",
+                        "exp": "'mancia' = Trinkgeld."
+                  }
+            ]
+      },
+      {
+            "id": 12,
+            "level": "A1",
+            "title": "Orte in der Stadt & Wegbeschreibung",
+            "items": [
+                  {
+                        "it": "giri a sinistra",
+                        "de": "biegen Sie links ab",
+                        "hint": "Richtung",
+                        "exp": "'sinistra' = links."
+                  },
+                  {
+                        "it": "giri a destra",
+                        "de": "biegen Sie rechts ab",
+                        "hint": "Richtung",
+                        "exp": "'destra' = rechts."
+                  },
+                  {
+                        "it": "sempre dritto",
+                        "de": "immer geradeaus",
+                        "hint": "Wegbeschreibung",
+                        "exp": "'dritto' = geradeaus."
+                  },
+                  {
+                        "it": "l'ospedale",
+                        "de": "Krankenhaus",
+                        "hint": "Gebäude",
+                        "exp": "'ospedale' = Krankenhaus."
+                  },
+                  {
+                        "it": "vicino",
+                        "de": "nah / in der Nähe",
+                        "hint": "Entfernung",
+                        "exp": "'vicino' = nah."
+                  },
+                  {
+                        "it": "lontano",
+                        "de": "weit / entfernt",
+                        "hint": "Entfernung",
+                        "exp": "'lontano' = weit."
+                  },
+                  {
+                        "it": "la via",
+                        "de": "Straße",
+                        "hint": "Stadt",
+                        "exp": "'via' = Straße."
+                  },
+                  {
+                        "it": "la piazza",
+                        "de": "Platz",
+                        "hint": "Stadtzentrum",
+                        "exp": "'piazza' = Platz."
+                  },
+                  {
+                        "it": "il ponte",
+                        "de": "Brücke",
+                        "hint": "Überquerung",
+                        "exp": "'ponte' = Brücke."
+                  },
+                  {
+                        "it": "l'uscita",
+                        "de": "Ausgang",
+                        "hint": "Orientierung",
+                        "exp": "'uscita' = Ausgang."
+                  }
+            ]
+      },
+      {
+            "id": 13,
+            "level": "A1",
+            "title": "Einkaufen & Preise",
+            "items": [
+                  {
+                        "it": "Quanto costa?",
+                        "de": "Wie viel kostet das?",
+                        "hint": "Preisfrage",
+                        "exp": "'Quanto costa?' = Wie viel kostet das?"
+                  },
+                  {
+                        "it": "troppo caro",
+                        "de": "zu teuer",
+                        "hint": "Preis",
+                        "exp": "'caro' = teuer."
+                  },
+                  {
+                        "it": "economico",
+                        "de": "günstig / billig",
+                        "hint": "Preis",
+                        "exp": "'economico' = preiswert."
+                  },
+                  {
+                        "it": "lo sconto",
+                        "de": "Rabatt / Ermäßigung",
+                        "hint": "Angebot",
+                        "exp": "'sconto' = Rabatt."
+                  },
+                  {
+                        "it": "Posso pagare con carta?",
+                        "de": "Kann ich mit Karte zahlen?",
+                        "hint": "Kasse",
+                        "exp": "'pagare con carta' = mit Karte zahlen."
+                  },
+                  {
+                        "it": "in contanti",
+                        "de": "in bar",
+                        "hint": "Zahlungsart",
+                        "exp": "'contanti' = Bargeld."
+                  },
+                  {
+                        "it": "la cassa",
+                        "de": "Kasse",
+                        "hint": "Geschäft",
+                        "exp": "'cassa' = Kasse."
+                  },
+                  {
+                        "it": "il sacchetto",
+                        "de": "Einkaufstüte",
+                        "hint": "Transport",
+                        "exp": "'sacchetto' = Tüte."
+                  },
+                  {
+                        "it": "la taglia",
+                        "de": "Größe (Kleidung)",
+                        "hint": "Anprobe",
+                        "exp": "'taglia' = Konfektionsgröße."
+                  },
+                  {
+                        "it": "lo scontrino",
+                        "de": "Kassenbon",
+                        "hint": "Beleg",
+                        "exp": "'scontrino' = Kassenbon."
+                  }
+            ]
+      },
+      {
+            "id": 14,
+            "level": "A1",
+            "title": "Präsens (Verben auf -are, -ere, -ire)",
+            "items": [
+                  {
+                        "it": "Vengo subito",
+                        "de": "Ich komme sofort",
+                        "hint": "venire",
+                        "exp": "'vengo' = ich komme."
+                  },
+                  {
+                        "it": "Non vado",
+                        "de": "Ich gehe nicht",
+                        "hint": "andare",
+                        "exp": "'vado' = ich gehe."
+                  },
+                  {
+                        "it": "Leggo un libro",
+                        "de": "Ich lese ein Buch",
+                        "hint": "leggere",
+                        "exp": "'leggo' = ich lese."
+                  },
+                  {
+                        "it": "Che cosa fai?",
+                        "de": "Was machst du?",
+                        "hint": "fare",
+                        "exp": "'fai' = du machst."
+                  },
+                  {
+                        "it": "Scrivo una mail",
+                        "de": "Ich schreibe eine E-Mail",
+                        "hint": "scrivere",
+                        "exp": "'scrivo' = ich schreibe."
+                  },
+                  {
+                        "it": "Bevo acqua",
+                        "de": "Ich trinke Wasser",
+                        "hint": "bere",
+                        "exp": "'bevo' = ich trinke."
+                  },
+                  {
+                        "it": "Mangio la pasta",
+                        "de": "Ich esse Pasta",
+                        "hint": "mangiare",
+                        "exp": "'mangio' = ich esse."
+                  },
+                  {
+                        "it": "Aspetto il treno",
+                        "de": "Ich warte auf den Zug",
+                        "hint": "aspettare",
+                        "exp": "'aspetto' = ich warte."
+                  },
+                  {
+                        "it": "Capisco bene",
+                        "de": "Ich verstehe gut",
+                        "hint": "capire",
+                        "exp": "'capisco' = ich verstehe."
+                  },
+                  {
+                        "it": "So la risposta",
+                        "de": "Ich kenne die Antwort",
+                        "hint": "sapere",
+                        "exp": "'so' = ich weiß."
+                  }
+            ]
+      },
+      {
+            "id": 15,
+            "level": "A1",
+            "title": "Präpositionen & 'c'è / ci sono'",
+            "items": [
+                  {
+                        "it": "Sono a casa",
+                        "de": "Ich bin zu Hause",
+                        "hint": "Ort",
+                        "exp": "'a casa' = zu Hause."
+                  },
+                  {
+                        "it": "Sul tavolo c'è un libro",
+                        "de": "Auf dem Tisch liegt ein Buch",
+                        "hint": "Einzahl",
+                        "exp": "'c'è' = es gibt (Singular)."
+                  },
+                  {
+                        "it": "Non c'è problema",
+                        "de": "Kein Problem",
+                        "hint": "Redewendung",
+                        "exp": "'non c'è' = es gibt nicht."
+                  },
+                  {
+                        "it": "a scuola",
+                        "de": "in der Schule",
+                        "hint": "Ort",
+                        "exp": "'a scuola' = in der Schule."
+                  },
+                  {
+                        "it": "nella stanza",
+                        "de": "im Zimmer",
+                        "hint": "Ort",
+                        "exp": "'nella' = in + la."
+                  },
+                  {
+                        "it": "in città",
+                        "de": "in der Stadt",
+                        "hint": "Ort",
+                        "exp": "'in città' = in der Stadt."
+                  },
+                  {
+                        "it": "al lavoro",
+                        "de": "bei der Arbeit",
+                        "hint": "Ort",
+                        "exp": "'al lavoro' = bei der Arbeit."
+                  },
+                  {
+                        "it": "qui",
+                        "de": "hier",
+                        "hint": "Ort",
+                        "exp": "'qui' = hier."
+                  },
+                  {
+                        "it": "lì / là",
+                        "de": "dort",
+                        "hint": "Ort",
+                        "exp": "'lì' = dort."
+                  },
+                  {
+                        "it": "Non ho tempo",
+                        "de": "Ich habe keine Zeit",
+                        "hint": "avere",
+                        "exp": "'non ho tempo' = keine Zeit."
+                  }
+            ]
+      },
+      {
+            "id": 16,
+            "level": "A2",
+            "title": "Uhrzeit & Tagesablauf",
+            "items": [
+                  {
+                        "it": "Che ora è?",
+                        "de": "Wie spät ist es?",
+                        "hint": "Uhrzeit",
+                        "exp": "'Che ora è?' = Wie spät ist es?"
+                  },
+                  {
+                        "it": "Sono le tre",
+                        "de": "Es ist 3 Uhr",
+                        "hint": "Volle Stunde",
+                        "exp": "'Sono le tre' = 3 Uhr."
+                  },
+                  {
+                        "it": "svegliarsi presto",
+                        "de": "früh aufwachen",
+                        "hint": "Morgenroutine",
+                        "exp": "'svegliarsi' = aufwachen."
+                  },
+                  {
+                        "it": "e mezza",
+                        "de": "und halb (:30)",
+                        "hint": "Halbe Stunde",
+                        "exp": "'le tre e mezza' = 3:30."
+                  },
+                  {
+                        "it": "un quarto",
+                        "de": "ein Viertel (:15)",
+                        "hint": "Uhrzeit",
+                        "exp": "'un quarto' = Viertel."
+                  },
+                  {
+                        "it": "presto",
+                        "de": "früh",
+                        "hint": "Zeit",
+                        "exp": "'presto' = früh."
+                  },
+                  {
+                        "it": "tardi",
+                        "de": "spät",
+                        "hint": "Zeit",
+                        "exp": "'tardi' = spät."
+                  },
+                  {
+                        "it": "mezzogiorno",
+                        "de": "Mittag / 12 Uhr",
+                        "hint": "Tageszeit",
+                        "exp": "'mezzogiorno' = Mittag."
+                  },
+                  {
+                        "it": "dormire",
+                        "de": "schlafen",
+                        "hint": "Nacht",
+                        "exp": "'dormire' = schlafen."
+                  },
+                  {
+                        "it": "A che ora?",
+                        "de": "Um wie viel Uhr?",
+                        "hint": "Zeitpunkt",
+                        "exp": "'A che ora?' = um wie viel Uhr?"
+                  }
+            ]
+      },
+      {
+            "id": 17,
+            "level": "A2",
+            "title": "Passato Prossimo (avere / essere)",
+            "items": [
+                  {
+                        "it": "Ieri sono andato al cinema",
+                        "de": "Gestern bin ich ins Kino gegangen",
+                        "hint": "essere + Partizip",
+                        "exp": "'andare' bildet das Perfekt mit 'essere'."
+                  },
+                  {
+                        "it": "Ha dormito bene",
+                        "de": "Er/Sie hat gut geschlafen",
+                        "hint": "avere + Partizip",
+                        "exp": "'dormire' bildet das Perfekt mit 'avere'."
+                  },
+                  {
+                        "it": "Che cosa hai visto?",
+                        "de": "Was hast du gesehen?",
+                        "hint": "vedere",
+                        "exp": "'visto' = gesehen."
+                  },
+                  {
+                        "it": "Non è venuto",
+                        "de": "Er ist nicht gekommen",
+                        "hint": "venire",
+                        "exp": "'venuto' = gekommen."
+                  },
+                  {
+                        "it": "Ho fatto i compiti",
+                        "de": "Ich habe die Hausaufgaben gemacht",
+                        "hint": "fare",
+                        "exp": "'fatto' = gemacht."
+                  },
+                  {
+                        "it": "Ha detto la verità",
+                        "de": "Er/Sie hat die Wahrheit gesagt",
+                        "hint": "dire",
+                        "exp": "'detto' = gesagt."
+                  },
+                  {
+                        "it": "Ho capito",
+                        "de": "Ich habe verstanden",
+                        "hint": "capire",
+                        "exp": "'capito' = verstanden."
+                  },
+                  {
+                        "it": "Siamo arrivati",
+                        "de": "Wir sind angekommen",
+                        "hint": "arrivare",
+                        "exp": "'arrivati' = angekommen."
+                  },
+                  {
+                        "it": "Ho dimenticato",
+                        "de": "Ich habe vergessen",
+                        "hint": "dimenticare",
+                        "exp": "'dimenticato' = vergessen."
+                  },
+                  {
+                        "it": "È cominciato",
+                        "de": "Es hat begonnen",
+                        "hint": "cominciare",
+                        "exp": "'cominciato' = begonnen."
+                  }
+            ]
+      },
+      {
+            "id": 18,
+            "level": "A2",
+            "title": "Wetter & Jahreszeiten",
+            "items": [
+                  {
+                        "it": "Oggi fa molto caldo",
+                        "de": "Heute ist es sehr heiß",
+                        "hint": "Wetter",
+                        "exp": "'fare caldo' = warm/heiß sein."
+                  },
+                  {
+                        "it": "Piove",
+                        "de": "Es regnet",
+                        "hint": "Niederschlag",
+                        "exp": "'piovere' = regnen."
+                  },
+                  {
+                        "it": "l'inverno",
+                        "de": "Winter",
+                        "hint": "Jahreszeit",
+                        "exp": "'l'inverno' = Winter."
+                  },
+                  {
+                        "it": "freddo",
+                        "de": "kalt",
+                        "hint": "Temperatur",
+                        "exp": "'freddo' = kalt."
+                  },
+                  {
+                        "it": "l'estate",
+                        "de": "Sommer",
+                        "hint": "Jahreszeit",
+                        "exp": "'l'estate' = Sommer."
+                  },
+                  {
+                        "it": "la primavera",
+                        "de": "Frühling",
+                        "hint": "Jahreszeit",
+                        "exp": "'la primavera' = Frühling."
+                  },
+                  {
+                        "it": "l'autunno",
+                        "de": "Herbst",
+                        "hint": "Jahreszeit",
+                        "exp": "'l'autunno' = Herbst."
+                  },
+                  {
+                        "it": "Nevica",
+                        "de": "Es schneit",
+                        "hint": "Winterwetter",
+                        "exp": "'nevicare' = schneien."
+                  },
+                  {
+                        "it": "il vento",
+                        "de": "Wind",
+                        "hint": "Wetter",
+                        "exp": "'il vento' = Wind."
+                  },
+                  {
+                        "it": "soleggiato",
+                        "de": "sonnig",
+                        "hint": "Wetter",
+                        "exp": "'soleggiato' = sonnig."
+                  }
+            ]
+      },
+      {
+            "id": 19,
+            "level": "A2",
+            "title": "Verkehrsmittel & Reisen",
+            "items": [
+                  {
+                        "it": "la fermata dell'autobus",
+                        "de": "Bushaltestelle",
+                        "hint": "ÖPNV",
+                        "exp": "'fermata' = Haltestelle."
+                  },
+                  {
+                        "it": "l'aereo",
+                        "de": "Flugzeug",
+                        "hint": "Reisen",
+                        "exp": "'l'aereo' = Flugzeug."
+                  },
+                  {
+                        "it": "Buon viaggio",
+                        "de": "Gute Reise",
+                        "hint": "Reisewunsch",
+                        "exp": "'viaggio' = Reise."
+                  },
+                  {
+                        "it": "comprare un biglietto",
+                        "de": "ein Ticket kaufen",
+                        "hint": "Fahrkarte",
+                        "exp": "'biglietto' = Ticket."
+                  },
+                  {
+                        "it": "il treno",
+                        "de": "Zug",
+                        "hint": "Schiene",
+                        "exp": "'il treno' = Zug."
+                  },
+                  {
+                        "it": "la nave",
+                        "de": "Schiff",
+                        "hint": "Wasser",
+                        "exp": "'la nave' = Schiff."
+                  },
+                  {
+                        "it": "la bicicletta",
+                        "de": "Fahrrad",
+                        "hint": "Zweirad",
+                        "exp": "'bicicletta' = Fahrrad."
+                  },
+                  {
+                        "it": "l'aeroporto",
+                        "de": "Flughafen",
+                        "hint": "Flugreise",
+                        "exp": "'aeroporto' = Flughafen."
+                  },
+                  {
+                        "it": "scendere",
+                        "de": "aussteigen / hinuntergehen",
+                        "hint": "Fahrt",
+                        "exp": "'scendere' = aussteigen."
+                  },
+                  {
+                        "it": "salire",
+                        "de": "einsteigen / hinaufgehen",
+                        "hint": "Fahrt",
+                        "exp": "'salire' = einsteigen."
+                  }
+            ]
+      },
+      {
+            "id": 20,
+            "level": "A2",
+            "title": "Direkte Pronomen (lo, la, li, le)",
+            "items": [
+                  {
+                        "it": "Lo bevo caldo",
+                        "de": "Ich trinke ihn warm",
+                        "hint": "mask. Sg.",
+                        "exp": "'lo' ersetzt ein männliches Substantiv."
+                  },
+                  {
+                        "it": "Apri la porta",
+                        "de": "Öffne die Tür",
+                        "hint": "Imperativ",
+                        "exp": "'porta' = Tür."
+                  },
+                  {
+                        "it": "La leggo subito",
+                        "de": "Ich lese es (das Buch/die Zeitung) sofort",
+                        "hint": "fem. Sg.",
+                        "exp": "'la' bezieht sich auf ein feminines Wort."
+                  },
+                  {
+                        "it": "Li compro oggi",
+                        "de": "Ich kaufe sie heute",
+                        "hint": "mask. Pl.",
+                        "exp": "'li' = sie (mask. Plural)."
+                  },
+                  {
+                        "it": "Le conosco",
+                        "de": "Ich kenne sie",
+                        "hint": "fem. Pl.",
+                        "exp": "'le' = sie (fem. Plural)."
+                  },
+                  {
+                        "it": "Ti amo",
+                        "de": "Ich liebe dich",
+                        "hint": "2. Sg.",
+                        "exp": "'ti' = dich."
+                  },
+                  {
+                        "it": "Chiamami",
+                        "de": "Ruf mich an",
+                        "hint": "Imperativ + mi",
+                        "exp": "'mi' = mich."
+                  },
+                  {
+                        "it": "Ho capito la domanda",
+                        "de": "Ich habe die Frage verstanden",
+                        "hint": "Objekt",
+                        "exp": "'domanda' = Frage."
+                  },
+                  {
+                        "it": "Non lo so",
+                        "de": "Ich weiß es nicht",
+                        "hint": "Standard",
+                        "exp": "'lo' = es."
+                  },
+                  {
+                        "it": "Ci vedono",
+                        "de": "Sie sehen uns",
+                        "hint": "1. Pl.",
+                        "exp": "'ci' = uns."
+                  }
+            ]
+      },
+      {
+            "id": 21,
+            "level": "A2",
+            "title": "Indirekte Pronomen (mi, ti, gli, le)",
+            "items": [
+                  {
+                        "it": "Vado al lavoro",
+                        "de": "Ich gehe zur Arbeit",
+                        "hint": "Richtung",
+                        "exp": "'al' = a + il."
+                  },
+                  {
+                        "it": "A Roma",
+                        "de": "nach Rom",
+                        "hint": "Städte",
+                        "exp": "Vor Städten steht meist 'a'."
+                  },
+                  {
+                        "it": "Mi puoi aiutare?",
+                        "de": "Kannst du mir helfen?",
+                        "hint": "1. Sg.",
+                        "exp": "'mi' = mir."
+                  },
+                  {
+                        "it": "Ti ho preso un regalo",
+                        "de": "Ich habe dir ein Geschenk besorgt",
+                        "hint": "2. Sg.",
+                        "exp": "'ti' = dir."
+                  },
+                  {
+                        "it": "a casa",
+                        "de": "nach Hause",
+                        "hint": "Ziel",
+                        "exp": "'a casa' = nach Hause."
+                  },
+                  {
+                        "it": "a scuola",
+                        "de": "zur Schule",
+                        "hint": "Ziel",
+                        "exp": "'a scuola' = zur Schule."
+                  },
+                  {
+                        "it": "Gli telefono",
+                        "de": "Ich rufe ihn/sie an",
+                        "hint": "Dativ",
+                        "exp": "'gli' = ihm (und umgangssprachlich auch ihr)."
+                  },
+                  {
+                        "it": "Ci dicono",
+                        "de": "Sie sagen uns",
+                        "hint": "1. Pl.",
+                        "exp": "'ci' = uns."
+                  },
+                  {
+                        "it": "Vi scrivo",
+                        "de": "Ich schreibe euch",
+                        "hint": "2. Pl.",
+                        "exp": "'vi' = euch."
+                  },
+                  {
+                        "it": "Guardare",
+                        "de": "anschauen / achten auf",
+                        "hint": "Verb",
+                        "exp": "'guardare' = schauen."
+                  }
+            ]
+      },
+      {
+            "id": 22,
+            "level": "A2",
+            "title": "Herkunft & 'da' (von/seit)",
+            "items": [
+                  {
+                        "it": "Vengo dalla Germania",
+                        "de": "Ich komme aus Deutschland",
+                        "hint": "da + la",
+                        "exp": "'dalla' = von/aus der."
+                  },
+                  {
+                        "it": "dalla scuola",
+                        "de": "von der Schule",
+                        "hint": "da + la",
+                        "exp": "'dalla scuola' = von der Schule."
+                  },
+                  {
+                        "it": "Di dove sei?",
+                        "de": "Woher kommst du?",
+                        "hint": "Herkunftsfrage",
+                        "exp": "'di dove' = woher."
+                  },
+                  {
+                        "it": "Ho paura dell'acqua",
+                        "de": "Ich habe Angst vor Wasser",
+                        "hint": "avere paura di",
+                        "exp": "'paura di' = Angst vor."
+                  },
+                  {
+                        "it": "da casa",
+                        "de": "von zu Hause",
+                        "hint": "Ausgangspunkt",
+                        "exp": "'da casa' = von zu Hause."
+                  },
+                  {
+                        "it": "da lui / da lei",
+                        "de": "von ihm / von ihr",
+                        "hint": "Person",
+                        "exp": "'da' + Pronomen bei Personen."
+                  },
+                  {
+                        "it": "da me",
+                        "de": "bei mir / von mir",
+                        "hint": "1. Sg.",
+                        "exp": "'da me' = bei/von mir."
+                  },
+                  {
+                        "it": "da te",
+                        "de": "bei dir / von dir",
+                        "hint": "2. Sg.",
+                        "exp": "'da te' = bei/von dir."
+                  },
+                  {
+                        "it": "prima",
+                        "de": "vorher / früher",
+                        "hint": "Zeit",
+                        "exp": "'prima' = zuvor."
+                  },
+                  {
+                        "it": "piacere a qualcuno",
+                        "de": "jemandem gefallen / mögen",
+                        "hint": "Konstruktion",
+                        "exp": "'mi piace' = es gefällt mir."
+                  }
+            ]
+      },
+      {
+            "id": 23,
+            "level": "A2",
+            "title": "Possessivpronomen",
+            "items": [
+                  {
+                        "it": "il mio libro",
+                        "de": "mein Buch",
+                        "hint": "1. Sg.",
+                        "exp": "'mio' mit Artikel."
+                  },
+                  {
+                        "it": "il tuo nome",
+                        "de": "dein Name",
+                        "hint": "2. Sg.",
+                        "exp": "'tuo' = dein."
+                  },
+                  {
+                        "it": "la sua macchina",
+                        "de": "sein/ihr Auto",
+                        "hint": "3. Sg.",
+                        "exp": "'sua' richtet sich nach dem Besitz (macchina)."
+                  },
+                  {
+                        "it": "la nostra casa",
+                        "de": "unser Haus",
+                        "hint": "1. Pl.",
+                        "exp": "'nostra' = unser."
+                  },
+                  {
+                        "it": "la vostra stanza",
+                        "de": "euer/Ihr Zimmer",
+                        "hint": "2. Pl.",
+                        "exp": "'vostra' = euer."
+                  },
+                  {
+                        "it": "la loro casa",
+                        "de": "ihr Haus",
+                        "hint": "3. Pl.",
+                        "exp": "'loro' steht immer mit Artikel."
+                  },
+                  {
+                        "it": "mia madre",
+                        "de": "meine Mutter",
+                        "hint": "Verwandtschaft",
+                        "exp": "Bei Verwandten im Singular entfällt oft der Artikel."
+                  },
+                  {
+                        "it": "tuo padre",
+                        "de": "dein Vater",
+                        "hint": "Verwandtschaft",
+                        "exp": "'tuo padre' ohne Artikel."
+                  },
+                  {
+                        "it": "il mio amico",
+                        "de": "mein Freund",
+                        "hint": "Freundschaft",
+                        "exp": "'amico' erhält den Artikel."
+                  },
+                  {
+                        "it": "il nostro paese",
+                        "de": "unser Land",
+                        "hint": "Land",
+                        "exp": "'paese' = Land/Ort."
+                  }
+            ]
+      },
+      {
+            "id": 24,
+            "level": "A2",
+            "title": "Gesundheit & beim Arzt",
+            "items": [
+                  {
+                        "it": "Buona guarigione",
+                        "de": "Gute Besserung",
+                        "hint": "Genesungswunsch",
+                        "exp": "'guarigione' = Genesung."
+                  },
+                  {
+                        "it": "Ho mal di testa",
+                        "de": "Ich habe Kopfschmerzen",
+                        "hint": "Symptom",
+                        "exp": "'mal di testa' = Kopfschmerzen."
+                  },
+                  {
+                        "it": "la farmacia",
+                        "de": "Apotheke",
+                        "hint": "Medikamente",
+                        "exp": "'farmacia' = Apotheke."
+                  },
+                  {
+                        "it": "la medicina",
+                        "de": "Medikament",
+                        "hint": "Behandlung",
+                        "exp": "'medicina' = Medikament."
+                  },
+                  {
+                        "it": "il medico / il dottore",
+                        "de": "Arzt",
+                        "hint": "Praxis",
+                        "exp": "'medico' = Arzt."
+                  },
+                  {
+                        "it": "malato",
+                        "de": "krank",
+                        "hint": "Zustand",
+                        "exp": "'malato' = krank."
+                  },
+                  {
+                        "it": "la febbre",
+                        "de": "Fieber",
+                        "hint": "Symptom",
+                        "exp": "'febbre' = Fieber."
+                  },
+                  {
+                        "it": "l'appuntamento",
+                        "de": "Termin",
+                        "hint": "Praxis",
+                        "exp": "'appuntamento' = Termin."
+                  },
+                  {
+                        "it": "il dente",
+                        "de": "Zahn",
+                        "hint": "Körperteil",
+                        "exp": "'dente' = Zahn."
+                  },
+                  {
+                        "it": "la salute",
+                        "de": "Gesundheit",
+                        "hint": "Wohlbefinden",
+                        "exp": "'salute' = Gesundheit."
+                  }
+            ]
+      },
+      {
+            "id": 25,
+            "level": "A2",
+            "title": "Hobbys & Freizeit",
+            "items": [
+                  {
+                        "it": "ascoltare musica",
+                        "de": "Musik hören",
+                        "hint": "Freizeit",
+                        "exp": "'ascoltare' = hören."
+                  },
+                  {
+                        "it": "fare una passeggiata",
+                        "de": "spazieren gehen",
+                        "hint": "Unterwegs",
+                        "exp": "'passeggiata' = Spaziergang."
+                  },
+                  {
+                        "it": "fare sport",
+                        "de": "Sport treiben",
+                        "hint": "Bewegung",
+                        "exp": "'fare sport' = Sport machen."
+                  },
+                  {
+                        "it": "fare foto",
+                        "de": "Fotos machen / fotografieren",
+                        "hint": "Kamera",
+                        "exp": "'fare foto' = fotografieren."
+                  },
+                  {
+                        "it": "nuotare",
+                        "de": "schwimmen",
+                        "hint": "Wasser",
+                        "exp": "'nuotare' = schwimmen."
+                  },
+                  {
+                        "it": "correre",
+                        "de": "laufen / rennen",
+                        "hint": "Ausdauer",
+                        "exp": "'correre' = rennen."
+                  },
+                  {
+                        "it": "cucinare",
+                        "de": "kochen",
+                        "hint": "Küche",
+                        "exp": "'cucinare' = kochen."
+                  },
+                  {
+                        "it": "guardare un film",
+                        "de": "einen Film schauen",
+                        "hint": "Kino/TV",
+                        "exp": "'guardare' = ansehen."
+                  },
+                  {
+                        "it": "giocare",
+                        "de": "spielen",
+                        "hint": "Spiel",
+                        "exp": "'giocare' = spielen."
+                  },
+                  {
+                        "it": "la vacanza",
+                        "de": "Urlaub / Ferien",
+                        "hint": "Erholung",
+                        "exp": "'vacanza' = Urlaub."
+                  }
+            ]
+      },
+      {
+            "id": 26,
+            "level": "A2",
+            "title": "Futur (Futuro Semplice)",
+            "items": [
+                  {
+                        "it": "Domani verrò",
+                        "de": "Morgen werde ich kommen",
+                        "hint": "venire",
+                        "exp": "'verrò' = ich werde kommen."
+                  },
+                  {
+                        "it": "Domani telefonerà",
+                        "de": "Er/Sie wird morgen anrufen",
+                        "hint": "telefonare",
+                        "exp": "'telefonerà' = wird anrufen."
+                  },
+                  {
+                        "it": "Quando partirete?",
+                        "de": "Wann werdet ihr abfahren?",
+                        "hint": "partire",
+                        "exp": "'partirete' = ihr werdet abfahren."
+                  },
+                  {
+                        "it": "Non lo farò",
+                        "de": "Ich werde es nicht tun",
+                        "hint": "fare",
+                        "exp": "'farò' = ich werde tun."
+                  },
+                  {
+                        "it": "Vedremo",
+                        "de": "Wir werden sehen",
+                        "hint": "vedere",
+                        "exp": "'vedremo' = wir werden sehen."
+                  },
+                  {
+                        "it": "Resterò a casa",
+                        "de": "Ich werde zu Hause bleiben",
+                        "hint": "restare",
+                        "exp": "'resterò' = ich bleibe."
+                  },
+                  {
+                        "it": "Inizierà presto",
+                        "de": "Es wird bald beginnen",
+                        "hint": "iniziare",
+                        "exp": "'inizierà' = fängt an."
+                  },
+                  {
+                        "it": "Leggerò",
+                        "de": "Ich werde lesen",
+                        "hint": "leggere",
+                        "exp": "'leggerò' = ich werde lesen."
+                  },
+                  {
+                        "it": "Non dimenticherò",
+                        "de": "Ich werde nicht vergessen",
+                        "hint": "dimenticare",
+                        "exp": "'dimenticherò' = vergesse ich nicht."
+                  },
+                  {
+                        "it": "la prossima settimana",
+                        "de": "nächste Woche",
+                        "hint": "Zeit",
+                        "exp": "'prossima' = nächste."
+                  }
+            ]
+      },
+      {
+            "id": 27,
+            "level": "A2",
+            "title": "Wünsche mit 'volere' & 'vorrei'",
+            "items": [
+                  {
+                        "it": "Vorrei imparare l'italiano",
+                        "de": "Ich möchte Italienisch lernen",
+                        "hint": "Höflicher Wunsch",
+                        "exp": "'vorrei' = Konditional von volere."
+                  },
+                  {
+                        "it": "Vorrei mangiare qualcosa",
+                        "de": "Ich möchte etwas essen",
+                        "hint": "Hunger",
+                        "exp": "'qualcosa' = etwas."
+                  },
+                  {
+                        "it": "Vorrei riposarmi",
+                        "de": "Ich möchte mich ausruhen",
+                        "hint": "Pause",
+                        "exp": "'riposarsi' = ausruhen."
+                  },
+                  {
+                        "it": "Non voglio",
+                        "de": "Ich will nicht",
+                        "hint": "volere",
+                        "exp": "'voglio' = ich will."
+                  },
+                  {
+                        "it": "Vorrei un caffè",
+                        "de": "Ich hätte gern einen Kaffee",
+                        "hint": "Café",
+                        "exp": "'vorrei' klingt höflich."
+                  },
+                  {
+                        "it": "Voglio dormire",
+                        "de": "Ich möchte schlafen",
+                        "hint": "Müdigkeit",
+                        "exp": "'dormire' = schlafen."
+                  },
+                  {
+                        "it": "Vuoi uscire?",
+                        "de": "Möchtest du ausgehen?",
+                        "hint": "Frage",
+                        "exp": "'vuoi' = willst du?"
+                  },
+                  {
+                        "it": "Vogliamo aiutare",
+                        "de": "Wir möchten helfen",
+                        "hint": "1. Pl.",
+                        "exp": "'vogliamo' = wir wollen."
+                  },
+                  {
+                        "it": "Vorrei capire",
+                        "de": "Ich möchte verstehen",
+                        "hint": "Lernen",
+                        "exp": "'capire' = verstehen."
+                  },
+                  {
+                        "it": "Vorrei viaggiare",
+                        "de": "Ich möchte verreisen",
+                        "hint": "Reisen",
+                        "exp": "'viaggiare' = reisen."
+                  }
+            ]
+      },
+      {
+            "id": 28,
+            "level": "A2",
+            "title": "Vergleiche & Adjektive",
+            "items": [
+                  {
+                        "it": "più grande",
+                        "de": "größer",
+                        "hint": "Komparativ",
+                        "exp": "'più' + Adjektiv = Komparativ."
+                  },
+                  {
+                        "it": "il migliore",
+                        "de": "der beste",
+                        "hint": "Superlativ",
+                        "exp": "'migliore' ist unregelmäßig."
+                  },
+                  {
+                        "it": "nuovo",
+                        "de": "neu",
+                        "hint": "Eigenschaft",
+                        "exp": "'nuovo' = neu."
+                  },
+                  {
+                        "it": "vecchio",
+                        "de": "alt",
+                        "hint": "Eigenschaft",
+                        "exp": "'vecchio' = alt."
+                  },
+                  {
+                        "it": "facile",
+                        "de": "leicht / einfach",
+                        "hint": "Schwierigkeit",
+                        "exp": "'facile' = einfach."
+                  },
+                  {
+                        "it": "difficile",
+                        "de": "schwer / schwierig",
+                        "hint": "Schwierigkeit",
+                        "exp": "'difficile' = schwer."
+                  },
+                  {
+                        "it": "bello",
+                        "de": "schön",
+                        "hint": "Lob",
+                        "exp": "'bello' = schön."
+                  },
+                  {
+                        "it": "veloce",
+                        "de": "schnell",
+                        "hint": "Tempo",
+                        "exp": "'veloce' = schnell."
+                  },
+                  {
+                        "it": "lento",
+                        "de": "langsam",
+                        "hint": "Tempo",
+                        "exp": "'lento' = langsam."
+                  },
+                  {
+                        "it": "uguale",
+                        "de": "gleich",
+                        "hint": "Vergleich",
+                        "exp": "'uguale' = gleich."
+                  }
+            ]
+      },
+      {
+            "id": 29,
+            "level": "B1",
+            "title": "Imperfetto (Vergangenheit im Verlauf)",
+            "items": [
+                  {
+                        "it": "Da bambino giocavo sempre",
+                        "de": "Als Kind spielte ich immer",
+                        "hint": "Gewohnheit",
+                        "exp": "'giocavo' = Imperfekt 1. Sg."
+                  },
+                  {
+                        "it": "Ogni mattina bevevo caffè",
+                        "de": "Jeden Morgen trank ich Kaffee",
+                        "hint": "Routine",
+                        "exp": "'bevevo' = trank regelmäßig."
+                  },
+                  {
+                        "it": "Faceva freddo",
+                        "de": "Es war kalt",
+                        "hint": "Zustand/Wetter",
+                        "exp": "'faceva' = Imperfekt von fare."
+                  },
+                  {
+                        "it": "Non sapevo",
+                        "de": "Ich wusste nicht",
+                        "hint": "sapere",
+                        "exp": "'sapevo' = ich wusste."
+                  },
+                  {
+                        "it": "Andavo a piedi",
+                        "de": "Ich ging zu Fuß",
+                        "hint": "andare",
+                        "exp": "'andavo' = ich ging."
+                  },
+                  {
+                        "it": "Voleva partire",
+                        "de": "Er/Sie wollte abreisen",
+                        "hint": "volere",
+                        "exp": "'voleva' = wollte."
+                  },
+                  {
+                        "it": "Lavorava molto",
+                        "de": "Er/Sie arbeitete viel",
+                        "hint": "lavorare",
+                        "exp": "'lavorava' = arbeitete."
+                  },
+                  {
+                        "it": "Era tardi",
+                        "de": "Es war spät",
+                        "hint": "essere",
+                        "exp": "'era' = war."
+                  },
+                  {
+                        "it": "Non capivo",
+                        "de": "Ich verstand nicht",
+                        "hint": "capire",
+                        "exp": "'capivo' = verstand."
+                  },
+                  {
+                        "it": "C'erano molte persone",
+                        "de": "Es gab viele Leute",
+                        "hint": "esserci",
+                        "exp": "'c'erano' = es gab (Plural)."
+                  }
+            ]
+      },
+      {
+            "id": 30,
+            "level": "B1",
+            "title": "Imperfetto vs. Passato Prossimo",
+            "items": [
+                  {
+                        "it": "Mentre dormivo, è suonato il telefono",
+                        "de": "Während ich schlief, klingelte das Telefon",
+                        "hint": "Hintergrund vs. Ereignis",
+                        "exp": "Imperfekt = Rahmen, Passato Prossimo = Handlung."
+                  },
+                  {
+                        "it": "Che sorpresa!",
+                        "de": "Was für eine Überraschung!",
+                        "hint": "Ausruf",
+                        "exp": "'Che sorpresa!' = Überraschung."
+                  },
+                  {
+                        "it": "Ho letto quel libro",
+                        "de": "Ich habe dieses Buch gelesen",
+                        "hint": "Abgeschlossen",
+                        "exp": "'letto' = gelesen."
+                  },
+                  {
+                        "it": "Avevo dimenticato le chiavi",
+                        "de": "Ich hatte die Schlüssel vergessen",
+                        "hint": "Vorzeitigkeit",
+                        "exp": "'avevo dimenticato' = Plusquamperfekt."
+                  },
+                  {
+                        "it": "C'era una volta",
+                        "de": "Es war einmal",
+                        "hint": "Märchen",
+                        "exp": "'C'era una volta' = Märchenanfang."
+                  },
+                  {
+                        "it": "Non c'era nessuno",
+                        "de": "Niemand war da",
+                        "hint": "Zustand",
+                        "exp": "'nessuno' = niemand."
+                  },
+                  {
+                        "it": "Non è venuto nessuno",
+                        "de": "Niemand ist gekommen",
+                        "hint": "Ereignis",
+                        "exp": "'è venuto' = kam."
+                  },
+                  {
+                        "it": "Ho sentito un rumore",
+                        "de": "Ich habe ein Geräusch gehört",
+                        "hint": "Wahrnehmung",
+                        "exp": "'rumore' = Geräusch."
+                  },
+                  {
+                        "it": "Aveva ragione",
+                        "de": "Er/Sie hatte recht",
+                        "hint": "avere ragione",
+                        "exp": "'aveva ragione' = hatte recht."
+                  },
+                  {
+                        "it": "Si è addormentato",
+                        "de": "Er ist eingeschlafen",
+                        "hint": "Reflexiv",
+                        "exp": "'addormentarsi' = einschlafen."
+                  }
+            ]
+      },
+      {
+            "id": 31,
+            "level": "B1",
+            "title": "Müssen & Notwendigkeit (dovere)",
+            "items": [
+                  {
+                        "it": "Devo alzarmi presto",
+                        "de": "Ich muss früh aufstehen",
+                        "hint": "dovere",
+                        "exp": "'devo' = ich muss."
+                  },
+                  {
+                        "it": "Non devi bere",
+                        "de": "Du solltest/darfst nicht trinken",
+                        "hint": "Verbot/Rat",
+                        "exp": "'non devi' = nicht dürfen/sollen."
+                  },
+                  {
+                        "it": "Dobbiamo lavorare",
+                        "de": "Wir müssen arbeiten",
+                        "hint": "1. Pl.",
+                        "exp": "'dobbiamo' = wir müssen."
+                  },
+                  {
+                        "it": "Devono aspettare",
+                        "de": "Sie müssen warten",
+                        "hint": "3. Pl.",
+                        "exp": "'devono' = müssen."
+                  },
+                  {
+                        "it": "Bisogna partire",
+                        "de": "Man muss losfahren",
+                        "hint": "Unpersönlich",
+                        "exp": "'bisogna' + Infinitiv = man muss."
+                  },
+                  {
+                        "it": "È necessario",
+                        "de": "Es ist notwendig",
+                        "hint": "Formell",
+                        "exp": "'necessario' = nötig."
+                  },
+                  {
+                        "it": "Devi riposarti",
+                        "de": "Du musst dich ausruhen",
+                        "hint": "2. Sg.",
+                        "exp": "'riposarti' = ausruhen."
+                  },
+                  {
+                        "it": "Non dobbiamo dimenticare",
+                        "de": "Wir dürfen nicht vergessen",
+                        "hint": "Verneinung",
+                        "exp": "'dimenticare' = vergessen."
+                  },
+                  {
+                        "it": "Deve dire la verità",
+                        "de": "Er/Sie muss die Wahrheit sagen",
+                        "hint": "3. Sg.",
+                        "exp": "'deve' = muss."
+                  },
+                  {
+                        "it": "Sbrigarsi",
+                        "de": "sich beeilen",
+                        "hint": "Zeitdruck",
+                        "exp": "'sbrigarsi' = eilen."
+                  }
+            ]
+      },
+      {
+            "id": 32,
+            "level": "B1",
+            "title": "Können & Dürfen (potere)",
+            "items": [
+                  {
+                        "it": "Posso parlare italiano",
+                        "de": "Ich kann Italienisch sprechen",
+                        "hint": "Fähigkeit/Erlaubnis",
+                        "exp": "'posso' = ich kann/darf."
+                  },
+                  {
+                        "it": "Posso parcheggiare qui?",
+                        "de": "Darf ich hier parken?",
+                        "hint": "Erlaubnis",
+                        "exp": "'parcheggiare' = parken."
+                  },
+                  {
+                        "it": "Non posso venire",
+                        "de": "Ich kann nicht kommen",
+                        "hint": "Unmöglichkeit",
+                        "exp": "'non posso' = geht nicht."
+                  },
+                  {
+                        "it": "Può darsi",
+                        "de": "Es kann sein / möglich",
+                        "hint": "Wahrscheinlichkeit",
+                        "exp": "'Può darsi' = vielleicht."
+                  },
+                  {
+                        "it": "Riesco a capire",
+                        "de": "Ich schaffe es zu verstehen",
+                        "hint": "riuscire a",
+                        "exp": "'riuscire a' = gelingen/schaffen."
+                  },
+                  {
+                        "it": "Non ce la faccio",
+                        "de": "Ich schaffe es nicht",
+                        "hint": "Umgangssprache",
+                        "exp": "'Non ce la faccio' = ich pack's nicht."
+                  },
+                  {
+                        "it": "Potete vedere",
+                        "de": "Ihr könnt sehen",
+                        "hint": "2. Pl.",
+                        "exp": "'potete' = ihr könnt."
+                  },
+                  {
+                        "it": "Non riesco a dormire",
+                        "de": "Ich kann nicht schlafen",
+                        "hint": "Verneinung",
+                        "exp": "'riesco' = schaffe."
+                  },
+                  {
+                        "it": "È possibile",
+                        "de": "Es ist möglich",
+                        "hint": "Redewendung",
+                        "exp": "'possibile' = möglich."
+                  },
+                  {
+                        "it": "È impossibile",
+                        "de": "Es ist unmöglich",
+                        "hint": "Ausruf",
+                        "exp": "'impossibile' = unmöglich."
+                  }
+            ]
+      },
+      {
+            "id": 33,
+            "level": "B1",
+            "title": "Relativpronomen (che, cui)",
+            "items": [
+                  {
+                        "it": "il libro che leggo",
+                        "de": "das Buch, das ich lese",
+                        "hint": "che",
+                        "exp": "'che' steht für Subjekt oder direktes Objekt."
+                  },
+                  {
+                        "it": "la città in cui vivo",
+                        "de": "die Stadt, in der ich lebe",
+                        "hint": "in cui",
+                        "exp": "'cui' nach Präpositionen."
+                  },
+                  {
+                        "it": "la persona di cui parlo",
+                        "de": "die Person, über die ich spreche",
+                        "hint": "di cui",
+                        "exp": "'di cui' = über/von der."
+                  },
+                  {
+                        "it": "il ragazzo che è arrivato",
+                        "de": "der Junge, der angekommen ist",
+                        "hint": "Subjekt",
+                        "exp": "'che' = der."
+                  },
+                  {
+                        "it": "il giorno in cui...",
+                        "de": "der Tag, an dem...",
+                        "hint": "Zeit",
+                        "exp": "'in cui' = an dem."
+                  },
+                  {
+                        "it": "ciò che dico",
+                        "de": "das, was ich sage",
+                        "hint": "Verallgemeinernd",
+                        "exp": "'ciò che' = was."
+                  },
+                  {
+                        "it": "quello che vuoi",
+                        "de": "das, was du willst",
+                        "hint": "Umgangssprache",
+                        "exp": "'quello che' = was."
+                  },
+                  {
+                        "it": "gli amici con cui esco",
+                        "de": "die Freunde, mit denen ich ausgehe",
+                        "hint": "con cui",
+                        "exp": "'con cui' = mit denen."
+                  },
+                  {
+                        "it": "il motivo per cui...",
+                        "de": "der Grund, weshalb...",
+                        "hint": "Grund",
+                        "exp": "'per cui' = weshalb."
+                  },
+                  {
+                        "it": "il cui nome",
+                        "de": "dessen Name",
+                        "hint": "Genitiv-Ersatz",
+                        "exp": "'il cui' = dessen."
+                  }
+            ]
+      },
+      {
+            "id": 34,
+            "level": "B1",
+            "title": "Kombinierte Pronomen & 'ne'",
+            "items": [
+                  {
+                        "it": "Me lo dici?",
+                        "de": "Sagst du es mir?",
+                        "hint": "mi + lo",
+                        "exp": "Vor lo/la/li/le wird mi -> me."
+                  },
+                  {
+                        "it": "Te lo spiego",
+                        "de": "Ich erkläre es dir",
+                        "hint": "ti + lo",
+                        "exp": "'te lo' = es dir."
+                  },
+                  {
+                        "it": "Glielo mando",
+                        "de": "Ich schicke es ihm/ihr",
+                        "hint": "gli + lo",
+                        "exp": "'glielo' verschmilzt zu einem Wort."
+                  },
+                  {
+                        "it": "Ne voglio due",
+                        "de": "Ich möchte zwei davon",
+                        "hint": "Partitiv",
+                        "exp": "'ne' = davon/welche."
+                  },
+                  {
+                        "it": "Non ne so niente",
+                        "de": "Ich weiß nichts davon",
+                        "hint": "Verneinung",
+                        "exp": "'ne' = darüber."
+                  },
+                  {
+                        "it": "Ce ne sono tanti",
+                        "de": "Es gibt viele davon",
+                        "hint": "ci + ne",
+                        "exp": "'ce ne sono' = davon gibt es."
+                  },
+                  {
+                        "it": "Dammelo",
+                        "de": "Gib es mir",
+                        "hint": "Imperativ",
+                        "exp": "'dammi' + lo -> dammelo."
+                  },
+                  {
+                        "it": "Gliela do",
+                        "de": "Ich gebe sie ihm/ihr",
+                        "hint": "gli + la",
+                        "exp": "'gliela' = sie ihm/ihr."
+                  },
+                  {
+                        "it": "Me ne vado",
+                        "de": "Ich gehe weg",
+                        "hint": "andarsene",
+                        "exp": "'andarsene' = weggehen."
+                  },
+                  {
+                        "it": "Non me ne importa",
+                        "de": "Das ist mir egal",
+                        "hint": "Redewendung",
+                        "exp": "'importarsene' = egal sein."
+                  }
+            ]
+      },
+      {
+            "id": 35,
+            "level": "B1",
+            "title": "Bedingungssätze (se)",
+            "items": [
+                  {
+                        "it": "Se hai tempo, parliamo",
+                        "de": "Wenn du Zeit hast, reden wir",
+                        "hint": "Realis",
+                        "exp": "'se' + Indikativ = reale Bedingung."
+                  },
+                  {
+                        "it": "Se piove, restiamo a casa",
+                        "de": "Wenn es regnet, bleiben wir zu Hause",
+                        "hint": "Gegenwart",
+                        "exp": "'restiamo' = wir bleiben."
+                  },
+                  {
+                        "it": "Se potessi, verrei",
+                        "de": "Wenn ich könnte, würde ich kommen",
+                        "hint": "Irrealis",
+                        "exp": "Imperfetto Congiuntivo + Condizionale."
+                  },
+                  {
+                        "it": "Magari!",
+                        "de": "Wenn doch nur! / Hoffentlich!",
+                        "hint": "Wunsch",
+                        "exp": "'Magari!' = das wäre schön."
+                  },
+                  {
+                        "it": "Se vieni, avvisami",
+                        "de": "Wenn du kommst, gib mir Bescheid",
+                        "hint": "Imperativ",
+                        "exp": "'avvisami' = benachrichtige mich."
+                  },
+                  {
+                        "it": "Altrimenti",
+                        "de": "sonst / ansonsten",
+                        "hint": "Alternative",
+                        "exp": "'altrimenti' = sonst."
+                  },
+                  {
+                        "it": "A condizione che",
+                        "de": "unter der Bedingung, dass",
+                        "hint": "Konjunktion",
+                        "exp": "Verlangt meist den Congiuntivo."
+                  },
+                  {
+                        "it": "vero?",
+                        "de": "oder? / stimmt's?",
+                        "hint": "Rückfrage",
+                        "exp": "'vero?' = nicht wahr?"
+                  },
+                  {
+                        "it": "Comunque",
+                        "de": "wie auch immer / trotzdem",
+                        "hint": "Wendung",
+                        "exp": "'comunque' = jedenfalls."
+                  },
+                  {
+                        "it": "In caso di pioggia",
+                        "de": "im Regenfall",
+                        "hint": "Ausdruck",
+                        "exp": "'in caso di' = falls."
+                  }
+            ]
+      },
+      {
+            "id": 36,
+            "level": "B1",
+            "title": "Berufe & Arbeitswelt",
+            "items": [
+                  {
+                        "it": "l'insegnante",
+                        "de": "Lehrer/in",
+                        "hint": "Beruf",
+                        "exp": "'insegnante' = Lehrkraft."
+                  },
+                  {
+                        "it": "la riunione",
+                        "de": "Besprechung / Meeting",
+                        "hint": "Büro",
+                        "exp": "'riunione' = Meeting."
+                  },
+                  {
+                        "it": "candidarsi",
+                        "de": "sich bewerben",
+                        "hint": "Karriere",
+                        "exp": "'candidarsi' = kandidieren/bewerben."
+                  },
+                  {
+                        "it": "l'orario di lavoro",
+                        "de": "Arbeitszeiten",
+                        "hint": "Arbeitszeit",
+                        "exp": "'orario' = Zeitplan."
+                  },
+                  {
+                        "it": "lo stipendio",
+                        "de": "Gehalt / Lohn",
+                        "hint": "Vergütung",
+                        "exp": "'stipendio' = Gehalt."
+                  },
+                  {
+                        "it": "l'ingegnere",
+                        "de": "Ingenieur/in",
+                        "hint": "Beruf",
+                        "exp": "'ingegnere' = Ingenieur."
+                  },
+                  {
+                        "it": "il collega / la collega",
+                        "de": "Kollege / Kollegin",
+                        "hint": "Team",
+                        "exp": "'collega' = Kollege."
+                  },
+                  {
+                        "it": "il permesso",
+                        "de": "Erlaubnis / Urlaubstag",
+                        "hint": "Freistellung",
+                        "exp": "'permesso' = Genehmigung."
+                  },
+                  {
+                        "it": "il progetto",
+                        "de": "Projekt",
+                        "hint": "Arbeit",
+                        "exp": "'progetto' = Projekt."
+                  },
+                  {
+                        "it": "licenziarsi",
+                        "de": "kündigen (von sich aus)",
+                        "hint": "Arbeitsplatz",
+                        "exp": "'licenziarsi' = selbst kündigen."
+                  }
+            ]
+      },
+      {
+            "id": 37,
+            "level": "B1",
+            "title": "Gefühle & Stimmungen",
+            "items": [
+                  {
+                        "it": "felice",
+                        "de": "glücklich / froh",
+                        "hint": "Emotion",
+                        "exp": "'felice' = glücklich."
+                  },
+                  {
+                        "it": "Sono emozionato",
+                        "de": "Ich bin aufgeregt / bewegt",
+                        "hint": "Emotion",
+                        "exp": "'emozionato' = gerührt/aufgeregt."
+                  },
+                  {
+                        "it": "annoiarsi",
+                        "de": "sich langweilen",
+                        "hint": "Stimmung",
+                        "exp": "'annoiarsi' = langweilen."
+                  },
+                  {
+                        "it": "sorpreso",
+                        "de": "überrascht",
+                        "hint": "Reaktion",
+                        "exp": "'sorpreso' = überrascht."
+                  },
+                  {
+                        "it": "triste",
+                        "de": "traurig",
+                        "hint": "Emotion",
+                        "exp": "'triste' = traurig."
+                  },
+                  {
+                        "it": "arrabbiato",
+                        "de": "wütend / sauer",
+                        "hint": "Ärger",
+                        "exp": "'arrabbiato' = wütend."
+                  },
+                  {
+                        "it": "avere paura",
+                        "de": "Angst haben",
+                        "hint": "Furcht",
+                        "exp": "'avere paura' = fürchten."
+                  },
+                  {
+                        "it": "sperare",
+                        "de": "hoffen",
+                        "hint": "Zuversicht",
+                        "exp": "'sperare' = hoffen."
+                  },
+                  {
+                        "it": "orgoglioso",
+                        "de": "stolz",
+                        "hint": "Anerkennung",
+                        "exp": "'orgoglioso' = stolz."
+                  },
+                  {
+                        "it": "mancare",
+                        "de": "fehlen / vermissen",
+                        "hint": "Sehnsucht",
+                        "exp": "'Mi manchi' = Du fehlst mir."
+                  }
+            ]
+      },
+      {
+            "id": 38,
+            "level": "B1",
+            "title": "Gerundio & Verlaufsform",
+            "items": [
+                  {
+                        "it": "stare + Gerundio",
+                        "de": "gerade dabei sein, etwas zu tun",
+                        "hint": "Verlaufsform",
+                        "exp": "'Sto leggendo' = Ich lese gerade."
+                  },
+                  {
+                        "it": "camminando",
+                        "de": "gehend / beim Gehen",
+                        "hint": "Gerundio",
+                        "exp": "'camminando' = gehend."
+                  },
+                  {
+                        "it": "parlando",
+                        "de": "sprechend",
+                        "hint": "Gerundio",
+                        "exp": "'parlando' = sprechend."
+                  },
+                  {
+                        "it": "svegliandosi",
+                        "de": "aufwachend",
+                        "hint": "Reflexiv",
+                        "exp": "'svegliandosi' = beim Aufwachen."
+                  },
+                  {
+                        "it": "lavorando",
+                        "de": "arbeitend",
+                        "hint": "Gerundio",
+                        "exp": "'lavorando' = arbeitend."
+                  },
+                  {
+                        "it": "scrivendo",
+                        "de": "schreibend",
+                        "hint": "Gerundio",
+                        "exp": "'scrivendo' = schreibend."
+                  },
+                  {
+                        "it": "la settimana scorsa",
+                        "de": "letzte Woche",
+                        "hint": "Zeit",
+                        "exp": "'scorsa' = vergangen."
+                  },
+                  {
+                        "it": "sapendo",
+                        "de": "wissend",
+                        "hint": "Gerundio",
+                        "exp": "'sapendo' = wissend."
+                  },
+                  {
+                        "it": "tornando",
+                        "de": "zurückkehrend",
+                        "hint": "Gerundio",
+                        "exp": "'tornando' = heimkehrend."
+                  },
+                  {
+                        "it": "aspettando",
+                        "de": "wartend",
+                        "hint": "Gerundio",
+                        "exp": "'aspettando' = wartend."
+                  }
+            ]
+      },
+      {
+            "id": 39,
+            "level": "B1",
+            "title": "Konnektoren",
+            "items": [
+                  {
+                        "it": "perché",
+                        "de": "weil / denn",
+                        "hint": "Begründung",
+                        "exp": "'perché' = weil."
+                  },
+                  {
+                        "it": "quindi",
+                        "de": "deshalb / also",
+                        "hint": "Folge",
+                        "exp": "'quindi' = folglich."
+                  },
+                  {
+                        "it": "ma",
+                        "de": "aber",
+                        "hint": "Gegensatz",
+                        "exp": "'ma' = aber."
+                  },
+                  {
+                        "it": "nonostante",
+                        "de": "trotz / obwohl",
+                        "hint": "Konzessiv",
+                        "exp": "'nonostante' = trotz."
+                  },
+                  {
+                        "it": "tuttavia",
+                        "de": "jedoch / dennoch",
+                        "hint": "Gegensatz",
+                        "exp": "'tuttavia' = jedoch."
+                  },
+                  {
+                        "it": "anzi",
+                        "de": "vielmehr / im Gegenteil",
+                        "hint": "Korrektur",
+                        "exp": "'anzi' = im Gegenteil."
+                  },
+                  {
+                        "it": "inoltre",
+                        "de": "außerdem / überdies",
+                        "hint": "Steigerung",
+                        "exp": "'inoltre' = zudem."
+                  },
+                  {
+                        "it": "mentre",
+                        "de": "während",
+                        "hint": "Kontrast/Zeit",
+                        "exp": "'mentre' = während."
+                  },
+                  {
+                        "it": "sia ... sia ...",
+                        "de": "sowohl ... als auch ...",
+                        "hint": "Paarkonnektor",
+                        "exp": "'sia ... sia' = sowohl als auch."
+                  },
+                  {
+                        "it": "oppure",
+                        "de": "oder",
+                        "hint": "Alternative",
+                        "exp": "'oppure' = oder."
+                  }
+            ]
+      },
+      {
+            "id": 40,
+            "level": "B1",
+            "title": "Kultur & Alltagsausdrücke",
+            "items": [
+                  {
+                        "it": "Buon lavoro",
+                        "de": "Gutes Gelingen / Viel Erfolg bei der Arbeit",
+                        "hint": "Arbeitsgruß",
+                        "exp": "'Buon lavoro' = viel Erfolg bei der Arbeit."
+                  },
+                  {
+                        "it": "Complimenti!",
+                        "de": "Gratulation! / Gut gemacht!",
+                        "hint": "Lob",
+                        "exp": "'Complimenti' = Komplimente."
+                  },
+                  {
+                        "it": "In bocca al lupo!",
+                        "de": "Hals- und Beinbruch! (Viel Glück)",
+                        "hint": "Prüfung",
+                        "exp": "Antwort: 'Crepi!'."
+                  },
+                  {
+                        "it": "Per fortuna",
+                        "de": "Zum Glück",
+                        "hint": "Erleichterung",
+                        "exp": "'Per fortuna' = glücklicherweise."
+                  },
+                  {
+                        "it": "Auguri!",
+                        "de": "Herzlichen Glückwunsch!",
+                        "hint": "Anlass",
+                        "exp": "'Auguri' = Glückwünsche."
+                  },
+                  {
+                        "it": "Cin cin!",
+                        "de": "Prost!",
+                        "hint": "Anstoßen",
+                        "exp": "'Cin cin' = Anstoßen."
+                  },
+                  {
+                        "it": "Scusa",
+                        "de": "Entschuldige",
+                        "hint": "Kurz",
+                        "exp": "'Scusa' = informell."
+                  },
+                  {
+                        "it": "Va bene",
+                        "de": "OK / Einverstanden",
+                        "hint": "Zustimmung",
+                        "exp": "'Va bene' = passt."
+                  },
+                  {
+                        "it": "Certamente",
+                        "de": "Natürlich / Selbstverständlich",
+                        "hint": "Zusage",
+                        "exp": "'Certamente' = gewiss."
+                  },
+                  {
+                        "it": "Dai!",
+                        "de": "Komm schon! / Na los!",
+                        "hint": "Interjektion",
+                        "exp": "'Dai' = Ansporn."
+                  }
+            ]
+      },
+      {
+            "id": 41,
+            "level": "B2",
+            "title": "Congiuntivo Presente",
+            "items": [
+                  {
+                        "it": "Penso che sia vero",
+                        "de": "Ich glaube, dass es wahr ist",
+                        "hint": "Meinung",
+                        "exp": "'pensare che' + Congiuntivo."
+                  },
+                  {
+                        "it": "Spero che venga",
+                        "de": "Ich hoffe, dass er/sie kommt",
+                        "hint": "Hoffnung",
+                        "exp": "'sperare che' + Congiuntivo."
+                  },
+                  {
+                        "it": "È importante che tu studi",
+                        "de": "Es ist wichtig, dass du lernst",
+                        "hint": "Wertung",
+                        "exp": "'studi' = Congiuntivo Presente."
+                  },
+                  {
+                        "it": "Dubito che abbiano ragione",
+                        "de": "Ich bezweifle, dass sie recht haben",
+                        "hint": "Zweifel",
+                        "exp": "'abbiano' = Congiuntivo."
+                  },
+                  {
+                        "it": "Sebbene sia tardi",
+                        "de": "Obwohl es spät ist",
+                        "hint": "Konzessiv",
+                        "exp": "'sebbene' + Congiuntivo."
+                  },
+                  {
+                        "it": "Prima che arrivi",
+                        "de": "Bevor er/sie ankommt",
+                        "hint": "Zeit",
+                        "exp": "'prima che' + Congiuntivo."
+                  },
+                  {
+                        "it": "A meno che non piova",
+                        "de": "Es sei denn, es regnet",
+                        "hint": "Ausnahme",
+                        "exp": "'a meno che' + Congiuntivo."
+                  },
+                  {
+                        "it": "Credo che siamo pronti",
+                        "de": "Ich glaube, dass wir bereit sind",
+                        "hint": "1. Pl.",
+                        "exp": "'siamo' (Ind./Cong. gleich)."
+                  },
+                  {
+                        "it": "Non penso che lo sappia",
+                        "de": "Ich glaube nicht, dass er/sie es weiß",
+                        "hint": "sapere",
+                        "exp": "'sappia' = Congiuntivo."
+                  },
+                  {
+                        "it": "Che Dio ti benedica",
+                        "de": "Gott segne dich",
+                        "hint": "Wunsch",
+                        "exp": "Exhortativer Congiuntivo."
+                  }
+            ]
+      },
+      {
+            "id": 42,
+            "level": "B2",
+            "title": "Passiv (essere / venire / andare)",
+            "items": [
+                  {
+                        "it": "Questa lettera è stata scritta ieri",
+                        "de": "Dieser Brief wurde gestern geschrieben",
+                        "hint": "essere + Partizip",
+                        "exp": "Passiv im Passato Prossimo."
+                  },
+                  {
+                        "it": "essere letto",
+                        "de": "gelesen werden",
+                        "hint": "Infinitiv Passiv",
+                        "exp": "'letto' richtet sich nach dem Subjekt."
+                  },
+                  {
+                        "it": "Qui si parla italiano",
+                        "de": "Hier wird Italienisch gesprochen",
+                        "hint": "si passivante",
+                        "exp": "'si' + Verb = unpersönliches Passiv."
+                  },
+                  {
+                        "it": "Il ponte viene costruito",
+                        "de": "Die Brücke wird gebaut",
+                        "hint": "venire + Partizip",
+                        "exp": "'venire' betont den Vorgang."
+                  },
+                  {
+                        "it": "Il problema va risolto",
+                        "de": "Das Problem muss gelöst werden",
+                        "hint": "andare + Partizip",
+                        "exp": "'andare' + Partizip = Notwendigkeit."
+                  },
+                  {
+                        "it": "La porta è stata chiusa",
+                        "de": "Die Tür wurde geschlossen",
+                        "hint": "chiuso",
+                        "exp": "'chiusa' = feminin Singular."
+                  },
+                  {
+                        "it": "È noto a tutti",
+                        "de": "Es ist allen bekannt",
+                        "hint": "noto",
+                        "exp": "'noto' = bekannt."
+                  },
+                  {
+                        "it": "Sembrare",
+                        "de": "scheinen / erscheinen",
+                        "hint": "Verb",
+                        "exp": "'sembrare' = scheinen."
+                  },
+                  {
+                        "it": "essere eletto",
+                        "de": "gewählt werden",
+                        "hint": "Politik",
+                        "exp": "'eletto' = gewählt."
+                  },
+                  {
+                        "it": "è stato annullato",
+                        "de": "wurde abgesagt",
+                        "hint": "annullare",
+                        "exp": "'annullato' = storniert."
+                  }
+            ]
+      },
+      {
+            "id": 43,
+            "level": "B2",
+            "title": "Kausativ (fare / lasciare + Infinitiv)",
+            "items": [
+                  {
+                        "it": "far fare",
+                        "de": "machen lassen",
+                        "hint": "Kausativ",
+                        "exp": "'fare' + Infinitiv."
+                  },
+                  {
+                        "it": "ha fatto riparare l'auto",
+                        "de": "ließ das Auto reparieren",
+                        "hint": "Vergangenheit",
+                        "exp": "'ha fatto riparare' = reparieren lassen."
+                  },
+                  {
+                        "it": "far venire",
+                        "de": "kommen lassen / holen",
+                        "hint": "Bewegung",
+                        "exp": "'far venire' = kommen lassen."
+                  },
+                  {
+                        "it": "far cuocere",
+                        "de": "gar kochen lassen",
+                        "hint": "Küche",
+                        "exp": "'cuocere' = kochen/backen."
+                  },
+                  {
+                        "it": "far vedere",
+                        "de": "zeigen",
+                        "hint": "Wahrnehmung",
+                        "exp": "'far vedere' = sehen lassen."
+                  },
+                  {
+                        "it": "far capire",
+                        "de": "deutlich machen / erklären",
+                        "hint": "Verständnis",
+                        "exp": "'far capire' = klarmachen."
+                  },
+                  {
+                        "it": "far sedere",
+                        "de": "hinsetzen lassen",
+                        "hint": "Haltung",
+                        "exp": "'sedere' = sitzen."
+                  },
+                  {
+                        "it": "lasciare perdere",
+                        "de": "sein lassen / vergessen",
+                        "hint": "Lasciare",
+                        "exp": "'lasciare perdere' = abhaken."
+                  },
+                  {
+                        "it": "far sapere",
+                        "de": "Bescheid geben",
+                        "hint": "Info",
+                        "exp": "'far sapere' = mitteilen."
+                  },
+                  {
+                        "it": "farsi tagliare i capelli",
+                        "de": "sich die Haare schneiden lassen",
+                        "hint": "Friseur",
+                        "exp": "'farsi' = reflexiv."
+                  }
+            ]
+      },
+      {
+            "id": 44,
+            "level": "B2",
+            "title": "Reflexiv & Reziprok",
+            "items": [
+                  {
+                        "it": "vestirsi",
+                        "de": "sich anziehen",
+                        "hint": "Reflexiv",
+                        "exp": "'vestirsi' = sich ankleiden."
+                  },
+                  {
+                        "it": "vedersi",
+                        "de": "einander sehen / sich treffen",
+                        "hint": "Reziprok",
+                        "exp": "'vedersi' = treffen."
+                  },
+                  {
+                        "it": "mettersi d'accordo",
+                        "de": "sich einigen",
+                        "hint": "Reziprok",
+                        "exp": "'mettersi d'accordo' = abstimmen."
+                  },
+                  {
+                        "it": "lavarsi",
+                        "de": "sich waschen",
+                        "hint": "Reflexiv",
+                        "exp": "'lavarsi' = sich waschen."
+                  },
+                  {
+                        "it": "spogliarsi",
+                        "de": "sich ausziehen",
+                        "hint": "Reflexiv",
+                        "exp": "'spogliarsi' = entkleiden."
+                  },
+                  {
+                        "it": "incontrarsi",
+                        "de": "sich treffen",
+                        "hint": "Reziprok",
+                        "exp": "'incontrarsi' = begegnen."
+                  },
+                  {
+                        "it": "discutere",
+                        "de": "diskutieren / streiten",
+                        "hint": "Verb",
+                        "exp": "'discutere' = debattieren."
+                  },
+                  {
+                        "it": "conoscersi",
+                        "de": "einander kennenlernen",
+                        "hint": "Reziprok",
+                        "exp": "'conoscersi' = bekannt werden."
+                  },
+                  {
+                        "it": "prepararsi",
+                        "de": "sich vorbereiten",
+                        "hint": "Reflexiv",
+                        "exp": "'prepararsi' = fertig machen."
+                  },
+                  {
+                        "it": "abbracciarsi",
+                        "de": "sich umarmen",
+                        "hint": "Reziprok",
+                        "exp": "'abbracciarsi' = umarmen."
+                  }
+            ]
+      },
+      {
+            "id": 45,
+            "level": "B2",
+            "title": "Nominalisierung & Infinitivkonstruktionen",
+            "items": [
+                  {
+                        "it": "Alzarsi presto è difficile",
+                        "de": "Früh aufzustehen ist schwer",
+                        "hint": "Infinitiv als Subjekt",
+                        "exp": "'Alzarsi' = das Aufstehen."
+                  },
+                  {
+                        "it": "il mio leggere",
+                        "de": "mein Lesen",
+                        "hint": "Substantiviert",
+                        "exp": "Infinitiv mit Artikel."
+                  },
+                  {
+                        "it": "Il tuo arrivo ci ha fatto piacere",
+                        "de": "Deine Ankunft hat uns gefreut",
+                        "hint": "arrivo",
+                        "exp": "'arrivo' = Ankunft."
+                  },
+                  {
+                        "it": "È vietato fumare",
+                        "de": "Rauchen ist verboten",
+                        "hint": "Verbot",
+                        "exp": "'vietato' = verboten."
+                  },
+                  {
+                        "it": "non andare",
+                        "de": "nicht zu gehen",
+                        "hint": "Verneinung",
+                        "exp": "'non' + Infinitiv."
+                  },
+                  {
+                        "it": "l'uscita",
+                        "de": "Ausgang / Aufstieg",
+                        "hint": "Substantiv",
+                        "exp": "'uscita' = Ausgang."
+                  },
+                  {
+                        "it": "l'ingresso",
+                        "de": "Eingang / Eintritt",
+                        "hint": "Substantiv",
+                        "exp": "'ingresso' = Eingang."
+                  },
+                  {
+                        "it": "lo sguardo",
+                        "de": "Blick",
+                        "hint": "Substantiv",
+                        "exp": "'sguardo' = Blick."
+                  },
+                  {
+                        "it": "la comprensione",
+                        "de": "Verständnis",
+                        "hint": "Substantiv",
+                        "exp": "'comprensione' = Einsicht."
+                  },
+                  {
+                        "it": "il processo decisionale",
+                        "de": "Entscheidungsfindung",
+                        "hint": "Gehoben",
+                        "exp": "'decisionale' = Entscheidungs-."
+                  }
+            ]
+      },
+      {
+            "id": 46,
+            "level": "B2",
+            "title": "Partizipien & Temporalsätze",
+            "items": [
+                  {
+                        "it": "Entrò sorridendo",
+                        "de": "Er/Sie trat lächelnd ein",
+                        "hint": "Gerundio",
+                        "exp": "'sorridendo' = lächelnd."
+                  },
+                  {
+                        "it": "Appena arrivi, avvisa",
+                        "de": "Sobald du ankommst, gib Bescheid",
+                        "hint": "Temporal",
+                        "exp": "'appena' = sobald."
+                  },
+                  {
+                        "it": "senza chiedere",
+                        "de": "ohne zu fragen",
+                        "hint": "Modal",
+                        "exp": "'senza' + Infinitiv."
+                  },
+                  {
+                        "it": "Più ti alleni, più migliori",
+                        "de": "Je mehr du trainierst, desto besser wirst du",
+                        "hint": "Korrelativ",
+                        "exp": "'più ..., più ...' = je ..., desto ..."
+                  },
+                  {
+                        "it": "correndo",
+                        "de": "rennend",
+                        "hint": "Gerundio",
+                        "exp": "'correndo' = im Lauf."
+                  },
+                  {
+                        "it": "prima di dormire",
+                        "de": "bevor man schläft",
+                        "hint": "Zeit",
+                        "exp": "'prima di' + Infinitiv."
+                  },
+                  {
+                        "it": "durante il viaggio",
+                        "de": "während der Reise",
+                        "hint": "Zeit",
+                        "exp": "'durante' = während."
+                  },
+                  {
+                        "it": "vedendolo",
+                        "de": "als er/sie ihn sah",
+                        "hint": "Gerundio + Pronomen",
+                        "exp": "'vedendolo' = ihn sehend."
+                  },
+                  {
+                        "it": "riflettendo",
+                        "de": "nachdenkend",
+                        "hint": "Gerundio",
+                        "exp": "'riflettendo' = überlegend."
+                  },
+                  {
+                        "it": "senza aspettare",
+                        "de": "ohne zu warten",
+                        "hint": "Modal",
+                        "exp": "'senza aspettare' = sofort."
+                  }
+            ]
+      },
+      {
+            "id": 47,
+            "level": "B2",
+            "title": "Nachrichten, Medien & Gesellschaft",
+            "items": [
+                  {
+                        "it": "le notizie",
+                        "de": "Nachrichten",
+                        "hint": "Medien",
+                        "exp": "'le notizie' = die Nachrichten."
+                  },
+                  {
+                        "it": "l'ambiente",
+                        "de": "Umwelt / Umgebung",
+                        "hint": "Gesellschaft",
+                        "exp": "'ambiente' = Umwelt."
+                  },
+                  {
+                        "it": "la ricerca",
+                        "de": "Forschung / Untersuchung",
+                        "hint": "Wissenschaft",
+                        "exp": "'ricerca' = Studie."
+                  },
+                  {
+                        "it": "l'opinione pubblica",
+                        "de": "öffentliche Meinung",
+                        "hint": "Öffentlichkeit",
+                        "exp": "'opinione pubblica' = Öffentlichkeit."
+                  },
+                  {
+                        "it": "l'articolo",
+                        "de": "Artikel / Aufsatz",
+                        "hint": "Presse",
+                        "exp": "'articolo' = Artikel."
+                  },
+                  {
+                        "it": "la fonte",
+                        "de": "Quelle",
+                        "hint": "Journalismus",
+                        "exp": "'fonte' = Quelle."
+                  },
+                  {
+                        "it": "la censura",
+                        "de": "Zensur",
+                        "hint": "Medienrecht",
+                        "exp": "'censura' = Zensur."
+                  },
+                  {
+                        "it": "la sostenibilità",
+                        "de": "Nachhaltigkeit",
+                        "hint": "Ökologie",
+                        "exp": "'sostenibilità' = Nachhaltigkeit."
+                  },
+                  {
+                        "it": "la società",
+                        "de": "Gesellschaft",
+                        "hint": "Soziologie",
+                        "exp": "'società' = Gesellschaft."
+                  },
+                  {
+                        "it": "la trasmissione",
+                        "de": "Sendung / Ausstrahlung",
+                        "hint": "Rundfunk",
+                        "exp": "'trasmissione' = Sendung."
+                  }
+            ]
+      },
+      {
+            "id": 48,
+            "level": "B2",
+            "title": "Argumentieren & Diskutieren",
+            "items": [
+                  {
+                        "it": "Sono pienamente d'accordo",
+                        "de": "Da bin ich ganz deiner Meinung",
+                        "hint": "Zustimmung",
+                        "exp": "'essere d'accordo' = einverstanden sein."
+                  },
+                  {
+                        "it": "D'altra parte",
+                        "de": "Andererseits",
+                        "hint": "Abwägen",
+                        "exp": "'D'altra parte' = andererseits."
+                  },
+                  {
+                        "it": "La penso diversamente",
+                        "de": "Ich denke anders / bin anderer Meinung",
+                        "hint": "Widerspruch",
+                        "exp": "'diversamente' = anders."
+                  },
+                  {
+                        "it": "in conclusione",
+                        "de": "zusammenfassend / als Ergebnis",
+                        "hint": "Fazit",
+                        "exp": "'in conclusione' = Fazit."
+                  },
+                  {
+                        "it": "sostenere",
+                        "de": "behaupten / vertreten",
+                        "hint": "These",
+                        "exp": "'sostenere' = behaupten."
+                  },
+                  {
+                        "it": "dimostrare",
+                        "de": "beweisen / belegen",
+                        "hint": "Argument",
+                        "exp": "'dimostrare' = beweisen."
+                  },
+                  {
+                        "it": "per esempio",
+                        "de": "zum Beispiel",
+                        "hint": "Beleg",
+                        "exp": "'per esempio' = z. B."
+                  },
+                  {
+                        "it": "in breve",
+                        "de": "kurz gesagt",
+                        "hint": "Kürze",
+                        "exp": "'in breve' = kurzum."
+                  },
+                  {
+                        "it": "obiettare",
+                        "de": "einwenden / Einspruch erheben",
+                        "hint": "Einwand",
+                        "exp": "'obiettare' = einwenden."
+                  },
+                  {
+                        "it": "sottolineare",
+                        "de": "betonen / hervorheben",
+                        "hint": "Fokus",
+                        "exp": "'sottolineare' = betonen."
+                  }
+            ]
+      },
+      {
+            "id": 49,
+            "level": "B2",
+            "title": "Redewendungen & Bildsprache",
+            "items": [
+                  {
+                        "it": "tenere d'occhio",
+                        "de": "ein Auge auf jemanden/etwas haben",
+                        "hint": "Redewendung",
+                        "exp": "'tenere d'occhio' = beobachten."
+                  },
+                  {
+                        "it": "aprire il cuore",
+                        "de": "sein Herz ausschütten",
+                        "hint": "Bildsprache",
+                        "exp": "'aprire il cuore' = sich anvertrauen."
+                  },
+                  {
+                        "it": "rompersi la testa",
+                        "de": "sich den Kopf zerbrechen",
+                        "hint": "Nachdenken",
+                        "exp": "'rompersi la testa' = grübeln."
+                  },
+                  {
+                        "it": "avere le mani bucate",
+                        "de": "kein Geld halten können (ausgabefreudig)",
+                        "hint": "Redewendung",
+                        "exp": "Wörtlich 'durchlöcherte Hände haben'."
+                  },
+                  {
+                        "it": "sfuggire",
+                        "de": "entgehen / übersehen werden",
+                        "hint": "Wahrnehmung",
+                        "exp": "'sfuggire' = entgehen."
+                  },
+                  {
+                        "it": "origliare",
+                        "de": "zufällig mithören / belauschen",
+                        "hint": "Hören",
+                        "exp": "'origliare' = mithören."
+                  },
+                  {
+                        "it": "avere le idee confuse",
+                        "de": "verwirrt sein",
+                        "hint": "Gedanken",
+                        "exp": "'idee confuse' = durcheinander."
+                  },
+                  {
+                        "it": "sentirsi a proprio agio",
+                        "de": "sich wohlfühlen",
+                        "hint": "Gefühl",
+                        "exp": "'a proprio agio' = behaglich."
+                  },
+                  {
+                        "it": "togliere le parole di bocca",
+                        "de": "jemandem das Wort aus dem Mund nehmen",
+                        "hint": "Gespräch",
+                        "exp": "Wörtlich 'die Worte aus dem Mund nehmen'."
+                  },
+                  {
+                        "it": "avere la puzza sotto il naso",
+                        "de": "hochnäsig / arrogant sein",
+                        "hint": "Haltung",
+                        "exp": "Umgangssprachlich für Arroganz."
+                  }
+            ]
+      },
+      {
+            "id": 50,
+            "level": "B2",
+            "title": "Abschlusstest: Stil & Satzbau",
+            "items": [
+                  {
+                        "it": "Prima iniziamo, meglio è",
+                        "de": "Je früher wir anfangen, desto besser",
+                        "hint": "Korrelativ",
+                        "exp": "'Prima ..., meglio ...' = je früher, desto besser."
+                  },
+                  {
+                        "it": "Sarebbe già arrivato",
+                        "de": "Er soll schon angekommen sein",
+                        "hint": "Condizionale passato",
+                        "exp": "Berichtete Vermutung."
+                  },
+                  {
+                        "it": "Affronteremo questo tema più tardi",
+                        "de": "Wir werden dieses Thema später aufgreifen",
+                        "hint": "Gehoben",
+                        "exp": "'affrontare' = behandeln."
+                  },
+                  {
+                        "it": "Congratulazioni",
+                        "de": "Herzlichen Glückwunsch",
+                        "hint": "Abschluss",
+                        "exp": "'Congratulazioni' = Gratulation."
+                  },
+                  {
+                        "it": "in questione",
+                        "de": "fraglich / betreffend",
+                        "hint": "Stil",
+                        "exp": "'in questione' = zur Debatte stehend."
+                  },
+                  {
+                        "it": "attirare l'attenzione",
+                        "de": "Aufmerksamkeit erregen",
+                        "hint": "Fokus",
+                        "exp": "'attirare' = anziehen."
+                  },
+                  {
+                        "it": "contribuire",
+                        "de": "einen Beitrag leisten",
+                        "hint": "Mitwirkung",
+                        "exp": "'contribuire' = beitragen."
+                  },
+                  {
+                        "it": "dare priorità",
+                        "de": "Priorität einräumen",
+                        "hint": "Planung",
+                        "exp": "'priorità' = Priorität."
+                  },
+                  {
+                        "it": "tenere conto di",
+                        "de": "berücksichtigen",
+                        "hint": "Abwägung",
+                        "exp": "'tenere conto' = Rechnung tragen."
+                  },
+                  {
+                        "it": "infine / alla fine",
+                        "de": "letztendlich / letzten Endes",
+                        "hint": "Fazit",
+                        "exp": "'infine' = am Ende."
+                  }
+            ]
+      }
+];
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items);
+    const DE_POOL = Array.from(new Set(ALL_ITEMS.map(x => x.de)));
+    const IT_POOL = Array.from(new Set(ALL_ITEMS.map(x => x.it)));
+
+    // Sprachausgabe (Web Speech API)
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+
+    function stopSpeaking() {
+      if (ttsSupported) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) {
+        stopSpeaking();
+        return;
+      }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus(lang.startsWith("it") ? "Lese Italienisch vor..." : "Lese Deutsch vor...");
+
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = lang.startsWith("it") ? 0.94 : 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getLessonTargetCount(lesson) {
+      return lesson.id === 4 ? lesson.items.length : Math.min(LESSON_SIZE, lesson.items.length);
+    }
+
+    function buildLessonSession(lesson) {
+      const limit = getLessonTargetCount(lesson);
+      const picked = shuffleArray(lesson.items).slice(0, limit);
+      return picked.map(item => {
+        const itToDe = Math.random() < 0.5;
+        const prompt = itToDe
+          ? `Was bedeutet '${item.it}'?`
+          : `Wie heißt '${item.de}' auf Italienisch?`;
+        const directionLabel = itToDe ? "IT → DE" : "DE → IT";
+        const correctAnswer = itToDe ? item.de : item.it;
+        const optLang = itToDe ? "DE" : "IT";
+        const pool = itToDe ? DE_POOL : IT_POOL;
+
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+
+        return {
+          it: item.it,
+          de: item.de,
+          q: prompt,
+          directionLabel,
+          hint: item.hint,
+          exp: item.exp,
+          optLang,
+          opts,
+          ans: opts.indexOf(correctAnswer)
+        };
+      });
+    }
+
+    const STORAGE_KEY = "italienisch_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0,
+      currentQuestionIndex: 0,
+      selectedFilter: "ALL",
+      completedLessons: [],
+      lessonBestScores: {},
+      totalScore: 0,
+      streak: 0,
+      answeredCurrent: false,
+      currentSessionScore: 0,
+      sessionQuestions: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function ensureSession(lesson) {
+      const expected = getLessonTargetCount(lesson);
+      if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== expected) {
+        state.sessionQuestions = buildLessonSession(lesson);
+      }
+    }
+
+    function getFilteredLessons() {
+      if (state.selectedFilter === "ALL") return LESSONS;
+      return LESSONS.filter(l => l.level === state.selectedFilter);
+    }
+
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) {
+        const idx = LESSONS.findIndex(l => l.id === filtered[0].id);
+        goToLesson(idx);
+      }
+    }
+
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const denom = getLessonTargetCount(lesson);
+
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `
+          <div class="chip-top">
+            <span>Lektion ${lesson.id} · ${lesson.level}</span>
+            <span>${isCompleted ? `✓ ${best ?? ""}/${denom}` : ""}</span>
+          </div>
+          <div class="chip-title">${lesson.title}</div>
+        `;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+
+    function setBadgeClass(el, level) {
+      el.className = `level-badge lvl-${level}`;
+      el.textContent = level;
+    }
+
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+
+      setBadgeClass(document.getElementById("currentLevelBadge"), lesson.level);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+
+        setBadgeClass(document.getElementById("summaryLevelBadge"), lesson.level);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+
+        const ratio = state.currentSessionScore / totalQ;
+        let msg = "Gut gemacht! Weiter so mit der nächsten Lektion.";
+        if (ratio === 1) msg = `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`;
+        else if (ratio < 0.5) msg = "Tipp: Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("summaryMessage").textContent = msg;
+
+        document.getElementById("nextLessonBtn").style.display =
+          state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.level} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => {
+        const isItPrompt = qObj.directionLabel === "IT → DE";
+        speakSingleText(isItPrompt ? qObj.it : qObj.de, isItPrompt ? "it-IT" : "de-DE", speakQBtn);
+      };
+
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.title = `Option ${keys[idx]} vorlesen`;
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => {
+          e.stopPropagation();
+          speakSingleText(optText, qObj.optLang === "IT" ? "it-IT" : "de-DE", speakOptBtn);
+        });
+
+        row.appendChild(btn);
+        row.appendChild(speakOptBtn);
+        optionsList.appendChild(row);
+      });
+
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent =
+        state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      const feedbackExplain = document.getElementById("feedbackExplain");
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1;
+        state.totalScore += 10;
+        state.streak += 1;
+        feedbackTitle.className = "feedback-title ok";
+        feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err";
+        feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      feedbackExplain.textContent = `${qObj.it} = ${qObj.de} · ${qObj.exp}`;
+
+      speakFeedbackBtn.onclick = () => {
+        speakSingleText(qObj.it, "it-IT", speakFeedbackBtn);
+      };
+
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress();
+      saveState();
+    }
+
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1;
+      state.answeredCurrent = false;
+
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex;
+      state.currentQuestionIndex = 0;
+      state.answeredCurrent = false;
+      state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState();
+      renderAll();
+    }
+
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") {
+        window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      }
+
+      document.querySelectorAll("#levelFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#levelFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.selectedFilter = btn.dataset.level;
+          ensureCurrentLessonInFilter();
+          saveState();
+          renderAll();
+        });
+      });
+
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking();
+          localStorage.removeItem(STORAGE_KEY);
+          state = {
+            currentLessonIndex: 0,
+            currentQuestionIndex: 0,
+            selectedFilter: "ALL",
+            completedLessons: [],
+            lessonBestScores: {},
+            totalScore: 0,
+            streak: 0,
+            answeredCurrent: false,
+            currentSessionScore: 0,
+            sessionQuestions: buildLessonSession(LESSONS[0])
+          };
+          document.querySelectorAll("#levelFilters .btn-filter").forEach(b => {
+            b.classList.toggle("active", b.dataset.level === "ALL");
+          });
+          renderAll();
+        }
+      });
+
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") {
+          document.getElementById("speakQuestionBtn").click();
+        }
+      });
+    }
+
+    function renderAll() {
+      updateHeaderAndProgress();
+      renderLessonGrid();
+      renderQuizView();
+    }
+
+    refreshVoices();
+    loadState();
+    ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]);
+    setupEvents();
+    renderAll();
+  </script>
+</body>
+</html>
