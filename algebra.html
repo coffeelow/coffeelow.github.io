@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Algebra Lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #2563eb; --accent-hover: #1d4ed8;
+      --success: #22c55e; --error: #f43f5e; --border: #334155; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #172554 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; background: rgba(30, 41, 59, 0.88); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--accent);
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .translate-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; min-height: 36px; display: flex; align-items: center;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #38bdf8, #22c55e); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 24px; max-height: 260px; overflow-y: auto;
+      padding: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .chip-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card { background: rgba(30, 41, 59, 0.94); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .lvl-GRUP { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-RING { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-GALO { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-MODU { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+    .question-text { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 0.98rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn { background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc; width: 48px; border-radius: 12px; display: grid; place-items: center; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">ALG</div>
+        <div>
+          <h1>Algebra Lernen</h1>
+          <p>50 Lektionen · je 10 Fragen (500 Aufgaben) · Gruppen, Ringe & Körper, Galois, Moduln & Homologie</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="translate-box" id="google_translate_element" aria-label="Google Übersetzer"></div>
+        <div class="stats-bar">
+          <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+          <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+          <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="areaFilters">
+        <button class="btn-filter active" data-area="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-area="GRUP">Gruppentheorie (1–12)</button>
+        <button class="btn-filter" data-area="RING">Ringe & Körper (13–24)</button>
+        <button class="btn-filter" data-area="GALO">Galois & Algebren (25–36)</button>
+        <button class="btn-filter" data-area="MODU">Moduln & Homologie (37–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-GRUP" id="currentAreaBadge">GRUP</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Begriff & Definition</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-GRUP" id="summaryAreaBadge">GRUP</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+    const RAW_TOPICS = [
+      ["GRUP", "Gruppen, Axiome & Untergruppen", [
+        ["Gruppe (G, ·)", "Menge mit assoziativer Verknüpfung, neutralem Element und Inversen", "Grundlage", "Zentrales Objekt der abstrakten Algebra."],
+        ["Untergruppe H ≤ G", "Nicht-leere Teilmenge, abgeschlossen unter Produkt und Inversen", "Struktur", "Untergruppenkriterium spart Einzeltests."],
+        ["Ordnung eines Elements", "Kleinstes n ≥ 1 mit g^n = e (oder ∞)", "Periodizität", "Teilt bei endlichen Gruppen |G|."],
+        ["Erzeugte Gruppe ⟨S⟩", "Kleinste Untergruppe, die S enthält", "Konstruktion", "Besteht aus endlichen Wörtern in S ∪ S⁻¹."],
+        ["Zyklische Gruppe", "Wird von einem einzigen Element erzeugt", "Klassifikation", "Isomorph zu ℤ oder ℤ/nℤ."],
+        ["Nebenklassen gH / Hg", "Partition von G nach Untergruppe H", "Quotient", "Alle Nebenklassen sind gleichmächtig."],
+        ["Index [G : H]", "Anzahl der Linksnebenklassen von H in G", "Abzählung", "Bei endlichem G gleich |G|/|H|."],
+        ["Satz von Lagrange", "Für H ≤ G gilt |H| teilt |G|", "Teilbarkeit", "Umkehrung gilt im Allgemeinen nicht."],
+        ["Zentrum Z(G)", "{z ∈ G : gz = zg für alle g ∈ G}", "Kommutativität", "Stets eine abelsche Normalteiler-Gruppe."],
+        ["Zentralisator C_G(x)", "{g ∈ G : gx = xg}", "Stabilisator", "Misst Vertauschbarkeit mit x."]
+      ]],
+      ["GRUP", "Normalteiler, Faktorgruppen & Homomorphismen", [
+        ["Gruppenhomomorphismus", "Abbildung φ : G → H mit φ(ab) = φ(a)φ(b)", "Strukturerhalt", "Bildet e auf e und Inverse auf Inverse."],
+        ["Kern ker(φ)", "{g ∈ G : φ(g) = e_H}", "Injektivität", "φ ist injektiv ⇔ ker(φ) = {e}."],
+        ["Normalteiler N ⊴ G", "gNg⁻¹ = N für alle g ∈ G", "Quotient", "Kern jedes Gruppenhomomorphismus."],
+        ["Faktorgruppe G/N", "Gruppe der Nebenklassen mit (aN)(bN) = abN", "Konstruktion", "Erfordert Normalteiler-Eigenschaft."],
+        ["1. Isomorphiesatz", "G / ker(φ) ≅ im(φ)", "Hauptsatz", "Kanonische Faktorisierung von φ."],
+        ["2. Isomorphiesatz", "(HN)/N ≅ H/(H ∩ N)", "Raute", "Für N ⊴ G und H ≤ G."],
+        ["3. Isomorphiesatz", "(G/N)/(H/N) ≅ G/H", "Turm", "Für N ≤ H mit N, H ⊴ G."],
+        ["Korrespondenzsatz", "Bijektion zwischen Untergruppen von G/N und {H : N ≤ H ≤ G}", "Gitter", "Erhält Normalität."],
+        ["Automorphismengruppe Aut(G)", "Gruppe aller Gruppenisomorphismen G → G", "Symmetrie", "Innere Automorphismen Inn(G) ⊴ Aut(G)."],
+        ["Einfache Gruppe", "Keine nicht-trivialen echten Normalteiler", "Atome", "Bausteine der endlichen Klassifikation."]
+      ]],
+      ["GRUP", "Gruppenaktionen, Orbit-Stabilisator & Sylow", [
+        ["Gruppenaktion", "Homomorphismus G → Sym(X)", "Geometrie", "Verbindet abstrakte Gruppen mit Mengen."],
+        ["Bahn (Orbit) G·x", "{g·x : g ∈ G}", "Partition", "Bahnen zerlegen X disjunkt."],
+        ["Stabilisator Stab_G(x)", "{g ∈ G : g·x = x}", "Untergruppe", "Isotropiegruppe von x."],
+        ["Bahn-Stabilisator-Satz", "|G·x| = [G : Stab_G(x)]", "Abzählung", "Verbindet Orbitgröße und Index."],
+        ["Klassengleichung", "|G| = |Z(G)| + ∑ [G : C_G(g_i)]", "p-Gruppen", "Zeigt nicht-triviales Zentrum bei p-Gruppen."],
+        ["Burnside-Lemma", "Anzahl Bahnen = (1/|G|) ∑ |X^g|", "Kombinatorik", "Zählt Muster modulo Symmetrie."],
+        ["p-Gruppe", "Ordnung ist Potenz einer Primzahl p^k", "Struktur", "Jede nicht-triviale hat Zentrum ≠ {e}."],
+        ["Sylow-p-Untergruppe", "p-Untergruppe maximaler Ordnung p^a", "Existenz", "1. Sylow-Satz."],
+        ["Konjugation der Sylows", "Alle Sylow-p-Untergruppen sind konjugiert", "Eindeutigkeit", "2. Sylow-Satz."],
+        ["Anzahl n_p der Sylows", "n_p ≡ 1 (mod p) und n_p | m", "Kriterium", "3. Sylow-Satz für Einfachheitstests."]
+      ]],
+      ["GRUP", "Permutations-, Diedergruppen & Erzeuger", [
+        ["Symmetrische Gruppe S_n", "Alle Bijektionen von {1,…,n}, Ordnung n!", "Universell", "Cayley-Satz bettet jede Gruppe ein."],
+        ["Transposition", "2-Zyklus, der genau zwei Elemente vertauscht", "Erzeuger", "Erzeugt S_n für n ≥ 2."],
+        ["Signum sgn(σ)", "Parität der Zerlegung in Transpositionen (±1)", "Homomorphismus", "Kern ist alternierende Gruppe A_n."],
+        ["Alternierende Gruppe A_n", "Gerade Permutationen, Ordnung n!/2", "Einfachheit", "Einfach für alle n ≥ 5."],
+        ["Zyklentyp", "Längen der disjunkten Zyklen", "Konjugation", "Bestimmt Konjugationsklassen in S_n."],
+        ["Diedergruppe D_n", "Symmetriegruppe des regelmäßigen n-Ecks", "Geometrie", "Ordnung 2n, nicht-abelsch für n ≥ 3."],
+        ["Präsentation ⟨S | R⟩", "Quotient der freien Gruppe nach Relatoren", "Kombinatorik", "Beschreibt Gruppen durch Erzeuger."],
+        ["Freie Gruppe F_S", "Gruppe ohne nicht-triviale Relationen", "Universell", "Jede Gruppe ist Quotient einer freien."],
+        ["Cayley-Satz", "Jede Gruppe ist isomorph zu Untergruppe von Sym(G)", "Einbettung", "Abstrakt = konkret."],
+        ["Kleinsche Vierergruppe V₄", "C₂ × C₂, nicht zyklisch", "Gegenbeispiel", "Kleinste nicht-zyklische Gruppe."]
+      ]],
+      ["GRUP", "Direkte Produkte, Auflösbarkeit & Nilpotenz", [
+        ["Direktes Produkt G × H", "Komponentenweise Verknüpfung", "Komposition", "Enthält Kopien von G und H."],
+        ["Semidirektes Produkt N ⋊_θ H", "Erweiterung mit nicht-normalem H", "Struktur", "Modelliert D_n und affine Gruppen."],
+        ["Auflösbare Gruppe", "Normalreihe mit abelschen Faktoren", "Galois", "Entscheidend für Wurzelformeln."],
+        ["Kommutator [a, b]", "a b a⁻¹ b⁻¹", "Defekt", "Misst Abweichung von Kommutativität."],
+        ["Kommutatorgruppe [G, G]", "Erzeugt von allen Kommutatoren", "Abelianisierung", "G/[G,G] ist stets abelsch."],
+        ["Absteigende Zentralreihe", "γ_{i+1}(G) = [γ_i(G), G]", "Nilpotenz", "Endet bei {e} ⇒ nilpotent."],
+        ["Nilpotente Gruppe", "Endliche Zentralreihe", "Struktur", "Endliche nilpotente ⇔ Produkt von p-Gruppen."],
+        ["Frattini-Untergruppe Φ(G)", "Schnitt aller maximalen Untergruppen", "Kleinheit", "Bei p-Gruppen in [G,G]·G^p."],
+        ["Gruppenerweiterung", "Kurze exakte Sequenz 1 → N → E → Q → 1", "Klassifikation", "Schreier-Theorie."],
+        ["Burnside-Problem", "Finiteness von Gruppen mit Exponent n", "Grenze", "Zeigt Tiefe der Gruppentheorie."]
+      ]],
+      ["GRUP", "Endlich erzeugte abelsche Gruppen", [
+        ["Hauptsatz abelscher Gruppen", "Endlich erzeugt ≅ ℤ^r ⊕ T", "Klassifikation", "Rang r und Torsionsuntergruppe T."],
+        ["Elementarteilerform", "Direkte Summe von ℤ und ℤ/p^kℤ", "Zerlegung", "Eindeutig bis Reihenfolge."],
+        ["Invariantenfaktoren", "ℤ^r ⊕ ℤ/d_1ℤ ⊕ … ⊕ ℤ/d_kℤ mit d_1|…|d_k", "Kanonisch", "Smith-Normalform."],
+        ["Torsionsuntergruppe", "Alle Elemente endlicher Ordnung", "Zerlegung", "Bei endlich erzeugten abspaltbar."],
+        ["Rang einer abelschen Gruppe", "Anzahl freier Summanden r", "Dimension", "Invariante unter Isomorphie."],
+        ["Chinesischer Restsatz (Gruppen)", "ℤ/mnℤ ≅ ℤ/mℤ × ℤ/nℤ bei ggT(m,n)=1", "Zerlegung", "Primärzerlegung."],
+        ["Smith-Normalform", "Diagonalform ganzzahliger Matrizen", "Algorithmik", "Berechnet Invariantenfaktoren."],
+        ["Hom(ℤ/mℤ, ℤ/nℤ)", "Isomorph zu ℤ/ggT(m,n)ℤ", "Dualität", "Berechnung von Morphismen."],
+        ["Divisible Group", "Teilbare abelsche Gruppe", "Injektivität", "ℚ und ℚ/ℤ."],
+        ["Pontryagin-Dualität", "Charaktergruppe lokal kompakter abelscher", "Harmonisch", "Verallgemeinert Fourier."]
+      ]],
+      ["GRUP", "Topologische & Liegruppen-Grundlagen", [
+        ["Topologische Gruppe", "Multiplikation und Inversion stetig", "Stetigkeit", "Haar-Maß existiert bei LCG."],
+        ["Zusammenhangskomponente G⁰", "Normalteiler in G", "Topologie", "G/G⁰ ist total unzusammenhängend."],
+        ["Diskrete Untergruppe", "Abgeschlossen in Hausdorff-Gruppen", "Gitter", "z. B. ℤ ⊂ ℝ."],
+        ["Überlagerungsgruppe", "Universelle Überlagerung trägt Gruppenstruktur", "Algebraische Top.", "Fundamentalgruppe."],
+        ["SO(n)", "Spezielle orthogonale Gruppe", "Rotationen", "det = 1, orthogonal."],
+        ["SL(n, F)", "Spezielle lineare Gruppe", "Volumen", "det = 1."],
+        ["GL(n, F)", "Allgemeine lineare Gruppe", "Invertierbar", "Matrixmultiplikation."],
+        ["Adjoint-Wirkung", "Konjugation auf Lie-Algebra", "Linearisierung", "Strukturkonstanten."],
+        ["Kompakte Gruppe", "Einheitskugel-Analogie", "Peter-Weyl", "Orthogonale Charaktere."],
+        ["Induktiver Limes", "Wachsende Vereinigung von Gruppen", "Unendlich", "GL(∞, F)."]
+      ]],
+      ["GRUP", "Wörter, Automaten & Geometrische Gruppentheorie", [
+        ["Wortproblem", "Entscheidbarkeit, ob Wort = e", "Algorithmik", "Im Allgemeinen unentscheidbar."],
+        ["Cayley-Graph", "Knoten = G, Kanten = Erzeuger", "Geometrie", "Visualisiert Wachstum."],
+        ["Wachstumsfunktion", "Anzahl Wörter der Länge ≤ n", "Asymptotik", "Gromov-Satz."],
+        ["Hyperbolische Gruppe", "Schlanke Dreiecke im Cayley-Graph", "Geometrie", "Wortproblem lösbar."],
+        ["Quasi-Isometrie", "Grober Isomorphismus metrischer Räume", "Invarianz", "Erhält Wachstumsgrad."],
+        ["Amalgamierte Produkte", "G *_A H", "Konstruktion", "Bass-Serre-Theorie."],
+        ["HNN-Erweiterung", "Betti-Erweiterung mit Isomorphismus", "Konstruktion", "Higman-Einbettung."],
+        ["Zopfgruppe B_n", "Topologische Stränge", "Knotentheorie", "Artin-Relationen."],
+        ["Coxeter-Gruppe", "Verallgemeinerte Spiegelungsgruppen", "Reflexion", "Weyl-Gruppen."],
+        ["Amenable Gruppe", "Invariantes Mittel auf L^∞(G)", "Maß", "Kein Banach-Tarski."]
+      ]],
+      ["GRUP", "Klassifikation endlicher Gruppen & p-Sylow", [
+        ["Feit-Thompson-Satz", "Jede Gruppe ungerader Ordnung ist auflösbar", "Meilenstein", "Odd-Order-Theorem."],
+        ["Sporadische Gruppen", "26 Ausnahmen in der Klassifikation", "Seltenheit", "Monster-Gruppe."],
+        ["Schur-Zassenhaus", "Spaltung bei teilerfremder Ordnung", "Erweiterung", "Semidirektes Produkt."],
+        ["Burnside's p^a q^b-Satz", "Gruppen der Ordnung p^a q^b sind auflösbar", "Kriterium", "Charaktertheorie."],
+        ["Frattini-Argument", "G = N_G(P) · N", "Sylow", "Beweis für Normalität."],
+        ["Transfer-Homomorphismus", "Verlagerung von G in abelsche H", "Kohomologie", "Focal Subgroup."],
+        ["Hall-Untergruppen", "Ordnung teilerfremd zum Index", "Verallgemeinerung", "Sylow für Mengen von Primzahlen."],
+        ["Minimal-einfache Gruppen", "Thompson-Klassifikation", "Struktur", "Vorstufe zur CFSG."],
+        ["Automorphismus-Turm", "Wielandt-Theorem", "Endlichkeit", "Stabilisierung."],
+        ["Maximal-Normalreihe", "Kompositionsreihe", "Jordan-Hölder", "Eindeutige Faktoren."]
+      ]],
+      ["GRUP", "Jordan-Hölder & Kompositionsreihen", [
+        ["Subnormalreihe", "G = G_0 ▷ G_1 ▷ … ▷ G_n = {e}", "Filterung", "Jeder Schritt normal im Vorgänger."],
+        ["Kompositionsreihe", "Maximale echte subnormale Schritte", "Einfachheit", "Faktoren sind einfach."],
+        ["Satz von Jordan-Hölder", "Länge und Faktoren bis Isomorphie eindeutig", "Eindeutigkeit", "Analog zur Primfaktorzerlegung."],
+        ["Schreier-Verfeinerung", "Zwei Subnormalreihen haben isomorphe Verfeinerungen", "Beweis", "Zassenhaus-Lemma."],
+        ["Zassenhaus-Lemma", "Schmetterlingslemma für Untergruppen", "Technik", "Basis für Schreier."],
+        ["Abelianisierung", "G / [G, G]", "Projektion", "Größter abelscher Quotient."],
+        ["Soluble Length", "Länge der abgeleiteten Reihe", "Komplexität", "Maß für Auflösbarkeit."],
+        ["Derived Series", "G^(0) = G, G^(i+1) = [G^(i), G^(i)]", "Auflösbarkeit", "Endet bei {e}."],
+        ["Hölder-Programm", "Aufbau aus einfachen Gruppen", "Vision", "Erweiterungsproblem."],
+        ["Einfache abelsche Gruppen", "Nur ℤ/pℤ für Primzahlen p", "Sonderfall", "Kommutative Atome."]
+      ]],
+      ["GRUP", "Gitter, Kristallographie & Symmetrie", [
+        ["Punktgruppe", "Endliche Isometriegruppe mit Fixpunkt", "Kristall", "Untergruppe von O(n)."],
+        ["Raumgruppe", "Diskrete Isometriegruppe inklusive Translationen", "Bieberbach", "17 Wallpaper-Gruppen in 2D."],
+        ["Bieberbach-Sätze", "Raumgruppen haben endlichen Translations-Gitter-Index", "Geometrie", "Klassifikation."],
+        ["Fundamentale Domäne", "Repräsentantensystem der Bahnen", "Parkettierung", "Dirichlet-Zelle."],
+        ["Weyl-Gruppe", "Spiegelungsgruppe eines Wurzelsystems", "Lie", "Symmetrie der Gewichte."],
+        ["Bravais-Gitter", "Diskrete Translationsuntergruppe", "Struktur", "14 Typen in 3D."],
+        ["Spiegelungsgruppe", "Erzeugt durch Hyperebenen-Reflexionen", "Coxeter", "Endliche oder affine."],
+        ["Isometriegruppe Isom(ℝⁿ)", "Semidirektes Produkt O(n) ⋉ ℝⁿ", "Euklidisch", "Bewegungsgruppe."],
+        ["Fundamentalbereich", "Volumen = Determinante des Gitters", "Zahlentheorie", "Minkowski."],
+        ["Symmetriebrechung", "Reduktion der Invarianzgruppe", "Physik", "Goldstone-Moden."]
+      ]],
+      ["GRUP", "Wiederholung: Gruppentheorie", [
+        ["Lagrange & Nebenklassen", "Teilbarkeit & Index", "Grundlage", "Quotienten."],
+        ["Isomorphiesätze", "Kern, Bild & Normalteiler", "Struktur", "Faktorgruppen."],
+        ["Sylow-Sätze", "Existenz, Konjugation, Anzahl", "p-Gruppen", "Einfachheitstests."],
+        ["Bahn-Stabilisator", "Aktionen & Burnside", "Abzählung", "Klassengleichung."],
+        ["Semidirekte Produkte", "Erweiterungen & Automorphismen", "Konstruktion", "D_n."],
+        ["Jordan-Hölder", "Kompositionsreihen", "Eindeutigkeit", "Einfache Faktoren."],
+        ["Auflösbarkeit", "Kommutatoren & Galois", "Tiefe", "Wurzelausdrücke."],
+        ["Abelsche Gruppen", "Elementarteiler & Invarianten", "Klassifikation", "Smith-Form."],
+        ["Symmetriegruppen", "S_n, A_n, D_n", "Beispiele", "Cayley."],
+        ["Gegenbeispiele", "V₄, Q₈, S₃", "Kritik", "Nicht-Kommutativität."]
+      ]],
+      ["RING", "Ringe, Ideale & Faktorringe", [
+        ["Ring (R, +, ·)", "Abelsche Gruppe bzgl. +, assoziative ·, Distributivität", "Grundlage", "Mit oder ohne 1 (je nach Konvention)."],
+        ["Nullteiler", "a, b ≠ 0 mit ab = 0", "Multiplikation", "Fehlt in Integritätsbereichen."],
+        ["Einheit R×", "Invertierbares Element bzgl. ·", "Gruppe", "Bildet Einheitengruppe."],
+        ["Linksideal / Rechtsideal", "Additive Untergruppe, absorbiert Multiplikation", "Quotient", "Zweiseitig ⇒ Faktorring."],
+        ["Faktorring R/I", "Quotient nach zweiseitigem Ideal I", "Konstruktion", "Universelle Eigenschaft."],
+        ["Ringhomomorphismus", "Erhält +, · und ggf. 1", "Struktur", "Kern ist stets ein Ideal."],
+        ["Maximales Ideal m", "R/m ist ein Körper", "Körper", "Jedes maximale ist prim."],
+        ["Primideal p", "R/p ist Integritätsbereich", "Geometrie", "Punkte im Spektrum Spec(R)."],
+        ["Radikal eines Ideals", "√I = {r : r^n ∈ I für ein n}", "Nilpotenz", "Nullstellensatz."],
+        ["Jacobson-Radikal", "Schnitt aller maximalen Linksideale", "Nakayama", "Hebt Idempotente."]
+      ]],
+      ["RING", "Integritätsbereiche, Euklidische & Hauptidealringe", [
+        ["Integritätsbereich", "Kommutativer Ring mit 1 ≠ 0 ohne Nullteiler", "Faktorisierung", "Besitzt Quotientenkörper."],
+        ["Hauptidealbereich (PID)", "Jedes Ideal ist von einem Element erzeugt", "Arithmetik", "Jedes Primideal ≠ 0 ist maximal."],
+        ["Euklidischer Ring", "Besitzt Division mit Rest bzgl. Norm", "Algorithmus", "ggT über euklidischen Algorithmus."],
+        ["Faktorieller Ring (UFD)", "Eindeutige Primfaktorzerlegung bis Einheiten", "Arithmetik", "Jeder PID ist UFD."],
+        ["Irreduzibles Element", "Nur triviale Teiler (Einheiten oder Assoziierte)", "Atome", "In UFD ⇔ prime."],
+        ["Primelement", "p | ab ⇒ p | a oder p | b", "Ideal", "Erzeugt Primideal."],
+        ["Quotientenkörper Quot(R)", "Bruchkörper eines Integritätsbereichs", "Erweiterung", "z. B. ℚ aus ℤ."],
+        ["Gaußsche Zahlen ℤ[i]", "Euklidischer Integritätsbereich", "Zahlentheorie", "Norm N(a+bi) = a²+b²."],
+        ["Polynomring R[X]", "Bei UFD R wieder UFD", "Gauß-Lemma", "Wichtig für Irreduzibilität."],
+        ["Bézout-Domain", "Jedes endlich erzeugte Ideal ist Hauptideal", "Verallgemeinerung", "ggT als Linearkombination."]
+      ]],
+      ["RING", "Polynomringe, Irreduzibilität & Nullstellen", [
+        ["Grad eines Polynoms", "Höchster Exponent mit Koeffizient ≠ 0", "Gradformel", "Additiv bei Integritätsbereichen."],
+        ["Divisionsalgorithmus", "f = q·g + r mit deg(r) < deg(g)", "Körper", "Über Körpern stets möglich."],
+        ["Gauß-Lemma", "Produkt primitiver Polynome ist primitiv", "Faktorisierung", "Verbindet R[X] und K[X]."],
+        ["Eisenstein-Kriterium", "Primzahl p teilt Koeffizienten, p² ∤ a_n", "Irreduzibilität", "Liefert irreduzible Polynome."],
+        ["Reduktionskriterium", "Mod-p-Reduktion irreduzibel ⇒ irreduzibel", "Test", "Bei gleichem Grad und koprimem Leitkoeff."],
+        ["Nullstellensatz (Schwach)", "In K[X]: (X - a) | f ⇔ f(a) = 0", "Faktorisierung", "Höchstens deg(f) Nullstellen."],
+        ["Monic Polynomial", "Leitkoeffizient gleich 1", "Ganzheit", "Standard für Moduln."],
+        ["Resultante", "Eliminiert Variable zweier Polynome", "Algebra", "Erkennt gemeinsame Nullstellen."],
+        ["Diskriminante", "Produkt der Quadrate der Wurzeldifferenzen", "Verzweigung", "0 ⇔ mehrfache Wurzel."],
+        ["Formal derivative", "Ableitung ohne Grenzwert", "Separabilität", "Erkennt mehrfache Nullstellen."]
+      ]],
+      ["RING", "Noethersche & Artinsche Ringe", [
+        ["Noetherscher Ring", "Aufsteigende Idealketten werden stationär", "Endlichkeit", "Jedes Ideal endlich erzeugt."],
+        ["Hilberts Basissatz", "R noethersch ⇒ R[X] noethersch", "Hauptsatz", "Fundament der algebraischen Geometrie."],
+        ["Artinscher Ring", "Absteigende Idealketten werden stationär", "Endlichkeit", "Jedes Primideal ist maximal."],
+        ["Akzelerationsbedingung", "ACC / DCC für Ideale", "Äquivalenz", "Charakterisiert Noether-/Artin-Ringe."],
+        ["Primärzerlegung", "Zerlegung als Schnitt primärer Ideale", "Lasker-Noether", "Verallgemeinert Primfaktorzerlegung."],
+        ["Assoziierte Primideale Ass(M)", "Annihilatoren von Elementen", "Geometrie", "Komponenten der Träger."],
+        ["Krull-Dimension", "Maximale Länge von Primidealketten", "Dimension", "In k[X_1,…,X_n] gleich n."],
+        ["Artin-Rees-Lemma", "Kompatibilität von I-adischer Topologie", "Kommutativ", "Beweis für Krull-Schnitt."],
+        ["Krullscher Durchschnittssatz", "⋂ I^n = 0 bei lokalem Noetherschen Ring", "Trennung", "Potenzreihen-Verwandtschaft."],
+        ["Cohen-Macaulay-Ring", "Tiefe = Dimension", "Homologie", "Schöne Singularitäten."]
+      ]],
+      ["RING", "Lokalisierung & Spektrum Spec(R)", [
+        ["Multiplikative Menge S", "Abgeschlossen unter ·, enthält 1", "Nenner", "Erlaubt Nenner-Adjungierung."],
+        ["Lokalisierung S⁻¹R", "Ring der Brüche r/s mit s ∈ S", "Lokalität", "Universelle Eigenschaft."],
+        ["Lokaler Ring", "Eindeutiges maximales Ideal m", "Residuenkörper", "Residienkörper k = R/m."],
+        ["Primideal-Korrespondenz", "Primideale von S⁻¹R ↔ Primideale disjunkt zu S", "Struktur", "Erhält Inklusionen."],
+        ["Zariski-Topologie", "Abgeschlossen = V(I) = {p : I ⊆ p}", "Geometrie", "Quasi-kompakt, nicht Hausdorff."],
+        ["Spektrum Spec(R)", "Menge aller Primideale von R", "Schema", "Grundobjekt der algebraischen Geom."],
+        ["Maximal-Spektrum mSpec(R)", "Menge aller maximalen Ideale", "Klassisch", "Varietäten über ℂ."],
+        ["Halme (Stalks) R_p", "Lokalisierung an Primideal p", "Lokal", "Lokales Verhalten."],
+        ["Exaktheit der Lokalisierung", "S⁻¹ ist exakter Funktor", "Moduln", "Vertauscht mit Kernen & Bildern."],
+        ["Nakayama-Lemma", "mM = M ⇒ M = 0 für endlich erzeugtes M", "Lokal", "Standardwerkzeug."]
+      ]],
+      ["RING", "Körper, Charakteristik & Primkörper", [
+        ["Körper F", "Kommutativer Ring mit 1 ≠ 0, jedes x ≠ 0 invertierbar", "Grundlage", "Keine nicht-trivialen Ideale."],
+        ["Charakteristik char(F)", "Kleinstes n > 0 mit n·1 = 0 (oder 0)", "Arithmetik", "Stets 0 oder eine Primzahl p."],
+        ["Primkörper", "Kleinster Teilkörper von F", "Ursprung", "Entweder ℚ oder 𝔽_p."],
+        ["Endlicher Körper 𝔽_q", "Ordnung ist Primzahlpotenz q = p^n", "Kodierung", "Eindeutig bis Isomorphie."],
+        ["Frobenius-Endomorphismus", "x ↦ x^p in Charakteristik p", "Körper", "Injektiv, auf 𝔽_q ein Automorphismus."],
+        ["Algebraisch abgeschlossener Körper", "Jedes nicht-konstante Polynom hat Nullstelle", "Vollständigkeit", "z. B. ℂ."],
+        ["Algebraischer Abschluss F̄", "Kleinste algebraisch abgeschlossene Erweiterung", "Existenz", "Braucht Auswahlaxiom / Zorn."],
+        ["Teilring vs. Teilkörper", "Endliche Integritätsbereiche sind Körper", "Struktur", "Taubenprinzip."],
+        ["Einheitswurzeln", "Nullstellen von X^n - 1", "Zyklisch", "Bilden multiplikative Gruppe."],
+        ["Artin-Schreier", "Zyklische p-Erweiterungen in char p", "Körper", "X^p - X - a."]
+      ]],
+      ["RING", "Körpererweiterungen & Gradformel", [
+        ["Körpererweiterung L/K", "K ist Teilkörper von L", "Turm", "L ist K-Vektorraum."],
+        ["Erweiterungsgrad [L : K]", "dim_K(L)", "Dimension", "Endlich vs. unendlich."],
+        ["Gradsatz (Turmregel)", "[M : K] = [M : L][L : K]", "Multiplikation", "Zentral für Unmöglichkeitsbeweise."],
+        ["Algebraisches Element", "Nullstelle eines Polynoms ≠ 0 in K[X]", "Endlichkeit", "Minimalpolynom eindeutig."],
+        ["Transzendentes Element", "Nicht algebraisch über K", "Funktionenkörper", "z. B. π über ℚ."],
+        ["Minimalpolynom m_α", "Normiertes irreduzibles Polynom mit m_α(α) = 0", "Erzeugung", "K(α) ≅ K[X]/(m_α)."],
+        ["Einfache Erweiterung", "L = K(α)", "Struktur", "Satz vom primitiven Element."],
+        ["Kompositum KL", "Kleinster Teilkörper mit K und L", "Verbindung", "Erzeuger-Vereinigung."],
+        ["Algebraischer Abschluss in L", "Menge aller über K algebraischen Elemente", "Abschluss", "Zwischenkörper."],
+        ["Transzendenzgrad", "Kardinalität einer Transzendenzbasis", "Dimension", "Analog zur Basisgröße."]
+      ]],
+      ["RING", "Konstruktionen mit Zirkel & Lineal", [
+        ["Konstruierbare Zahl", "Durch Quadratwurzeln aus ℚ erreichbar", "Geometrie", "Grad ist Potenz von 2."],
+        ["Würfelverdopplung", "∛2 über ℚ (Grad 3)", "Unmöglichkeit", "3 ist keine Potenz von 2."],
+        ["Winkeldrittelung", "cos(20°) über ℚ (Grad 3)", "Unmöglichkeit", "Nicht allgemein konstruierbar."],
+        ["Quadratur des Kreises", "π ist transzendent über ℚ", "Unmöglichkeit", "Lindemann-Weierstraß."],
+        ["Regelmäßiges n-Eck", "Konstruierbar ⇔ φ(n) Potenz von 2", "Gauß-Wantzel", "Fermat-Primzahlen."],
+        ["Fermat-Primzahl", "p = 2^{2^k} + 1", "Zahlentheorie", "3, 5, 17, 257, 65537."],
+        ["Körper-Turm-Kriterium", "Grad-Potenz-von-2 ist notwendig", "Test", "Nicht hinreichend (z. B. Grad 4)."],
+        ["Minimalpolynom-Test", "Grad = [K(α) : K]", "Praxis", "Schneller Ausschluss."],
+        ["Pythagoreischer Körper", "Abgeschlossen unter √(1 + x²)", "Ordnung", "Quadratische Formen."],
+        ["Synthetische Geometrie", "Verbindet Algebra und Euklid", "Historisch", "Auslöser für Galois."]
+      ]],
+      ["RING", "Chinesischer Restsatz & Ideale", [
+        ["Teilerfremde Ideale", "I + J = R", "Kompatibilität", "Voraussetzung für CRT."],
+        ["Chinesischer Restsatz (Ringe)", "R/(I∩J) ≅ R/I × R/J bei I+J = R", "Zerlegung", "Isomorphismus von Ringen."],
+        ["Idempotente Elemente", "e² = e", "Zerlegung", "Liefern direkte Produktzerlegung."],
+        ["Hauptidealring-CRT", "ℤ/mnℤ ≅ ℤ/mℤ × ℤ/nℤ", "Zahlentheorie", "Klassischer Spezialfall."],
+        ["Radikal-CRT", "Für radikale Ideale in Ringen", "Geometrie", "Disjunkte Varietäten."],
+        ["Verallgemeinerter CRT", "Für endlich viele paarweise koprime Ideale", "Induktion", "Schnitt = Produkt."],
+        ["Annullator Ann(I)", "{r ∈ R : rI = 0}", "Dualität", "Misst Torsion."],
+        ["Colon-Ideal (I : J)", "{r ∈ R : rJ ⊆ I}", "Quotient", "Sättigung von Idealen."],
+        ["Finitely Generated Ideal", "Endlich viele Erzeuger", "Noether", "Basis-Eigenschaft."],
+        ["Eindeutigkeit der Zerlegung", "Durch Primideale gesteuert", "Struktur", "Spektralbild."]
+      ]],
+      ["RING", "Bewertungsringe & Diskrete Bewertungen", [
+        ["Bewertungsring", "Für jedes x ∈ K× gilt x ∈ V oder x⁻¹ ∈ V", "Lokal", "Stets lokaler Ring."],
+        ["Diskrete Bewertung v", "Surjektiv auf ℤ mit v(xy) = v(x)+v(y)", "Arithmetik", "Ortsuniformisierende π."],
+        ["DVR (Discrete Valuation Ring)", "Noetherscher lokaler PID ≠ Körper", "1D-Glattheit", "Lokale Ringe glatter Kurven."],
+        ["Dedekind-Ring", "Noethersch, Integritätsbereich, Krull-Dim 1, ganz abgeschlossen", "Zahlentheorie", "Ganzheitsringe Zahlkörper."],
+        ["Gebrochenes Ideal", "I ⊂ K mit dI ⊆ R", "Klassengruppe", "Invertierbar in Dedekind-Ringen."],
+        ["Idealklassengruppe Cl(R)", "Gebrochene Ideale / Hauptideale", "Arithmetik", "Misst Abweichung von UFD."],
+        ["Verzweigungsindex e", "Exponent in Idealzerlegung", "Erweiterung", "∑ e_i f_i = [L : K]."],
+        ["Trägheitsgrad f", "Grad der Residuenkörpererweiterung", "Körper", "Lokales Verhalten."],
+        ["Ganzheitsabschluss", "Alle über R ganzen Elemente in K", "Normalität", "Integral closure."],
+        ["Kummer-Dedekind", "Zerlegung von Polynomen mod p", "Rechnen", "Praktischer Test."]
+      ]],
+      ["RING", "Nichtkommutative Ringe & Division", [
+        ["Schur-Lemma", "Endomorphismen einfacher Moduln sind Divisionsring", "Darstellung", "Über ℂ gleich ℂ·id."],
+        ["Schiefkörper (Divisionsring)", "Ring mit 1 ≠ 0, jedes x ≠ 0 invertierbar", "Nichtkommutativ", "Quaternionen ℍ."],
+        ["Quaternionen ℍ", "4D-Divisionsring über ℝ", "Geometrie", "Nicht kommutativ."],
+        ["Wedderburn-Satz", "Jeder endliche Schiefkörper ist ein Körper", "Klassifikation", "Keine endlichen echten ℍ."],
+        ["Artin-Wedderburn", "Halbeinfache Ringe ≅ Produkte von Matrizenringen", "Struktur", "Verallgemeinert Spektralsatz."],
+        ["Einfacher Ring", "Keine nicht-trivialen zweiseitigen Ideale", "Atome", "Matrizen über Divisionsringen."],
+        ["Ore-Bedingung", "Ermöglicht Lokalisierung nichtkommutativer Ringe", "Nenner", "Sichert Bruchbildung."],
+        ["Group Ring k[G]", "Formale Linearkombinationen von G", "Darstellung", "Faltung als Produkt."],
+        ["Jacobson-Dichte", "Approximation auf treuen einfachen Moduln", "Struktur", "Dichtheit."],
+        ["Morita-Äquivalenz", "R und M_n(R) haben äquivalente Modulkategorien", "Kategorien", "Strukturelle Gleichheit."]
+      ]],
+      ["RING", "Wiederholung: Ringe & Körper", [
+        ["Ideale & Faktorringe", "Kern, Prim & Maximal", "Grundlage", "Isomorphiesätze."],
+        ["PID, UFD & Euklid", "Teilbarkeit & Faktorisierung", "Arithmetik", "Gauß-Lemma."],
+        ["Polynomringe", "Eisenstein & Division", "Irreduzibel", "Nullstellen."],
+        ["Noether & Hilbert", "Basissatz & Ketten", "Endlichkeit", "Primärzerlegung."],
+        ["Lokalisierung", "Nenner & Halme", "Lokalität", "Nakayama."],
+        ["Endliche Körper", "𝔽_{p^n} & Frobenius", "Körper", "Charakteristik."],
+        ["Gradformel", "Turmregel & Minimalpolynom", "Erweiterung", "Konstruierbarkeit."],
+        ["CRT", "Chinesischer Restsatz", "Zerlegung", "Ideale."],
+        ["Dedekind & DVR", "Klassengruppe & Bewertung", "Zahlentheorie", "Verzweigung."],
+        ["Artin-Wedderburn", "Matrizen & Schiefkörper", "Nichtkommutativ", "Halbeinfach."]
+      ]],
+      ["GALO", "Normale & Separable Erweiterungen", [
+        ["Normale Erweiterung", "Jedes irreduzible Polynom mit einer Nullstelle zerfällt", "Zerfällungskörper", "Galois-Kandidat."],
+        ["Separables Polynom", "Keine mehrfachen Nullstellen im Abschluss", "Ableitung", "ggT(f, f') = 1."],
+        ["Separable Erweiterung", "Alle Elemente separabel", "Charakteristik", "In char 0 stets erfüllt."],
+        ["Perfekter Körper", "Jede endliche Erweiterung ist separabel", "Körper", "char 0 und endliche Körper."],
+        ["Zerfällungskörper", "Kleinster Körper, in dem f in Linearfaktoren zerfällt", "Wurzeln", "Eindeutig bis Isomorphie."],
+        ["Separabilitätsgrad [L : K]_s", "Anzahl K-Einbettungen in L̄", "Abzählung", "Teilt [L : K]."],
+        ["Rein untrennbare Erw.", "α^{p^k} ∈ K in char p", "Defekt", "Frobenius-Phänomen."],
+        ["Satz vom primitiven Element", "Endliche separable Erweiterung ist einfach", "Erzeugung", "L = K(α)."],
+        ["Spur & Norm", "Spur = Summe, Norm = Produkt der Konjugierten", "Linear", "Körper-Invariants."],
+        ["Charakteristisches Polynom", "Für Multiplikation auf L/K", "Berechnung", "Liefert Spur und Norm."]
+      ]],
+      ["GALO", "Hauptsatz der Galois-Theorie", [
+        ["Galois-Gruppe Gal(L/K)", "Alle K-Automorphismen von L", "Symmetrie", "Ordnung = [L:K] bei Galois."],
+        ["Galois-Erweiterung", "Normal und separabel", "Korrespondenz", "Fixkörper = K."],
+        ["Fixkörper L^H", "{x ∈ L : σ(x) = x ∀σ ∈ H}", "Invarianz", "Zwischenkörper."],
+        ["Galois-Korrespondenz", "Antitone Bijektion Zwischenkörper ↔ Untergruppen", "Hauptsatz", "Normalteiler ↔ Normal."],
+        ["Normalitätskriterium", "E Zwischenkörper normal ⇔ Gal(L/E) ⊴ Gal(L/K)", "Struktur", "Sichert Faktor-Galoisgruppe."],
+        ["Artin-Lemma", "Lineare Unabhängigkeit von Charakteren", "Beweis", "Grundlage für |Gal| ≤ [L:K]."],
+        ["Dedekinds Lemma", "Automorphismen sind linear unabhängig", "Technik", "Fixkörper-Beweis."],
+        ["Relatives Galois", "Gal(L/E) als Untergruppe", "Einschränkung", "Turm-Eigenschaft."],
+        ["Invariante Polynome", "Symmetrische Funktionen", "Klassifikation", "Fundament."],
+        ["Wurzel-Verhalten", "Permutiert die Nullstellen", "Konkret", "Treue Darstellung auf Wurzeln."]
+      ]],
+      ["GALO", "Auflösbarkeit durch Radikale & Abel-Ruffini", [
+        ["Radikalerweiterung", "Durch Adjunktion von n-ten Wurzeln", "Lösbarkeit", "Zyklische/abelsche Gruppen."],
+        ["Satz von Galois", "f durch Radikale auflösbar ⇔ Gal(f) auflösbar", "Hauptsatz", "Verbindet Körper und Gruppen."],
+        ["Abel-Ruffini", "Allgemeine Gleichung Grad ≥ 5 nicht durch Radikale", "Unmöglichkeit", "S_n nicht auflösbar für n ≥ 5."],
+        ["Gal(X^5 - 4X + 2)", "Isomorph zu S_5 über ℚ", "Beispiel", "Nicht auflösbar."],
+        ["Auflösbare Gruppen", "Kommutatorreihe endet bei {1}", "Kriterium", "Notwendig & hinreichend."],
+        ["Kreisteilungskörper", "Adjunktion primitiver Einheitswurzeln", "Abelsch", "Gal(ℚ(ζ_n)/ℚ) ≅ (ℤ/nℤ)×."],
+        ["Kummer-Theorie", "Zyklische Erweiterungen durch Radikale", "Struktur", "Enthält Einheitswurzeln."],
+        ["Artin-Schreier-Theorie", "p-Gruppen in Charakteristik p", "Ersatz", "Für Radikale in char p."],
+        ["Casus irreducibilis", "Reelle Wurzeln über ℝ mit komplexen Zwischenschritten", "Kubisch", "Grad 3."],
+        ["Inverse Galois-Problem", "Jede endliche Gruppe als Gal(L/ℚ)?", "Offen", "Für viele Klassen gelöst."]
+      ]],
+      ["GALO", "Endliche Körper & Kreisteilung", [
+        ["Existenz von 𝔽_{p^n}", "Zerfällungskörper von X^{p^n} - X", "Konstruktion", "Eindeutig bis Isomorphie."],
+        ["Multiplikative Gruppe 𝔽_q×", "Stets zyklisch der Ordnung q - 1", "Zahlentheorie", "Primitive Elemente."],
+        ["Frobenius-Erzeuger", "Erzeugt Gal(𝔽_{p^n}/𝔽_p) ≅ ℤ/nℤ", "Galois", "Zyklische Gruppe."],
+        ["Eulersche φ-Funktion", "|(ℤ/nℤ)×| = φ(n)", "Kreisteilung", "Grad des n-ten Kreisteilungspolynoms."],
+        ["Kreisteilungspolynom Φ_n", "Minimalpolynom primitiver n-ter Einheitswurzel", "Irreduzibel", "Über ℚ irreduzibel."],
+        ["Möbius-Inversion", "X^n - 1 = ∏_{d|n} Φ_d(X)", "Zerlegung", "Rekursive Berechnung."],
+        ["Unterkörper-Verband", "𝔽_{p^m} ⊆ 𝔽_{p^n} ⇔ m | n", "Gitter", "Eindeutig pro Teiler."],
+        ["Spur auf 𝔽_q", "Tr : 𝔽_{q^n} → 𝔽_q surjektiv", "Linear", "Hilbert 90."],
+        ["Norm auf 𝔽_q", "N : 𝔽_{q^n}× → 𝔽_q× surjektiv", "Zahlentheorie", "Zyklisch."],
+        ["Quadratische Reste", "Legendre-Symbol in 𝔽_p", "Kryptografie", "Euler-Kriterium."]
+      ]],
+      ["GALO", "Transzendente Erweiterungen & Bewertungen", [
+        ["Transzendenzbasis", "Maximal algebraisch unabhängige Teilmenge", "Dimension", "Wohldefinierte Kardinalität."],
+        ["Lüroth-Satz", "Jeder Zwischenkörper von K(t)/K ist einfach", "Funktionenkörper", "Kurven vom Geschlecht 0."],
+        ["Funktionenkörper", "Endliche Erweiterung von K(t)", "Geometrie", "Analogie zu Zahlkörpern."],
+        ["Bewertung (Krull)", "Werte in geordneter abelscher Gruppe", "Allgemein", "Verallgemeinert p-adisch."],
+        ["Noethersche Normalisierung", "Endliche Erweiterung über Polynomring", "Kommutativ", "Geometrische Projektion."],
+        ["Hilberts Nullstellensatz", "Radikalideale ↔ Verschwindungsideale", "Brücke", "Algebra und Geometrie."],
+        ["Affine Varietät", "Nullstellenmenge von Polynomen", "Geometrie", "Koordinatenring."],
+        ["Dimensionstheorie", "Transzendenzgrad = Krull-Dimension", "Kompatibel", "Für Integritätsbereiche."],
+        ["Differentiale", "Kähler-Differentiale Ω¹_{L/K}", "Geometrie", "Separabilitäts-Test."],
+        ["Inseparabilität", "Verschwinden von d", "Charakteristik", "Phänomen in char p."]
+      ]],
+      ["GALO", "Zentral einfache Algebren & Brauer", [
+        ["Zentrale Algebra", "Zentrum = Grundkörper K", "Struktur", "Kein globales Kommutieren."],
+        ["Einfache Algebra", "Keine echten zweiseitigen Ideale", "Atome", "Matrizen über Divisionsring."],
+        ["Zentral einfache Algebra (CSA)", "Endlichdim., zentral und einfach", "Brauer", "Verallgemeinert Körper."],
+        ["Skolem-Noether-Theorem", "Jeder K-Automorphismus ist inner", "Eindeutigkeit", "Für CSA."],
+        ["Brauer-Gruppe Br(K)", "Äquivalenzklassen von CSAs modulo Matrizen", "Kohomologie", "Isomorph zu H²(G_K, K̄×)."],
+        ["Tensorprodukt von CSAs", "Wieder eine CSA", "Gruppe", "Gruppenverknüpfung in Br(K)."],
+        ["Zerfällungskörper einer CSA", "A ⊗_K L ≅ M_n(L)", "Reduktion", "Brauer-Severi."],
+        ["Quaternionenalgebra", "CSA der Dimension 4", "Klassisch", "2-Torsion in Br(K)."],
+        ["Tsen-Theorem", "Br(K) = 0 für algebraisch abgeschlossene", "Trivialität", "C₁-Körper."],
+        ["Albert-Brauer-Hasse-Noether", "Lokal-Global für CSAs über Zahlkörpern", "Tiefe", "Klassenkörpertheorie."]
+      ]],
+      ["GALO", "Quadratische Formen & Witt-Ring", [
+        ["Quadratische Form", "Homogenes Polynom vom Grad 2", "Geometrie", "Bilinearform bei char ≠ 2."],
+        ["Witt-Zerlegung", "Orthogonale Summe aus hyperbolischem & anistropem Teil", "Kanonisch", "Eindeutiger Kern."],
+        ["Witt-Ring W(K)", "Ring der anistropen Formen modulo hyperbolisch", "Algebra", "Invariante von K."],
+        ["Diskriminante einer Form", "Determinante in det(K×)/(K×)²", "Invariante", "Klassifikation in kleinen Dim."],
+        ["Hasse-Minkowski", "Lokal-Global-Prinzip für quadratische Formen", "Zahlentheorie", "Über ℚ."],
+        ["Clifford-Algebra Cl(q)", "Universelle Algebra zu quadratischer Form", "Spin", "Verallgemeinert Quaternionen."],
+        ["Spin-Gruppe Spin(n)", "Doppelte Überlagerung von SO(n)", "Geometrie", "In Clifford-Algebra."],
+        ["Pfister-Form", "2^n-fache Tensorprodukte binärer Formen", "K-Theorie", "Milnor-Vermutung."],
+        ["Sylvester-Trägheitssatz", "Signatur (p, q) über ℝ", "Klassisch", "Reelle Formen."],
+        ["Isotropie", "Nicht-trivialer Nullvektor q(v) = 0", "Geometrie", "Hyperbolische Ebene."]
+      ]],
+      ["GALO", "Bewertungskörper & Lokale Körper", [
+        ["p-adische Zahlen ℚ_p", "Vervollständigung von ℚ bzgl. |·|_p", "Arithmetik", "Ultrametrisch."],
+        ["Henselsches Lemma", "Heben von Nullstellen mod p auf ℤ_p", "Analysis", "Analogon zu Newton."],
+        ["Lokaler Körper", "Komplett bzgl. nicht-trivialer Bewertung mit endlichem Rest", "Klassifikation", "ℚ_p oder 𝔽_q((t))."],
+        ["Verzweigungsgruppen", "Filtrierung der lokalen Galois-Gruppe", "Ramifikation", "Höhere Verzweigung."],
+        ["Normengruppe", "Bild der Norm in lokalen Körpern", "Klassenkörper", "Artin-Reziprozität."],
+        ["Unverzweigtes Erweiterung", "e = 1, zyklisch über Frobenius", "Zahm", "Körpererweiterung."],
+        ["Wild ramified", "p teilt Verzweigungsinex e", "Schwierig", "Höhere Gruppen."],
+        ["Witt-Vektoren", "Hebung von 𝔽_p auf ℤ_p", "Konstruktion", "Kanonisch."],
+        ["Artin-Symbol", "Frobenius-Automorphismus in Gal", "Lokale Klasse", "Reziprozität."],
+        ["Grunwald-Wang", "Approximation von Erweiterungen", "Global", "Ausnahmen in char 2."]
+      ]],
+      ["GALO", "Klassenkörpertheorie (Überblick)", [
+        ["Abelsche Erweiterung", "Galois-Gruppe ist abelsch", "Ziel", "Durch Grundkörper beschrieben."],
+        ["Artin-Reziprozität", "Isomorphismus auf abelsche Galois-Gruppe", "Hauptsatz", "Verallgemeinert quadratische Reziprozität."],
+        ["Hilbertscher Klassenkörper", "Maximal unverzweigte abelsche Erweiterung", "Ideale", "Trivialisiert Klassen."],
+        ["Ray Class Field", "Mit Modul / Kongruenzbedingung", "Verfeinerung", "Dirichlet-Reihen."],
+        ["Idelengruppe", "Eingeschränktes Produkt der lokalen Gruppen", "Modern", "Chevalley."],
+        ["Takagi-Existenzsatz", "Zu Kongruenzuntergruppe existiert Körper", "Existenz", "Klassen-Korrespondenz."],
+        ["Kronecker-Weber", "Jede abelsche Erweiterung von ℚ liegt in Kreisteilung", "Explizit", "Einheitswurzeln."],
+        ["Komplexe Multiplikation", "Analogon für imaginär-quadratische Körper", "Elliptisch", "Modulformen."],
+        ["Tate-Kohomologie", "Vereinheitlicht Gruppen-Kohomologie", "Homologie", "Herbrand-Quotient."],
+        ["L-Funktionen", "Analytische Fortsetzung & Artin", "Zahlentheorie", "Dichte von Primzahlen."]
+      ]],
+      ["GALO", "Algebraische Zahlentheorie (Grundlagen)", [
+        ["Zahlkörper K", "Endliche Erweiterung von ℚ", "Arithmetik", "Ganzheitsring 𝒪_K."],
+        ["Ganzheitsring 𝒪_K", "Ganzheitsabschluss von ℤ in K", "Dedekind", "Freier ℤ-Modul vom Rang [K:ℚ]."],
+        ["Dirichlets Einheitensatz", "Struktur von 𝒪_K× als ℤ^r ⊕ μ_K", "Einheiten", "Regulator."],
+        ["Klassenzahl h_K", "Ordnung der Idealklassengruppe", "Faktorisierung", "h_K = 1 ⇔ PID."],
+        ["Minkowski-Schranke", "Jede Klasse enthält Ideal mit Norm ≤ M_K", "Geometrie", "Endlichkeit von h_K."],
+        ["Diskriminante d_K", "Misst Verzweigung von Primzahlen", "Invariante", "Nur endlich viele verzweigen."],
+        ["Dedekind-Zeta-Funktion", "Verallgemeinert Riemann-Zeta", "Analytisch", "Klassenzahlformel."],
+        ["Differente & Kodifferente", "Ideale für Spur-Dualität", "Verzweigung", "Verzweigte Primzahlen."],
+        ["Frobenius-Element", "In Zerlegungsgruppe mod p", "Reziprozität", "Artin."],
+        ["Normen-Rest-Symbol", "Hilbert-Symbol", "Lokal", "Quadratische Reziprozität."]
+      ]],
+      ["GALO", "Differential- & Differenzengalois", [
+        ["Picard-Vessiot-Erweiterung", "Körper für lineare DGL-Lösungen", "Differential", "Analogon zu Zerfällungskörper."],
+        ["Differential-Galois-Gruppe", "Algebraische Gruppe von Automorphismen", "Symmetrie", "Liouville-Satz."],
+        ["Liouville-Satz (Integration)", "Wann ist Elementar-Stammfunktion möglich?", "Klassisch", "Differential-Algebra."],
+        ["Monodromie", "Darstellung von π₁ auf Lösungen", "Topologie", "Riemann-Hilbert."],
+        ["Fuchssche Singularität", "Reguläre singuläre Stelle", "Analysis", "Indizialgleichung."],
+        ["Difference Galois", "Für Rekurrenzen / Differenzengleichungen", "Diskret", "Karr-Algorithmus."],
+        ["Algebraische Gruppe", "Varietät mit Gruppenstruktur", "Geometrie", "GL_n, SL_n."],
+        ["Tannakische Kategorie", "Rekonstruktion aus Faserfunktor", "Kategorien", "Neutral."],
+        ["Konfluenz", "Irreguläre Singularitäten", "Asymptotik", "Stokes-Phänomen."],
+        ["Risch-Algorithmus", "Entscheidung elementarer Integration", "Computeralgebra", "Differential-Galois."]
+      ]],
+      ["GALO", "Wiederholung: Galois & Körper", [
+        ["Normal & Separabel", "Voraussetzungen für Galois", "Grundlage", "Frobenius."],
+        ["Hauptsatz Galois", "Antitone Korrespondenz", "Struktur", "Normalteiler."],
+        ["Radikale & Abel-Ruffini", "Auflösbarkeit von Gruppen", "Unmöglichkeit", "Grad ≥ 5."],
+        ["Endliche Körper", "𝔽_{p^n} & Zyklizität", "Arithmetik", "Kreisteilung."],
+        ["CSAs & Brauer", "Zentral einfach", "Nichtkommutativ", "Skolem-Noether."],
+        ["Quadratische Formen", "Witt & Hasse-Minkowski", "Geometrie", "Clifford."],
+        ["Lokale Körper", "ℚ_p & Hensel", "Bewertung", "Verzweigung."],
+        ["Klassenkörper", "Abelsche Erweiterungen", "Reziprozität", "Artin."],
+        ["Zahlkörper", "Einheiten & Klassenzahl", "Minkowski", "Dedekind."],
+        ["Differential-Galois", "Picard-Vessiot", "DGL", "Monodromie."]
+      ]],
+      ["MODU", "Moduln, Basen & Struktursätze", [
+        ["Links-/Rechts-R-Modul", "Verallgemeinerung von Vektorräumen über Ringen", "Grundlage", "Skalarmultiplikation aus R."],
+        ["Untermodul & Faktormodul", "Analog zu Unterraum & Quotient", "Homomorphismen", "Isomorphiesätze gelten."],
+        ["Freier Modul", "Besitzt Basis (wie Vektorraum)", "Unabhängigkeit", "IBN gilt bei kommutativen Ringen."],
+        ["Projektiver Modul", "Direkter Summand eines freien Moduls", "Liftung", "Entspricht Vektorbündeln."],
+        ["Injektiver Modul", "Baer-Kriterium / Liftung von Pfeilen", "Dual", "Divisible bei ℤ."],
+        ["Flacher Modul", "Tensorieren mit - ⊗_R M ist exakt", "Homologie", "Lokalisierung ist flach."],
+        ["Struktursatz über PID", "Endlich erzeugt ≅ R^r ⊕ ⨁ R/(p_i^{e_i})", "Klassifikation", "Verallgemeinert Jordan-Form."],
+        ["Torsionsmodul", "Jedes Element wird von r ≠ 0 annulliert", "Zerlegung", "Bei PID abspaltbar."],
+        ["Annihilator Ann(M)", "{r ∈ R : rM = 0}", "Träger", "Ideal in R."],
+        ["Endomorphismenring", "End_R(M)", "Struktur", "Für einfache Moduln Divisionsring."]
+      ]],
+      ["MODU", "Tensorprodukte & Exakte Funktoren", [
+        ["Tensorprodukt M ⊗_R N", "Bilineare Abbildungen universell linearisiert", "Multilinear", "Rechtsexakt."],
+        ["Rechtsexakter Funktor", "Erhält Kokernel / kurze exakte Folgen nach rechts", "Homologie", "Tensorprodukt."],
+        ["Linksexakter Funktor", "Erhält Kernel / kurze exakte Folgen nach links", "Homologie", "Hom(M, -)."],
+        ["Kurze exakte Folge", "0 → A → B → C → 0", "Struktur", "im = ker an jedem Knoten."],
+        ["Spaltende Folge", "Isomorph zu direkter Summe A ⊕ C", "Zerlegung", "Retraktion / Sektion."],
+        ["Schlangenlemma", "Verbindet Kerne und Kokerne", "Diagrammjagd", "Liefert Verbindungs-Homomorphismus."],
+        ["Fünferlemma", "Isomorphie-Test in Diagrammen", "Technik", "Standard-Werkzeug."],
+        ["Base Change", "N ⊗_R S", "Geometrie", "Erweiterung des Rings."],
+        ["Adjunktion Hom/⊗", "Hom_S(M⊗_R S, P) ≅ Hom_R(M, Hom_S(S, P))", "Kategorien", "Tensor-Hom-Adjunktion."],
+        ["Künneth-Invarianz", "Für freie/flache Moduln", "Homologie", "Zerlegung."]
+      ]],
+      ["MODU", "Darstellungstheorie endlicher Gruppen", [
+        ["Gruppendarstellung", "Homomorphismus ρ : G → GL(V)", "Linearisierung", "V ist ℂ[G]-Modul."],
+        ["Irreduzible Darstellung", "Keine nicht-trivialen G-invarianten Teilräume", "Atome", "Bausteine."],
+        ["Satz von Maschke", "Jede Darstellung über char ∤ |G| ist halbeinfach", "Zerlegung", "Direkte Summe irreduzibler."],
+        ["Schursches Lemma", "G-lineare Karten zwischen Irreduziblen", "Orthogonalität", "End(V) = ℂ·id."],
+        ["Charakter χ_ρ", "Spur(ρ(g)) als Klassenfunktion", "Invariante", "Bestimmt Darstellung über ℂ."],
+        ["Orthogonalitätsrelationen", "Skalarprodukt auf Klassenfunktionen", "Berechnung", "Zerlegt in Irreduzible."],
+        ["Reguläre Darstellung", "Wirkt auf ℂ[G]", "Vollständigkeit", "∑ (dim V_i)² = |G|."],
+        ["Induzierte Darstellung", "Ind_H^G(W) = ℂ[G] ⊗_{ℂ[H]} W", "Transfer", "Frobenius-Reziprozität."],
+        ["Frobenius-Reziprozität", "Adjunktion zwischen Restriktion & Induktion", "Dualität", "Charakter-Identität."],
+        ["Modulard Darstellung", "char(k) teilt |G|", "Defekt", "Blöcke & Brauer."]
+      ]],
+      ["MODU", "Homologische Algebra & Kettenkomplexe", [
+        ["Kettenkomplex (C_•, d)", "d_{n-1} ∘ d_n = 0", "Grundlage", "Homologie wohldefiniert."],
+        ["Homologie H_n(C_•)", "ker(d_n) / im(d_{n+1})", "Topologie", "Misst Abweichung von Exaktheit."],
+        ["Kohomologie H^n(C•)", "ker(d^n) / im(d^{n-1})", "Dual", "Kontravariant."],
+        ["Kettenabbildung", "Vertauscht mit Differentialen d", "Morphismen", "Induziert Homologie-Karten."],
+        ["Kettenhomotopie", "Macht induzierte Homologie-Karten gleich", "Invarianz", "Stabilität."],
+        ["Langes exaktes Sequenz", "Aus kurzer exakter Folge von Komplexen", "Dogma", "Verbindungs-Homomorphismus."],
+        ["Projektive Auflösung", "Exakte Folge freier/projektiver Moduln zu M", "Vorbereitung", "Für abgeleitete Funktoren."],
+        ["Injektive Auflösung", "Einbettung in injektive Moduln", "Kohomologie", "Für Ext."],
+        ["Mapping Cone", "Verallgemeinert Quotientenkomplex", "Trianguliert", "Distinguished Triangles."],
+        ["Spektralsequenz", "Iterierte Homologie-Approximation", "Rechenwerkzeug", "Serre / Leray."]
+      ]],
+      ["MODU", "Tor, Ext & Gruppenkohomologie", [
+        ["Tor_n^R(M, N)", "Linksabgeleiteter Funktor von - ⊗_R N", "Torsion", "Misst Nicht-Flachheit."],
+        ["Ext^n_R(M, N)", "Rechtsabgeleiteter Funktor von Hom_R(-, N)", "Erweiterungen", "Ext¹ klassifiziert Erweiterungen."],
+        ["Gruppenkohomologie H^n(G, A)", "Ext^n_{ℤ[G]}(ℤ, A)", "Struktur", "H¹ = gekreuzte Homomorphismen."],
+        ["H²(G, A)", "Klassifiziert Gruppenerweiterungen", "Obstruktion", "Faktorsysteme / 2-Kozyklen."],
+        ["Dimension Shift", "Aus langer exakter Sequenz", "Beweis", "Reduktion von Grad n."],
+        ["Koszul-Komplex", "Freie Auflösung des Restklassenkörpers", "Kommutativ", "Reguläre Folgen."],
+        ["Universelle Koeffizienten", "Verbindet Homologie mit Tor", "Topologie", "UCT."],
+        ["Herbrand-Quotient", "Verhältnis von Kohomologie-Ordnungen", "Arithmetik", "Einheiten-Satz."],
+        ["Shapiro-Lemma", "Isomorphie für induzierte Moduln", "Reduktion", "Gruppenkohomologie."],
+        ["Hochschild-Serre", "Spektralsequenz für Normalteiler", "Turm", "Inflation-Restriktion."]
+      ]],
+      ["MODU", "Kategorientheorie (Grundlagen)", [
+        ["Kategorie 𝒞", "Objekte, Morphismen, assoziative Komposition, id", "Abstraktion", "Vereinheitlicht Strukturen."],
+        ["Funktor F : 𝒞 → 𝒟", "Erhält Komposition und Identitäten", "Morphismen", "Kovariant oder kontravariant."],
+        ["Natürliche Transformation", "Kompatible Familie von Morphismen", "Vergleich", "Funktor-Kategorien."],
+        ["Äquivalenz von Kategorien", "Schwächer als Isomorphie (Skeleton)", "Struktur", "Erhält alle kategoriellen Begriffe."],
+        ["Adjunktion F ⊣ G", "Hom(FA, B) ≅ Hom(A, GB) natürlich", "Universalität", "Allgegenwärtig in Algebra."],
+        ["Yoneda-Lemma", "Objekte durch ihre Funktor-Punkte bestimmt", "Hauptsatz", "Einbettung in Presheaves."],
+        ["Produkt & Koprodukt", "Universelle Eigenschaften", "Limiten", "Direktes Produkt vs. Summe."],
+        ["Limit & Kolimit", "Pullback, Pushout, Kern, Kokern", "Konstruktion", "Universelle Diagramme."],
+        ["Abelsche Kategorie", "Additive Kategorie mit Kernen, Kokernen & Isomorphie", "Homologie", "Modulkategorien."],
+        ["Monade", "Endofunktor mit μ und η", "Algebra", "Universelle Algebren."]
+      ]],
+      ["MODU", "Universelle Algebra & Verbände", [
+        ["Signatur / Typ", "Funktions- und Relationssymbole", "Grundlage", "Formale Sprache."],
+        ["Varietät (Gleichungsklasse)", "Abgeschlossen unter H, S, P", "Birkhoff", "Gruppen, Ringe, Verbände."],
+        ["Birkhoff-Satz", "Gleichungsklasse ⇔ Varietät", "Hauptsatz", "HSP-Theorem."],
+        ["Kongruenzrelation", "Äquivalenzrelation verträglich mit Operationen", "Quotient", "Entspricht Normalteilern/Idealen."],
+        ["Verband (Lattice)", "Partiell geordnet mit Infimum & Supremum", "Ordnung", "Algebraisch über ∧, ∨."],
+        ["Distributiver Verband", "∧ und ∨ distribuieren", "Logik", "Darstellung durch Mengen."],
+        ["Boolesche Algebra", "Komplementärer distributiver Verband", "Logik", "Stone-Darstellung."],
+        ["Freie Algebra", "Universell für Abbildungen auf Erzeuger", "Konstruktion", "Term-Algebren."],
+        ["Subdirektes Produkt", "Einbettung in Produkt irreduzibler", "Zerlegung", "Birkhoff."],
+        ["Mal'cev-Bedingung", "Permutierbare Kongruenzen", "Struktur", "Gruppen-ähnlich."]
+      ]],
+      ["MODU", "Lie-Algebren & Wurzelsysteme", [
+        ["Lie-Algebra 𝔤", "Vektorraum mit bilinearem, schiefsymmetrischem [·,·]", "Jacobi", "Tangentialraum an e."],
+        ["Jacobi-Identität", "[x,[y,z]] + [y,[z,x]] + [z,[x,y]] = 0", "Axiom", "Ersetzt Assoziativität."],
+        ["Auflösbare Lie-Algebra", "Abgeleitete Reihe endet bei 0", "Lie-Satz", "Dreiecksform."],
+        ["Nilpotente Lie-Algebra", "Zentralreihe endet bei 0", "Engel-Satz", "Nilpotente Matrizen."],
+        ["Halbeinfache Lie-Algebra", "Keine nicht-trivialen abelschen Ideale", "Cartan", "Direkte Summe einfacher."],
+        ["Killing-Form", "Spur(ad_x ∘ ad_y)", "Cartan-Kriterium", "Testet Halbeinfachheit."],
+        ["Cartan-Teilalgebra", "Maximale nilpotente selbstnormalisierende", "Zerlegung", "Gewichte."],
+        ["Wurzelsystem", "Endliche Konfiguration in Euklidischem Raum", "Klassifikation", "Dynkin-Diagramme."],
+        ["Dynkin-Diagramm", "Klassifiziert einfache Lie-Algebren", "A, B, C, D, E, F, G", "Endliche Liste."],
+        ["PBW-Theorem", "Poincaré-Birkhoff-Witt für Einhüllende", "Universell", "Basis der Algebra."]
+      ]],
+      ["MODU", "Kommutative Algebra & Gröbnerbasen", [
+        ["Monomialordnung", "Wohlordnung kompatibel mit Multiplikation", "Algorithmik", "Lex, DegRevLex."],
+        ["Leitterm LT(f)", "Höchster Term bezüglich Ordnung", "Reduktion", "Division in k[X_1,…,X_n]."],
+        ["Gröbnerbasis G", "Leitterme erzeugen Ideal der Leitterme", "Buchberger", "Löst Idealelement-Problem."],
+        ["S-Polynom", "Kombination zur Auslöschung von Leittermen", "Buchberger", "Kriterium für Gröbnerbasis."],
+        ["Hilbert-Funktion", "Dimension der homogenen Komponenten", "Geometrie", "Hilbert-Polynom."],
+        ["Homogenes Ideal", "Erzeugt durch homogene Polynome", "Projektiv", "Graduierte Ringe."],
+        ["Syzygienmodul", "Relationen zwischen Erzeugern", "Auflösung", "Schreyer."],
+        ["Eliminationssatz", "Gröbnerbasis für Lex eliminiert Variablen", "Gleichungen", "Algebraische Systeme."],
+        ["Radikal-Test", "Rabinowitsch-Trick", "Nullstellen", "Algorithmisch."],
+        ["Primäre Zerlegung (Alg.)", "Über Gröbnerbasen", "Praxis", "Komponenten."]
+      ]],
+      ["MODU", "Algebraische K-Theorie & Ringe", [
+        ["Grothendieck-Gruppe K₀(R)", "Formale Differenzen projektiver Moduln", "Invariante", "Rang & Klasse."],
+        ["Picard-Gruppe Pic(R)", "Isomorphieklassen invertierbarer Moduln", "Klassengruppe", "Für Dedekind = Cl(R)."],
+        ["Milnor-K-Gruppe K_n^M(F)", "Erzeugt durch Symbole {a_1,…,a_n}", "Zahlentheorie", "Norm-Rest-Homomorphismus."],
+        ["Quillen-K-Theorie", "Höhere Gruppen K_n(R)", "Homotopie", "Plus-Konstruktion."],
+        ["Bass-Nil-Gruppen", "Abweichung von K₁ bei Polynomen", "Stabilität", "Kontraktionsringe."],
+        ["Whitehead-Gruppe Wh(G)", "Für h-Kobordismus", "Topologie", "K₁(ℤ[G])."],
+        ["Euler-Poincaré-Charakteristik", "In K₀", "Homologie", "Endliche Komplexe."],
+        ["Determinant Functor", "In K₁", "Linear", "Dieudonné."],
+        ["Chern-Charakter", "Verbindet K-Theorie und Kohomologie", "Geometrie", "Riemann-Roch."],
+        ["Bott-Periodizität", "K_{n+2} ≅ K_n für ℂ", "Topologie", "Periodizität."]
+      ]],
+      ["MODU", "Graduierte Ringe & Filtrationen", [
+        ["Graduierter Ring", "R = ⨁_{d≥0} R_d mit R_i R_j ⊆ R_{i+j}", "Projektiv", "Homogene Elemente."],
+        ["Filtrierter Ring", "Aufsteigende/absteigende Ideal-Folge", "Asymptotik", "Associated Graded."],
+        ["Assoziierter graduierter Ring", "gr(R) = ⨁ I^n / I^{n+1}", "Tangential", "Blow-up-Algebra."],
+        ["Graduierter Modul", "M = ⨁ M_d", "Homogen", "Shifted Modules M(n)."],
+        ["Rees-Algebra", "R[It]", "Geometrie", "Aufblasung."],
+        ["Artin-Rees-Eigenschaft", "Kontrolle von Schnitten", "Kommutativ", "Krull."],
+        ["Koszul-Algebra", "Quadratisch erzeugt mit linearer Auflösung", "Homologie", "Dualität."],
+        ["Veronese-Unterring", "R^{(d)} = ⨁ R_{kd}", "Einbettung", "d-fache Veronese."],
+        ["Segre-Produkt", "Für Produkte projektiver Räume", "Geometrie", "Tensor-Rang."],
+        ["Poincaré-Serie", "Erzeugende Funktion der Betti-Zahlen", "Kombinatorik", "Rationalität."]
+      ]],
+      ["MODU", "Derivations, Kähler & Glattheit", [
+        ["Derivation D", "Leibniz-Regel D(ab) = a D(b) + D(a) b", "Infinitesimal", "Tangentialvektoren."],
+        ["Kähler-Differentiale Ω¹_{B/A}", "Universeller Modul für A-Derivationen", "Geometrie", "1-Formen."],
+        ["Jacobi-Kriterium", "Glattheit über Rang der Jacobi-Matrix", "Regularität", "Lokale Koordinaten."],
+        ["Étale Morphismus", "Formal glatt und unramifiziert", "Topologie", "Étale Kohomologie."],
+        ["Regulärer lokaler Ring", "dim(m/m²) = Krull-Dim", "Glattheit", "UFD (Auslander-Buchsbaum)."],
+        ["Conormal Sequence", "Verbindet Ideale und Differentiale", "Geometrie", "Rand/Untervarietät."],
+        ["Hochschild-Homologie", "Verallgemeinert Kähler-Differentiale", "Nichtkommutativ", "Spur."],
+        ["Deformationstheorie", "Infinitesimale Verdickungen", "Moduli", "Tangent space T¹."],
+        ["Formal Smooth", "Liftung gegen nilpotente Ideale", "Kriterium", "Grothendieck."],
+        ["Grothendieck-Residue", "Algebraische Residuen", "Residien", "Dualität."]
+      ]],
+      ["MODU", "Algebren mit Polynomidentitäten (PI)", [
+        ["PI-Algebra", "Erfüllt nicht-triviale Identität f(x_1,…,x_k) = 0", "Struktur", "Verallgemeinert Kommutativität."],
+        ["Standardidentität St_n", "Alternierende Summe über S_n", "Amitsur-Levitzki", "Für M_k(F) ab n = 2k."],
+        ["Kaplansky-Satz", "Primitive PI-Algebra ist zentral einfach", "Klassifikation", "Endlichdimensional."],
+        ["Amitsur-Levitzki", "Minimalgrad von M_n(F) ist 2n", "Satz", "Klassisch."],
+        ["Formanek-Zentralpolynom", "Liefert Werte im Zentrum", "Struktur", "Nicht-trivial."],
+        ["Specht-Problem", "Endliche Basis von Identitäten", "Kemer", "Gelöst für char 0."],
+        ["Nil-Radikal", "Köthe-Vermutung", "Offen", "In PI gelöst."],
+        ["Gelfand-Kirillov-Dim", "Wachstum von Algebren", "Dimension", "Analogon zu Krull."],
+        ["Ore-Erweiterung", "Schiefe Polynomringe", "Konstruktion", "Weyl-Algebra."],
+        ["Weyl-Algebra A_n", "Differentialoperatoren mit Polynomkoeffizienten", "Quanten", "Nicht-kommutativ."]
+      ]],
+      ["MODU", "Abschlusstest: Gesamtbild Algebra", [
+        ["Gruppentheorie", "Sylow, Isomorphie, Auflösbarkeit", "Fundament", "Aktionen."],
+        ["Ringe & Ideale", "Noether, Lokalisierung, CRT", "Struktur", "Spektrum."],
+        ["Körper & Galois", "Korrespondenz, Radikale, 𝔽_q", "Symmetrie", "Automorphismen."],
+        ["Zahlentheorie", "Dedekind, Klassen, Lokale Körper", "Arithmetik", "Reziprozität."],
+        ["Moduln & Tensor", "PID, Flachheit, Exaktheit", "Linear", "Auflösungen."],
+        ["Darstellungen", "Maschke, Schur, Charaktere", "Gruppen", "Orthogonalität."],
+        ["Homologie", "Ketten, Tor, Ext, Spektralsequenzen", "Diagramme", "Schlangenlemma."],
+        ["Kategorien", "Funktoren, Adjunktion, Yoneda", "Abstraktion", "Limiten."],
+        ["Lie & Wurzeln", "Killing, Dynkin, PBW", "Geometrie", "Halbeinfach."],
+        ["Gröbner & K-Theorie", "Algorithmen, K₀, Differentiale", "Moderne", "Geometrie."]
+      ]]
+    ];
+
+    const LESSONS = RAW_TOPICS.map(([area, title, rows], idx) => ({
+      id: idx + 1,
+      area,
+      title,
+      items: rows.map(([term, def, hint, exp]) => ({ term, def, hint, exp }))
+    }));
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items.map(it => ({ ...it, area: l.area })));
+    const DEF_POOL_BY_AREA = {};
+    const TERM_POOL_BY_AREA = {};
+    for (const it of ALL_ITEMS) {
+      if (!DEF_POOL_BY_AREA[it.area]) DEF_POOL_BY_AREA[it.area] = new Set();
+      if (!TERM_POOL_BY_AREA[it.area]) TERM_POOL_BY_AREA[it.area] = new Set();
+      DEF_POOL_BY_AREA[it.area].add(it.def);
+      TERM_POOL_BY_AREA[it.area].add(it.term);
+    }
+    const DEF_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.def)));
+    const TERM_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.term)));
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+    function stopSpeaking() {
+      if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus("Lese vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildLessonSession(lesson) {
+      const picked = shuffleArray(lesson.items).slice(0, LESSON_SIZE);
+      const areaDefs = Array.from(DEF_POOL_BY_AREA[lesson.area] || DEF_POOL_ALL);
+      const areaTerms = Array.from(TERM_POOL_BY_AREA[lesson.area] || TERM_POOL_ALL);
+      return picked.map(item => {
+        const termToDef = Math.random() < 0.5;
+        const prompt = termToDef ? `Was beschreibt '${item.term}'?` : `Welcher Begriff passt zu: '${item.def}'?`;
+        const directionLabel = termToDef ? "Begriff → Definition" : "Definition → Begriff";
+        const correctAnswer = termToDef ? item.def : item.term;
+        const pool = termToDef ? areaDefs : areaTerms;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { term: item.term, def: item.def, q: prompt, directionLabel, hint: item.hint, exp: item.exp, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+
+    const STORAGE_KEY = "algebra_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) { if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== LESSON_SIZE) state.sessionQuestions = buildLessonSession(lesson); }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.area === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.area}</span><span>${isCompleted ? `✓ ${best ?? ""}/${LESSON_SIZE}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, area) { el.className = `level-badge lvl-${area}`; el.textContent = area; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentAreaBadge"), lesson.area);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryAreaBadge"), lesson.area);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        document.getElementById("summaryMessage").textContent = state.currentSessionScore === totalQ
+          ? `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`
+          : "Gut gemacht! Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.area} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => speakSingleText(`${qObj.q} ${qObj.opts.join(". ")}`, "de-DE", speakQBtn);
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1;
+        feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      document.getElementById("feedbackExplain").textContent = `${qObj.term}: ${qObj.def} · ${qObj.exp}`;
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      speakFeedbackBtn.onclick = () => speakSingleText(`${qObj.term}. ${qObj.exp}`, "de-DE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false; state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#areaFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.area;
+          ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.area === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate && window.google.translate.TranslateElement) {
+        new window.google.translate.TranslateElement({ pageLanguage: "de", includedLanguages: "de,en,tr,fr,es,it,ar", layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE }, "google_translate_element");
+      }
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
+

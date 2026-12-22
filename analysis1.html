@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analysis 1 Lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #2563eb; --accent-hover: #1d4ed8;
+      --success: #22c55e; --error: #f43f5e; --border: #334155; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #172554 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; background: rgba(30, 41, 59, 0.88); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--accent);
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .translate-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; min-height: 36px; display: flex; align-items: center;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #38bdf8, #22c55e); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 24px; max-height: 260px; overflow-y: auto;
+      padding: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .chip-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card { background: rgba(30, 41, 59, 0.94); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .lvl-GRUND { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-FOLG { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-STET { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-DIFF { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+    .question-text { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 0.98rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn { background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc; width: 48px; border-radius: 12px; display: grid; place-items: center; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">A1</div>
+        <div>
+          <h1>Analysis 1 Lernen</h1>
+          <p>50 Lektionen · je 10 Fragen (500 Aufgaben) · Grundlagen, Folgen & Reihen, Stetigkeit, Differential & Integral</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="translate-box" id="google_translate_element" aria-label="Google Übersetzer"></div>
+        <div class="stats-bar">
+          <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+          <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+          <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="areaFilters">
+        <button class="btn-filter active" data-area="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-area="GRUND">Grundlagen & ℝ (1–12)</button>
+        <button class="btn-filter" data-area="FOLG">Folgen & Reihen (13–24)</button>
+        <button class="btn-filter" data-area="STET">Stetigkeit & Elem. (25–36)</button>
+        <button class="btn-filter" data-area="DIFF">Diff., Integral & Konv. (37–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-GRUND" id="currentAreaBadge">GRUND</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Begriff & Definition</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-GRUND" id="summaryAreaBadge">GRUND</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+    const AREA_META = [
+      { code: "GRUND", title: "Grundlagen, Logik & Reelle Zahlen" },
+      { code: "FOLG", title: "Folgen, Grenzwerte & Reihen" },
+      { code: "STET", title: "Funktionen, Stetigkeit & Elementare Funktionen" },
+      { code: "DIFF", title: "Differentialrechnung, Integral & Funktionenfolgen" }
+    ];
+
+    const RAW_TOPICS = [
+      ["GRUND", "Aussagenlogik & Quantoren", [
+        ["Implikation (A ⇒ B)", "Falsch nur, wenn A wahr und B falsch ist", "Logik", "Aus Falschem folgt Beliebiges (ex falso quodlibet)."],
+        ["Äquivalenz (A ⇔ B)", "Wahr genau dann, wenn A und B denselben Wahrheitswert haben", "Logik", "Entspricht (A ⇒ B) ∧ (B ⇒ A)."],
+        ["De Morgan für Quantoren", "¬(∀x: P(x)) ⇔ ∃x: ¬P(x)", "Negation", "Vertauscht All- und Existenzquantor unter Negation."],
+        ["Kontraposition", "Logisch äquivalente Form ¬B ⇒ ¬A zu A ⇒ B", "Beweistechnik", "Oft einfacher direkt zu beweisen als die Ausgangsaussage."],
+        ["Widerspruchsbeweis", "Annahme von ¬A führt zu einem Widerspruch", "Indirekt", "Zentral z. B. für die Irrationalität von √2."],
+        ["Gegenbeispiel", "Einzelnes Element widerlegt eine Allaussage", "Widerlegung", "Genügt zum Nachweis, dass ∀x: P(x) falsch ist."],
+        ["Notwendige Bedingung", "A ⇒ B: B muss gelten, damit A gilt", "Kriterien", "Keine Garantie für A."],
+        ["Hinreichende Bedingung", "A ⇒ B: A reicht aus, damit B gilt", "Kriterien", "Schließt andere Ursachen für B nicht aus."],
+        ["Quantorenreihenfolge", "∀x ∃y ≠ ∃y ∀x im Allgemeinen", "Stetigkeit/Grenzwert", "Entscheidend bei ε-δ- und Folgen-Definitionen."],
+        ["Wahrheitstafel", "Vollständige Aufstellung aller Belegungen", "Semantik", "Für n Aussagen existieren 2^n Zeilen."]
+      ]],
+      ["GRUND", "Mengenlehre & Operationen", [
+        ["Teilmenge (A ⊆ B)", "Jedes Element von A liegt auch in B", "Inklusion", "Reflexiv, antisymmetrisch und transitiv."],
+        ["Potenzmenge P(A)", "Menge aller Teilmengen von A", "Kardinalität", "Für |A| = n gilt |P(A)| = 2^n."],
+        ["Kartesisches Produkt", "Menge aller geordneten Paare (a, b) mit a ∈ A, b ∈ B", "Relationen", "Reihenfolge der Faktoren ist relevant."],
+        ["Schnittmenge (A ∩ B)", "Elemente, die sowohl in A als auch in B liegen", "Konjunktion", "Assoziativ und kommutativ."],
+        ["Vereinigungsmenge (A ∪ B)", "Elemente, die in A oder B (oder beiden) liegen", "Disjunktion", "Neutrales Element ist die leere Menge ∅."],
+        ["Mengendifferenz (A \\ B)", "Elemente aus A, die nicht in B liegen", "Komplement", "Im Allgemeinen nicht kommutativ."],
+        ["Symmetrische Differenz", "(A \\ B) ∪ (B \\ A)", "XOR-Menge", "Elemente in genau einer der beiden Mengen."],
+        ["Disjunkte Mengen", "Schnittmenge ist leer: A ∩ B = ∅", "Zerlegung", "Erlaubt Addition von Kardinalitäten/Maßen."],
+        ["Russells Antinomie", "Widerspruch der naiven Mengenlehre {x : x ∉ x}", "Grundlagen", "Führte zu axiomatischen Systemen wie ZFC."],
+        ["Indikatorfunktion", "χ_A(x) = 1 für x ∈ A, sonst 0", "Abbildungen", "Übersetzt Mengenoperationen in Arithmetik."]
+      ]],
+      ["GRUND", "Vollständige Induktion & Summen", [
+        ["Induktionsanfang", "Nachweis der Aussage für n = n_0", "Basis", "Darf nicht ausgelassen werden."],
+        ["Induktionsschritt", "Beweis von A(n) ⇒ A(n+1)", "Herleitung", "Nutzt die Induktionsvoraussetzung A(n)."],
+        ["Strukturelle Induktion", "Verallgemeinerung auf rekursiv definierte Objekte", "Algebra/Informatik", "Etwa für Bäume oder Formeln."],
+        ["Gaußsche Summenformel", "∑_{k=1}^n k = n(n+1)/2", "Arithmetik", "Klassisches Einstiegsbeispiel für Induktion."],
+        ["Binomischer Lehrsatz", "(a+b)^n = ∑_{k=0}^n (n über k) a^{n-k} b^k", "Kombinatorik", "Gilt in kommutativen Ringen."],
+        ["Bernoullische Ungleichung", "(1+x)^n ≥ 1 + nx für x ≥ -1, n ∈ ℕ", "Abschätzung", "Wichtig für Divergenz- und Konvergenzbeweise."],
+        ["Indexverschiebung", "Umbenennen der Laufvariable in Summen", "Umformung", "Erleichtert das Zusammenfassen von Reihen."],
+        ["Teleskopsumme", "∑ (a_k - a_{k+1}) = a_m - a_{n+1}", "Kürzen", "Zwischenglieder heben sich gegenseitig auf."],
+        ["Fakultät (n!)", "Produkt der natürlichen Zahlen von 1 bis n", "Wachstum", "Konvention: 0! = 1."],
+        ["Fibonacci-Folge", "f_{n+2} = f_{n+1} + f_n mit f_0=0, f_1=1", "Zweistufig", "Braucht zwei Startwerte für Induktion."]
+      ]],
+      ["GRUND", "Abbildungen, Relationen & Mächtigkeit", [
+        ["Injektivität", "Verschiedene Urbilder haben verschiedene Bilder", "Eindeutigkeit", "f(x_1) = f(x_2) ⇒ x_1 = x_2."],
+        ["Surjektivität", "Bildmenge stimmt mit Zielmenge überein", "Überdeckung", "∀y ∈ Y ∃x ∈ X: f(x) = y."],
+        ["Bijektivität", "Injektiv und surjektiv; besitzt Umkehrabbildung", "Isomorphie", "Definiert Gleichmächtigkeit von Mengen."],
+        ["Komposition (g ∘ f)", "Verkettung: (g ∘ f)(x) = g(f(x))", "Verknüpfung", "Assoziativ, aber im Allgemeinen nicht kommutativ."],
+        ["Äquivalenzrelation", "Reflexiv, symmetrisch und transitiv", "Klasseneinteilung", "Zerlegt Mengen in disjunkte Äquivalenzklassen."],
+        ["Halbordnung", "Reflexiv, antisymmetrisch und transitiv", "Vergleich", "Beispiel: (P(M), ⊆)."],
+        ["Abzählbarkeit", "Bijektion zu ℕ möglich", "Kardinalität", "ℚ ist abzählbar, ℝ ist überabzählbar."],
+        ["Cantors Diagonalargument", "Zeigt Überabzählbarkeit von ℝ und P(ℕ)", "Beweis", "Konstruiert ein Element, das in jeder Liste fehlt."],
+        ["Faser eines Elements", "Urbildmenge f^{-1}({y})", "Analyse", "Hilft bei Beschränktheit und Umkehrbarkeit."],
+        ["Einschränkung f|_A", "Abbildung auf Teilmenge A des Definitionsbereichs", "Domäne", "Kann injektiv sein, auch wenn f es nicht ist."]
+      ]],
+      ["GRUND", "Körperaxiome & Angeordnete Körper", [
+        ["Körperaxiome", "Addition und Multiplikation als abelsche Gruppen + Distributivität", "Algebra", "In ℝ und ℚ erfüllt, in ℤ nicht."],
+        ["Anordnungsaxiome", "Verträglichkeit von < mit Addition und positiver Multiplikation", "Ordnung", "In ℂ nicht mit Körperstruktur verträglich."],
+        ["Archimedisches Axiom", "Zu jedem x ∈ ℝ existiert n ∈ ℕ mit n > x", "Schranken", "Schließt unendlich große/kleine Zahlen in ℝ aus."],
+        ["Dichtheit von ℚ in ℝ", "Zwischen zwei reellen Zahlen liegt stets eine rationale", "Approximation", "Grundlage für numerische Verfahren."],
+        ["Dichtheit von ℝ \\ ℚ", "Irrationale Zahlen liegen ebenfalls dicht in ℝ", "Struktur", "Wichtig für Dirichlet- und Pathologie-Beispiele."],
+        ["Neutrales Element", "0 für Addition, 1 für Multiplikation", "Identität", "Eindeutig bestimmt."],
+        ["Inverses Element", "-a additiv, a^{-1} multiplikativ (für a ≠ 0)", "Umkehrung", "Ermöglicht Subtraktion und Division."],
+        ["Distributivgesetz", "a(b + c) = ab + ac", "Verknüpfung", "Verbindet beide Operationen."],
+        ["Nullteilerfreiheit", "ab = 0 ⇒ a = 0 oder b = 0", "Körper", "Folgt aus den Körperaxiomen."],
+        ["Monotonie der Multiplikation", "Aus a ≤ b und c ≥ 0 folgt ac ≤ bc", "Ungleichungen", "Bei c < 0 dreht sich das Zeichen um."]
+      ]],
+      ["GRUND", "Vollständigkeit & Supremum", [
+        ["Obere Schranke", "s ≥ x für alle x ∈ M", "Beschränktheit", "Nicht eindeutig, falls sie existiert."],
+        ["Supremum (sup M)", "Kleinste obere Schranke einer Menge", "Vollständigkeit", "Kann außerhalb von M liegen (z. B. sup(0,1) = 1)."],
+        ["Infimum (inf M)", "Größte untere Schranke einer Menge", "Vollständigkeit", "Dualbegriff zum Supremum."],
+        ["Maximum / Minimum", "Supremum/Infimum, das selbst in M liegt", "Extrema", "Existiert nicht bei offenen Intervallen."],
+        ["Vollständigkeitsaxiom", "Jede nicht-leere nach oben beschränkte Teilmenge von ℝ hat sup", "ℝ vs. ℚ", "Unterscheidet ℝ von ℚ."],
+        ["ε-Charakterisierung sup", "s - ε < x für ein x ∈ M bei jedem ε > 0", "Beweistechnik", "Standardwerkzeug für Abschätzungen."],
+        ["Intervallschachtelung", "Verschachtelte Intervalle mit Länge → 0", "Konstruktion", "Schnitt besteht aus genau einem Punkt in ℝ."],
+        ["Unbeschränkte Menge", "Besitzt keine endliche obere oder untere Schranke", "Grenzfälle", "Supremum wird formal als +∞ notiert."],
+        ["Beschränkte Menge", "Sowohl nach oben als auch nach unten beschränkt", "Kompaktheit", "In ℝ notwendig, aber nicht hinreichend für Kompakt."],
+        ["Dedekindscher Schnitt", "Konstruktion von ℝ aus Partitionen von ℚ", "Fundierung", "Alternative zur Cauchy-Folgen-Konstruktion."]
+      ]],
+      ["GRUND", "Betrag, Metrik & Ungleichungen", [
+        ["Betragsfunktion |x|", "x für x ≥ 0, -x für x < 0", "Abstand", "Entspricht dem Abstand zu 0 auf ℝ."],
+        ["Dreiecksungleichung", "|x + y| ≤ |x| + |y|", "Metrik", "Zentral für Grenzwert- und Stetigkeitsbeweise."],
+        ["Umgekehrte Dreiecksungleichung", "||x| - |y|| ≤ |x - y|", "Abschätzung", "Liefert untere Schranken für Differenzen."],
+        ["Cauchy-Schwarz-Ungleichung", "|∑ a_k b_k| ≤ √(∑ a_k²) √(∑ b_k²)", "Skalarprodukt", "Fundamentale Ungleichung der Analysis."],
+        ["AM-GM-Ungleichung", "√(ab) ≤ (a+b)/2 für a,b ≥ 0", "Mittelwerte", "Gleichheit genau bei a = b."],
+        ["Signum-Funktion", "sgn(x) = -1, 0 oder 1", "Vorzeichen", "Es gilt x = sgn(x) · |x|."],
+        ["Metrischer Raum", "Menge mit Distanzfunktion d(x,y)", "Verallgemeinerung", "Definiert offene Kugeln und Konvergenz."],
+        ["Offenes Intervall (a,b)", "{x ∈ ℝ : a < x < b}", "Topologie", "Jeder Punkt besitzt eine Umgebung in (a,b)."],
+        ["Abgeschlossenes Intervall", "[a,b] enthält seine Randpunkte", "Topologie", "Abgeschlossen unter Grenzwerten konvergenter Folgen."],
+        ["Betragsungleichung |x-a| < r", "Entspricht dem offenen Intervall (a-r, a+r)", "Umgebung", "ε-Schläuche in Grenzwertbeweisen."]
+      ]],
+      ["GRUND", "Komplexe Zahlen ℂ", [
+        ["Imaginäre Einheit i", "Erfüllt i² = -1", "Erweiterung", "Macht jedes Polynom zerlegbar (Fundamentalsatz)."],
+        ["Konjugierte Zahl z̄", "Spiegelung an der reellen Achse: x - iy", "Symmetrie", "z · z̄ = |z|² ∈ ℝ_≥0."],
+        ["Polarform", "z = r(cos φ + i sin φ) = r e^{iφ}", "Winkel", "Multiplikation addiert Argumente und multipliziert Beträge."],
+        ["Eulersche Identität", "e^{iπ} + 1 = 0", "Spezialfall", "Verbindet e, π, i, 1 und 0."],
+        ["Moivre-Formel", "(cos φ + i sin φ)^n = cos(nφ) + i sin(nφ)", "Potenzen", "Hilfreich für trigonometrische Identitäten."],
+        ["n-te Einheitswurzeln", "Lösungen von z^n = 1 auf dem Einheitskreis", "Algebra", "Liegen gleichmäßig verteilt bei 2πk/n."],
+        ["Real- und Imaginärteil", "Re(z) = (z+z̄)/2, Im(z) = (z-z̄)/(2i)", "Projektion", "ℂ ist nicht angeordnet kompatibel mit Körperaxiomen."],
+        ["Dreiecksungleichung in ℂ", "|z + w| ≤ |z| + |w|", "Geometrie", "Gleichheit bei gleicher Richtung im Ursprung."],
+        ["Argument arg(z)", "Winkel zur positiven reellen Achse", "Mehrdeutigkeit", "Hauptwert liegt meist in (-π, π]."],
+        ["Fundamentalsatz der Algebra", "Jedes nicht-konstante Polynom in ℂ[z] hat Nullstelle", "Vollständigkeit", "ℂ ist algebraisch abgeschlossen."]
+      ]],
+      ["GRUND", "Topologische Grundbegriffe in ℝ", [
+        ["Umgebung U_ε(x)", "Intervall (x-ε, x+ε) um x", "Lokalität", "Basis für Offenheit und Grenzwerte."],
+        ["Offene Menge", "Jeder Punkt besitzt eine ganz enthaltene Umgebung", "Topologie", "Beliebige Vereinigungen offener Mengen sind offen."],
+        ["Abgeschlossene Menge", "Komplement einer offenen Menge", "Topologie", "Enthält alle Häufungspunkte."],
+        ["Häufungspunkt", "In jeder punktierten Umgebung liegt ein Punkt der Menge", "Grenzwerte", "Definiert Definitionsbereich für Funktionsgrenzwerte."],
+        ["Isolierter Punkt", "Besitzt eine Umgebung ohne weitere Punkte der Menge", "Diskret", "Kein Häufungspunkt."],
+        ["Abschluss Ā", "Kleinste abgeschlossene Obermenge von A", "Hülle", "Vereinigung von A mit allen Häufungspunkten."],
+        ["Inneres A°", "Größte offene Teilmenge von A", "Kern", "Menge aller inneren Punkte."],
+        ["Rand ∂A", "Ā \\ A°", "Grenze", "Enthält sowohl Innen- als auch Außen-Annäherungen."],
+        ["Kompaktheit (Heine-Borel)", "In ℝ^n: beschränkt und abgeschlossen", "Endlichkeit", "Jede offene Überdeckung hat endliche Teilüberdeckung."],
+        ["Zusammenhang", "In ℝ genau die Intervalle", "Geometrie", "Schlüssel für den Zwischenwertsatz."]
+      ]],
+      ["GRUND", "Supremum, Infimum & Abschätzungen", [
+        ["Kürzere Abschätzung", "Vereinfachung durch Weglassen positiver Terme", "Praxis", "Vermeidet unnötige Rechnungen."],
+        ["Schranken-Lemma", "a ≤ b + ε für alle ε > 0 ⇒ a ≤ b", "Standardtrick", "Häufiger Schluss am Ende von ε-Beweisen."],
+        ["Lipschitz-Bedingung", "|f(x)-f(y)| ≤ L|x-y|", "Regularität", "Stärker als gleichmäßige Stetigkeit."],
+        ["Kontraktionsfaktor", "L < 1 im Banachschen Fixpunktsatz", "Fixpunkte", "Garantiert eindeutigen Fixpunkt und Konvergenz."],
+        ["Quadratische Ergänzung", "Umformung in Scheitelpunktform", "Algebra", "Zeigt direkt Minima/Maxima von Parabeln."],
+        ["Vorzeichenanalyse", "Fallunterscheidung nach Nullstellen", "Ungleichungen", "Wichtig bei Brüchen und Produkten."],
+        ["Positiv- und Negativteil", "f^+ = max(f,0), f^- = max(-f,0)", "Zerlegung", "f = f^+ - f^- und |f| = f^+ + f^-."],
+        ["Symmetrieausnutzung", "Gerade und ungerade Mengen/Funktionen", "Vereinfachung", "Halbiert oft den Arbeitsaufwand."],
+        ["Grenzfall-Check", "Prüfung von Rand- und Extremwerten", "Qualität", "Deckt Definitionslücken auf."],
+        ["Gegenbeweis mit ε", "Konkrete Wahl von ε > 0 zur Widerlegung", "Prüfung", "Zeigt fehlende Konvergenz oder Stetigkeit."]
+      ]],
+      ["GRUND", "Beweismethoden im Überblick", [
+        ["Direkter Beweis", "Schrittweise Folgerung von A nach B", "Standard", "Klarste Form der Argumentation."],
+        ["Indirekter Beweis", "Widerspruch aus Annahme von ¬B", "Klassiker", "Hilfreich bei Existenz- oder Irrationalitätsfragen."],
+        ["Vollständige Induktion", "Beweis über ℕ durch Basis und Schritt", "Diskret", "Unverzichtbar für Folgen und Summen."],
+        ["Fallunterscheidung", "Zerlegung in erschöpfende, disjunkte Fälle", "Vollständigkeit", "Typisch bei Beträgen und Vorzeichen."],
+        ["Existenzbeweis (konstruktiv)", "Angabe eines konkreten Zeugen", "Konstruktion", "Liefert direkt ein Beispiel."],
+        ["Eindeutigkeitsbeweis", "Annahme zweier Lösungen x, y ⇒ x = y", "Struktur", "Ergänzt Existenzsätze."],
+        ["Abschätzungskette", "Kombination von ≤, < und =", "Analysis", "Schwächstes Glied bestimmt das Gesamtergebnis."],
+        ["O-Notation (Landau)", "Vergleich asymptotischen Wachstums", "Asymptotik", "f = O(g) bedeutet beschränktes Verhältnis."],
+        ["Wohldefiniertheit", "Unabhängigkeit von Repräsentantenwahl", "Pflichtcheck", "Wichtig bei Äquivalenzklassen und Quotienten."],
+        ["Lückenlosigkeit", "Jeder Schritt durch Axiom oder Satz gedeckt", "Strenge", "Kernanforderung in Analysis-Klausuren."]
+      ]],
+      ["GRUND", "Wiederholung: Grundlagen & ℝ", [
+        ["Quantoren-Logik", "Präzise Formulierung von Definitionen", "Fundament", "Verhindert Mehrdeutigkeiten."],
+        ["Vollständigkeit von ℝ", "Sichert Grenzwerte und Extrema", "Kern", "Trennt Analysis von reiner Algebra."],
+        ["Dreiecksungleichung", "Kontrolliert Fehler bei Summen/Differenzen", "Werkzeug", "Überall in ε-Beweisen präsent."],
+        ["Mengenoperationen", "Sprache für Urbilder, Träger und Mengen", "Notation", "Grundlage für Maß und Integration."],
+        ["Bijektion & Umkehrung", "Verknüpft Algebra und Geometrie", "Struktur", "Wichtig für Umkehrfunktionen."],
+        ["Komplexe Ebene", "Erweitert Schwingungen und Wurzeln", "Rechnen", "Vereinfacht trigonometrische Formeln."],
+        ["Offen vs. Abgeschlossen", "Steuert Existenz von Randwerten", "Topologie", "Entscheidend beim Extremwertsatz."],
+        ["Induktion & Teleskop", "Berechnet endliche Summen exakt", "Technik", "Basis für Reihenkriterien."],
+        ["Gegenbeispiele", "Schärft Intuition für Voraussetzungen", "Verständnis", "Zeigt, wo Sätze nicht anwendbar sind."],
+        ["Saubere Notation", "Definitionsbereiche und Quantoren angeben", "Praxis", "Vermeidet Folgefehler."]
+      ]],
+      ["FOLG", "Folgen & Grenzwertbegriff", [
+        ["Folge (a_n)", "Abbildung ℕ → ℝ (oder ℂ)", "Definition", "Geordnete unendliche Liste von Werten."],
+        ["Grenzwert (Limes)", "Zu jedem ε > 0 gibt es N mit |a_n - a| < ε für n ≥ N", "Konvergenz", "Eindeutigkeit des Grenzwerts in hausdorffschen Räumen."],
+        ["Nullfolge", "Folge mit Grenzwert 0", "Basis", "a_n → a ⇔ (a_n - a) ist Nullfolge."],
+        ["Divergenz", "Folge besitzt keinen endlichen Grenzwert", "Gegenbegriff", "Kann bestimmt (±∞) oder unbestimmt sein."],
+        ["Beschränkte Folge", "Es existiert C ≥ 0 mit |a_n| ≤ C für alle n", "Notwendig", "Jede konvergente Folge ist beschränkt."],
+        ["Limesregeln", "Grenzwert von Summe, Produkt, Quotient (≠ 0)", "Rechnen", "Setzen Konvergenz der Teilstücke voraus."],
+        ["Einschließungssatz (Sandwich)", "b_n ≤ a_n ≤ c_n und b_n, c_n → L ⇒ a_n → L", "Abschätzung", "Sehr nützlich bei Oszillation × Nullfolge."],
+        ["Folge × Nullfolge", "Beschränkte Folge × Nullfolge = Nullfolge", "Satz", "Typisch bei sin(n)/n."],
+        ["Endliche Glieder", "Ändern nicht Konvergenz oder Grenzwert", "Asymptotik", "Konvergenz ist eine Schwanz-Eigenschaft."],
+        ["Alternierende Folge", "Vorzeichen wechselt zwischen + und -", "Beispiel", "(-1)^n divergiert unbestimmt."]
+      ]],
+      ["FOLG", "Monotonie & Beschränktheit", [
+        ["Monoton wachsend", "a_n ≤ a_{n+1} für alle n", "Ordnung", "Streng wachsend bei <."],
+        ["Monoton fallend", "a_n ≥ a_{n+1} für alle n", "Ordnung", "Streng fallend bei >."],
+        ["Monotoniekriterium", "Beschränkte monotone Folge in ℝ konvergiert", "Hauptsatz", "Grenzwert ist sup (wachsend) bzw. inf (fallend)."],
+        ["Eulersche Zahl e", "lim (1 + 1/n)^n = e ≈ 2,71828", "Konstante", "Monoton wachsend und nach oben beschränkt."],
+        ["Quotiententest für Folgen", "a_{n+1}/a_n bei positiven Folgen", "Monotonie", "Hilft bei Vergleich mit 1."],
+        ["Differenzentest", "a_{n+1} - a_n ≥ 0 zeigt Monotonie", "Elementar", "Oft einfacher als Quotient."],
+        ["Beschränkte Schwankung", "Keine Konvergenzgarantie ohne Monotonie", "Warnung", "(-1)^n ist beschränkt, aber divergent."],
+        ["Unbestimmte Divergenz", "Weder konvergent noch ±∞", "Beispiel", "sin(n) oder (-1)^n · n."],
+        ["Rekursive Folgen", "a_{n+1} = f(a_n)", "Dynamik", "Oft per Induktion auf Monotonie/Schranken prüfen."],
+        ["Fixpunkt-Kandidat", "Lösung von L = f(L) bei stetigem f", "Auswertung", "Nur nach Konvergenznachweis gültig."]
+      ]],
+      ["FOLG", "Cauchy-Folgen & Vollständigkeit", [
+        ["Cauchy-Folge", "Zu ε > 0 gibt es N mit |a_n - a_m| < ε für n,m ≥ N", "Inneres Kriterium", "Kommt ohne Kenntnis des Grenzwerts aus."],
+        ["Vollständigkeit von ℝ", "Jede Cauchy-Folge in ℝ konvergiert", "Äquivalenz", "In ℚ gilt dies nicht (z. B. Approximation von √2)."],
+        ["Konvergenz ⇒ Cauchy", "Jede konvergente Folge ist Cauchy-Folge", "Richtung", "Gilt in jedem metrischen Raum."],
+        ["Kontraktionsfolge", "|a_{n+1}-a_n| ≤ q|a_n-a_{n-1}| mit q < 1", "Reihe", "Impliziert Cauchy-Eigenschaft und Konvergenz."],
+        ["Beschränktheit von Cauchy", "Jede Cauchy-Folge ist beschränkt", "Lemma", "Vorstufe zu Kompaktheitsargumenten."],
+        ["Metrische Vervollständigung", "Einbettung unvollständiger Räume", "Abstraktion", "ℝ als Vervollständigung von ℚ."],
+        ["Gliedweiser Abstand", "Nicht immer ausreichend für Cauchy-Kriterium", "Gegenbeispiel", "Harmonische Reihe zeigt: Δa_n → 0 reicht nicht."],
+        ["Lokalität der Distanz", "Gleichmäßige Nähe aller Folgenglieder ab N", "Definition", "Stärker als bloße Nullfolge der Differenzen."],
+        ["Numerische Abbruchkriterien", "Schätzung des Restfehlers über Cauchy-Schranke", "Praxis", "Grundlage für Iterationsverfahren."],
+        ["Fixpunktiteration", "Konvergenz über Cauchy-Abschätzung", "Numerik", "Liefert konstruktive Näherungen."]
+      ]],
+      ["FOLG", "Teilfolgen & Bolzano-Weierstraß", [
+        ["Teilfolge", "a_{n_k} mit streng monoton wachsender Indexfolge n_k", "Auswahl", "Erbt Konvergenz und Grenzwert der Hauptfolge."],
+        ["Häufungswert", "Grenzwert mindestens einer Teilfolge", "Struktur", "Unterscheidet sich von topologischem Häufungspunkt."],
+        ["Bolzano-Weierstraß", "Jede beschränkte Folge in ℝ hat konvergente Teilfolge", "Kompaktheit", "Schlüsselsatz der Analysis 1."],
+        ["Limes inferior (lim inf)", "Kleinster Häufungswert (inkl. ±∞)", "Schranke", "lim inf a_n = lim_{n→∞} inf_{k≥n} a_k."],
+        ["Limes superior (lim sup)", "Größter Häufungswert (inkl. ±∞)", "Schranke", "lim sup a_n = lim_{n→∞} sup_{k≥n} a_k."],
+        ["Konvergenzkriterium", "a_n → L ⇔ lim inf a_n = lim sup a_n = L", "Charakterisierung", "Vereint beide Schranken."],
+        ["Teilfolgen-Trick", "Widerspruch aus zwei verschiedenen Grenzwerten", "Beweis", "Zeigt Nicht-Existenz des Gesamtlimes."],
+        ["Ungerade/Gerade Teilfolgen", "Zerlegung nach Parität des Index", "Praxis", "Typisch bei stückweise definierten Folgen."],
+        ["Subsequenzielle Schranken", "lim inf ≤ lim sup gilt stets", "Ungleichung", "Auch bei divergenten Folgen wohldefiniert."],
+        ["Kompakte Mengen", "Folgenkompaktheit in ℝ^n", "Verallgemeinerung", "Äquivalent zu abgeschlossen + beschränkt."]
+      ]],
+      ["FOLG", "Reihen & Grundbegriffe", [
+        ["Unendliche Reihe", "Folge der Partialsummen s_n = ∑_{k=0}^n a_k", "Definition", "Konvergenz bedeutet Konvergenz von (s_n)."],
+        ["Notwendiges Kriterium", "∑ a_k konvergiert ⇒ a_k → 0", "Ausschluss", "Umkehrung gilt nicht (Harmonische Reihe)."],
+        ["Cauchy-Kriterium für Reihen", "∑ |a_k| bzw. Partialsummen bilden Cauchy-Folge", "Inneres Kriterium", "Unabhängig vom Grenzwert."],
+        ["Linearität von Reihen", "∑(α a_k + β b_k) = α ∑ a_k + β ∑ b_k", "Rechnen", "Gilt für konvergente Reihen."],
+        ["Restglied r_n", "s - s_n bei konvergenter Reihe", "Fehler", "Es gilt r_n → 0 für n → ∞."],
+        ["Umordnung", "Ändert bei bedingter Konvergenz den Wert", "Riemann", "Bei absoluter Konvergenz bleibt Wert gleich."],
+        ["Teleskopreihe", "Partialsummen lassen sich explizit kürzen", "Auswertung", "Ermöglicht exakte Grenzwertberechnung."],
+        ["Doppelreihen", "Summation über zwei Indizes", "Vorsicht", "Vertauschung braucht absolute Konvergenz."],
+        ["Endliche Abschnitte", "Ändern nicht Konvergenz einer Reihe", "Asymptotik", "Beeinflussen aber den Summenwert."],
+        ["Positivreihen", "Monoton wachsende Partialsummen", "Kriterien", "Konvergieren genau bei Beschränktheit."]
+      ]],
+      ["FOLG", "Geometrische & Harmonische Reihe", [
+        ["Geometrische Reihe", "∑_{n=0}^∞ q^n = 1/(1-q) für |q| < 1", "Modellreihe", "Divergiert für |q| ≥ 1."],
+        ["Harmonische Reihe", "∑_{n=1}^∞ 1/n = ∞", "Gegenbeispiel", "Nullfolge reicht nicht für Konvergenz."],
+        ["p-Reihe (Hyperharmonisch)", "∑ 1/n^p konvergiert genau für p > 1", "Vergleichsreihe", "Grenzfall p = 1 ist harmonisch."],
+        ["Rest der geom. Reihe", "∑_{k=n}^∞ q^k = q^n / (1-q)", "Fehlerabschätzung", "Nützlich für Dezimalbrüche und Zinsen."],
+        ["Alternierende harm. Reihe", "∑ (-1)^{n-1}/n = ln(2)", "Bedingt konvergent", "Konvergiert nach Leibniz, aber nicht absolut."],
+        ["Blockabschätzung (Oresme)", "Gruppierung von 2^k Termen", "Beweis", "Zeigt Divergenz der harmonischen Reihe."],
+        ["Reihen mit Start n_0", "Faktor q^{n_0} vor die Summe ziehen", "Anpassung", "Vermeidet Indexfehler."],
+        ["Konvergenzgeschwindigkeit", "Kleineres |q| ⇒ schnellere Annäherung", "Numerik", "Bestimmt nötige Summanden."],
+        ["Unendliche Dezimalbrüche", "Darstellung als geometrische Reihe", "Zahlentheorie", "0,999... = 1."],
+        ["Grenzfall q = -1", "Partialsummen 1, 0, 1, 0...", "Divergenz", "Kein Grenzwert vorhanden."]
+      ]],
+      ["FOLG", "Majoranten- & Minorantenkriterium", [
+        ["Majorantenkriterium", "0 ≤ a_n ≤ b_n und ∑ b_n konvergiert ⇒ ∑ a_n konv.", "Obere Schranke", "Beweist Konvergenz."],
+        ["Minorantenkriterium", "a_n ≥ b_n ≥ 0 und ∑ b_n divergiert ⇒ ∑ a_n div.", "Untere Schranke", "Beweist Divergenz."],
+        ["Asymptotischer Vergleich", "a_n / b_n → c ∈ (0, ∞)", "Gleichwertigkeit", "Beide Reihen verhalten sich gleich."],
+        ["Nicht-Negativität", "Voraussetzung für klassische Vergleichssätze", "Achtung", "Bei Vorzeichenwechsel erst Beträge prüfen."],
+        ["Dominanz von Potenzen", "n^k / a^n für a > 1 fällt stark", "Vergleich", "Exponentialfunktionen schlagen Polynome."],
+        ["Logarithmisches Wachstum", "ln(n) wächst langsamer als jedes n^ε", "Abschätzung", "Hilft bei Grenz- und Reihenfragen."],
+        ["Wahl der Vergleichsreihe", "Meist p-Reihe oder geometrische Reihe", "Strategie", "Führende Terme identifizieren."],
+        ["Ab N gültig", "Ungleichungen ab einem Index N genügen", "Flexibilität", "Endliche Anfangsglieder sind egal."],
+        ["Keine Aussage bei 'falschem' Vorzeichen", "Majorante divergiert ⇒ unklar", "Falle", "Dann Minorante oder anderes Kriterium nutzen."],
+        ["Fakultät vs. Exponential", "a^n / n! → 0 für jedes a ∈ ℝ", "Konvergenz", "Sichert Konvergenz der Exponentialreihe."]
+      ]],
+      ["FOLG", "Wurzel- & Quotientenkriterium", [
+        ["Quotientenkriterium", "lim sup |a_{n+1}/a_n| < 1 ⇒ absolut konvergent", "Verhältnis", "Bei > 1 Divergenz, bei = 1 unentschieden."],
+        ["Wurzelkriterium", "lim sup (|a_n|)^{1/n} < 1 ⇒ absolut konvergent", "Potenz", "Bei > 1 Divergenz, bei = 1 unentschieden."],
+        ["Grenzwertfall q = 1", "Keine Aussage durch Quotient/Wurzel", "Typische Falle", "Auf p-Reihe oder Leibniz ausweichen."],
+        ["Fakultäten & Produkte", "Ideal für Quotientenkriterium", "Kürzen", "Kürzt (n+1)! / n! = n+1."],
+        ["Lückenhafte Folgen", "Ideal für Wurzelkriterium", "Struktur", "Funktioniert auch bei Nullen in der Folge."],
+        ["Cauchy-Wurzel-Verhältnis", "lim inf |a_{n+1}/a_n| ≤ lim inf |a_n|^{1/n}", "Zusammenhang", "Wurzelkriterium ist oft schärfer."],
+        ["Ungleichung für a_n ≠ 0", "Quotientenkriterium setzt ab N ≠ 0 voraus", "Definitionsbereich", "Division durch 0 vermeiden."],
+        ["Konvergenzradius-Herleitung", "Basis für Potenzreihen-Radien", "Funktionen", "d'Alembert und Cauchy-Hadamard."],
+        ["Oszillation des Quotienten", "Bei Limes superior/inferior achten", "Strenge", "Einfacher Limes existiert nicht immer."],
+        ["Schnelle Konvergenz", "q < 1 liefert geometrische Schranke", "Fehler", "Erlaubt Restgliedabschätzung."]
+      ]],
+      ["FOLG", "Alternierende Reihen & Leibniz", [
+        ["Leibniz-Kriterium", "(-1)^n b_n mit b_n ≥ 0 monoton fallend → 0", "Konvergenz", "Garantiert Konvergenz (nicht zwingend absolut)."],
+        ["Leibniz-Restgliedabschätzung", "|s - s_n| ≤ b_{n+1}", "Fehlerkontrolle", "Sehr praktische Schranke."],
+        ["Bedingte Konvergenz", "∑ a_n konvergiert, aber ∑ |a_n| divergiert", "Abgrenzung", "Empfindlich gegenüber Umordnungen."],
+        ["Riemannscher Umordnungssatz", "Bedingt konvergente Reihen lassen sich umordnen", "Satz", "Kann jeden Wert oder ±∞ erreichen."],
+        ["Monotonie-Voraussetzung", "b_n muss ab einem Index fallen", "Falle", "Ohne Monotonie kann Divergenz auftreten."],
+        ["Abelsche partielle Summation", "Diskretes Analogon zur partiellen Integration", "Verallgemeinerung", "Grundlage für Dirichlet- und Abel-Kriterium."],
+        ["Dirichlet-Kriterium", "Beschränkte Teilsummen × monotone Nullfolge", "Reihen", "Verallgemeinert das Leibniz-Kriterium."],
+        ["Vorzeichenwechsel", "Strikter Wechsel zwischen + und -", "Form", "Typisch für Taylorreihen bei x < 0."],
+        ["Exakte Summenwerte", "Oft über Fourier- oder Potenzreihen", "Anwendung", "∑ (-1)^{n-1}/n = ln 2."],
+        ["Vergleich mit Absolutreihe", "Erst absolute Konvergenz prüfen", "Reihenfolge", "Liefert stärkere Aussage."]
+      ]],
+      ["FOLG", "Absolute Konvergenz & Cauchy-Produkt", [
+        ["Absolute Konvergenz", "∑ |a_n| < ∞", "Starke Eigenschaft", "Impliziert Konvergenz und Umordnungsinvarianz."],
+        ["Cauchy-Produkt", "c_n = ∑_{k=0}^n a_k b_{n-k}", "Faltung", "Diskrete Faltung zweier Reihen."],
+        ["Mertens-Satz", "Eine Reihe abs. konv., andere konv. ⇒ Cauchy-Produkt konv.", "Produkt", "Grenzwert ist das Produkt der Reihen."],
+        ["Beide Reihen abs. konv.", "Cauchy-Produkt ist ebenfalls absolut konvergent", "Stabilität", "Ideal für Potenzreihen."],
+        ["Gegenbeispiel ohne Absolutheit", "Zwei bedingt konvergente Reihen können divergieren", "Warnung", "Etwa ∑ (-1)^n / √(n+1)."],
+        ["Umordnungsinvarianz", "Jede Bijektion π: ℕ → ℕ liefert denselben Wert", "Satz", "Nur bei absoluter Konvergenz garantiert."],
+        ["Dreiecksungleichung für Reihen", "|∑ a_n| ≤ ∑ |a_n|", "Abschätzung", "Gilt bei absoluter Konvergenz."],
+        ["Körperstruktur von ℓ^1", "Raum absolut konvergenter Reihen", "Funktionalanalysis", "Vollständiger normierter Raum."],
+        ["Funktionalgleichung von exp", "Über Cauchy-Produkt der Exponentialreihe", "Beweis", "exp(a+b) = exp(a)exp(b)."],
+        ["Index-Kontrolle", "Saubere Trennung von k und n-k", "Rechentrick", "Verhindert Vorzeichen- und Randfehler."]
+      ]],
+      ["FOLG", "Potenzreihen & Konvergenzradius", [
+        ["Potenzreihe", "∑_{n=0}^∞ a_n (x - x_0)^n", "Funktionenreihe", "Definiert Funktion auf Konvergenzbereich."],
+        ["Konvergenzradius R", "1/R = lim sup |a_n|^{1/n} (Cauchy-Hadamard)", "Radius", "Bestimmt offenes Konvergenzintervall (x_0-R, x_0+R)."],
+        ["Randverhalten", "Muss an x_0 ± R gesondert geprüft werden", "Praxis", "Kann konvergent, bedingt oder divergent sein."],
+        ["Gleichmäßige Konvergenz", "Auf jedem kompakten Teilintervall [a,b] ⊂ (x_0-R, x_0+R)", "Stabilität", "Erlaubt gliedweises Differenzieren und Integrieren."],
+        ["Gliedweise Differentiation", "Ableitung innerhalb des Konvergenzradius", "Analysis", "Gleicher Konvergenzradius wie Ausgangsreihe."],
+        ["Gliedweise Integration", "Stammfunktion durch Integration der Summanden", "Analysis", "Erhält den Konvergenzradius."],
+        ["Identitätssatz", "Übereinstimmung auf Intervall ⇒ gleiche Koeffizienten", "Eindeutigkeit", "Legt Potenzreihe eindeutig fest."],
+        ["Entwicklungspunkt x_0", "Zentrum der Potenzreihe", "Verschiebung", "Ersetzt x durch x - x_0."],
+        ["R = ∞", "Konvergenz auf ganz ℝ (z. B. exp, sin, cos)", "Ganz", "Keine Singularitäten im Endlichen."],
+        ["R = 0", "Konvergenz nur im Punkt x_0", "Entartet", "Typisch für stark wachsende a_n = n!."]
+      ]],
+      ["FOLG", "Wiederholung: Folgen & Reihen", [
+        ["ε-N-Kriterium", "Präzise Formalisierung von Grenzwerten", "Kern", "Trennt Intuition von Beweis."],
+        ["Monotonie + Schranke", "Schneller Konvergenznachweis in ℝ", "Werkzeug", "Führt oft auf sup/inf."],
+        ["Bolzano-Weierstraß", "Sichert Häufungswerte beschränkter Folgen", "Kompaktheit", "Grundlage für Extremwerte."],
+        ["Cauchy-Kriterium", "Konvergenz ohne Grenzwertkenntnis", "Vollständigkeit", "Zentral für Reihen und Folgen."],
+        ["Harmonische Reihe", "Warnung vor naiver Intuition", "Gegenbeispiel", "Zeigt langsame Divergenz."],
+        ["Vergleichskriterien", "Majorante/Minorante richtig anwenden", "Entscheidung", "Vorzeichen genau prüfen."],
+        ["Quotient & Wurzel", "Effizient bei Exponential-/Fakultätstermen", "Kriterien", "Grenzwertfall 1 beachten."],
+        ["Leibniz & Alternation", "Bedingte Konvergenz und Fehlerbounds", "Numerik", "Schranke b_{n+1}."],
+        ["Absolute Konvergenz", "Schützt Umordnungen und Produkte", "Stabilität", "Stärkere Form der Konvergenz."],
+        ["Potenzreihen", "Brücke zu analytischen Funktionen", "Übergang", "Leitet zu Funktionen und Stetigkeit über."]
+      ]],
+      ["STET", "Funktionen, Bilder & Urbilder", [
+        ["Definitionsbereich D_f", "Menge aller zulässigen Eingabewerte", "Grundlage", "Teil der Funktionsdefinition."],
+        ["Bildmenge f(A)", "Menge aller Funktionswerte f(x) mit x ∈ A", "Ausgabe", "Kann kleiner als Zielmenge sein."],
+        ["Urbildmenge f^{-1}(B)", "{x ∈ D_f : f(x) ∈ B}", "Inversion", "Verträglich mit Vereinigung, Schnitt und Differenz."],
+        ["Gerade Funktion", "f(-x) = f(x)", "Symmetrie", "Spiegelsymmetrisch zur y-Achse."],
+        ["Ungerade Funktion", "f(-x) = -f(x)", "Symmetrie", "Punktsymmetrisch zum Ursprung."],
+        ["Periodische Funktion", "f(x + T) = f(x) für ein T > 0", "Wiederholung", "Typisch für trigonometrische Funktionen."],
+        ["Beschränkte Funktion", "|f(x)| ≤ M auf D_f", "Schranken", "Voraussetzung für viele Sätze."],
+        ["Komposition g ∘ f", "Definitionsbereich prüfen: f(x) ∈ D_g", "Verkettung", "Wichtig bei Wurzeln und Logarithmen."],
+        ["Fixpunkt", "Punkt x mit f(x) = x", "Iteration", "Schnittpunkt mit Winkelhalbierender."],
+        ["Träger (Support)", "Abschluss der Menge {x : f(x) ≠ 0}", "Lokalisierung", "Wichtig für kompakte Träger."]
+      ]],
+      ["STET", "Monotonie & Umkehrfunktionen", [
+        ["Monoton wachsend", "x_1 ≤ x_2 ⇒ f(x_1) ≤ f(x_2)", "Ordnung", "Erhält Ungleichungen."],
+        ["Streng monoton", "x_1 < x_2 ⇒ f(x_1) < f(x_2) (bzw. >)", "Injektivität", "Garantiert Existenz einer Umkehrfunktion auf Bild."],
+        ["Umkehrfunktion f^{-1}", "f^{-1}(f(x)) = x und f(f^{-1}(y)) = y", "Spiegelung", "Graph entsteht durch Spiegelung an y = x."],
+        ["Monotonie der Umkehrung", "Gleiche Monotonierichtung wie f", "Eigenschaft", "Erhalten bei strenger Monotonie."],
+        ["Stetigkeit der Umkehrung", "Auf Intervallen bei strenger Monotonie & Stetigkeit", "Satz", "Schlüssel für ln, arcsin, arctan."],
+        ["Einschränkung auf Teilintervalle", "Ermöglicht lokale Invertierung", "Trigonometrie", "Etwa sin auf [-π/2, π/2]."],
+        ["Ableitung der Umkehrung", "(f^{-1})'(y) = 1 / f'(f^{-1}(y))", "Differential", "Setzt f'(x_0) ≠ 0 voraus."],
+        ["Antimonotonie", "Kehrt Ordnungsrelation um", "Beispiel", "1/x auf (0, ∞)."],
+        ["Fixpunkt-Monotonie", "Nicht immer erhalten bei Komposition", "Vorsicht", "Zwei fallende Funktionen ergeben steigende."],
+        ["Bijektion auf Bild", "Jede Funktion ist surjektiv auf ihr Bild", "Normierung", "Definiert Wertebereich der Inversen."]
+      ]],
+      ["STET", "Funktionsgrenzwerte & Einseitige Limiten", [
+        ["Limes f(x) → L (x → x_0)", "Zu ε > 0 gibt es δ > 0 mit 0 < |x-x_0| < δ ⇒ |f(x)-L| < ε", "ε-δ", "Wert f(x_0) spielt keine Rolle."],
+        ["Linksseitiger Grenzwert", "Annäherung von unten: x → x_0^-", "Einseitig", "Notiert als f(x_0-)."],
+        ["Rechtsseitiger Grenzwert", "Annäherung von oben: x → x_0^+", "Einseitig", "Notiert als f(x_0+)."],
+        ["Existenzkriterium", "Grenzwert existiert ⇔ links- und rechtsseitig gleich & endlich", "Kriterium", "Wichtig bei Sprungstellen."],
+        ["Grenzwert im Unendlichen", "Verhalten für x → ±∞", "Asymptotik", "Beschreibt horizontale Asymptoten."],
+        ["Uneigentlicher Grenzwert", "f(x) → ±∞ bei Annäherung an Pol", "Singularität", "Etwa 1/x² bei x → 0."],
+        ["Hebbare Definitionslücke", "Grenzwert existiert, aber f(x_0) fehlt oder weicht ab", "Stetigkeit", "Durch Fortsetzung behebbar."],
+        ["Sprungstelle", "Einseitige Grenzwerte existieren, sind aber ungleich", "Diskontinuität", "Klassifikation 1. Art."],
+        ["Oszillation (wesentlich)", "Kein Grenzwert wegen unendlichem Schwanken", "Beispiel", "sin(1/x) bei x → 0."],
+        ["Rechenregeln für Limiten", "Summe, Produkt, Quotient (≠ 0) wie bei Folgen", "Transfer", "Über Folgenstetigkeit bewiesen."]
+      ]],
+      ["STET", "Stetigkeit: ε-δ- & Folgenkriterium", [
+        ["Stetigkeit in x_0", "lim_{x→x_0} f(x) = f(x_0)", "Lokal", "Vereint Existenz des Limes und Übereinstimmung."],
+        ["ε-δ-Definition", "Zu ε > 0 existiert δ > 0 mit |x-x_0| < δ ⇒ |f(x)-f(x_0)| < ε", "Strenge", "Standard in Beweisen."],
+        ["Folgenstetigkeit", "x_n → x_0 ⇒ f(x_n) → f(x_0)", "Äquivalenz", "In metrischen Räumen äquivalent zu ε-δ."],
+        ["Stetigkeit auf Menge", "Stetig in jedem Punkt des Definitionsbereichs", "Global", "Polynome und rationale Funktionen (im Def.-Bereich)."],
+        ["Verknüpfung stetiger Fkt.", "Summe, Produkt, Quotient (Nenner ≠ 0), Komposition", "Abgeschlossenheit", "Erhalten Stetigkeit."],
+        ["Dirichlet-Funktion", "1 auf ℚ, 0 auf ℝ \\ ℚ — nirgends stetig", "Pathologie", "Klassisches Gegenbeispiel."],
+        ["Thomae-Funktion", "Stetig in Irrationalen, unstetig in Rationalen", "Feinstruktur", "Zeigt subtile Stetigkeitsmengen."],
+        ["Topologische Stetigkeit", "Urbilder offener Mengen sind offen", "Abstrakt", "Verallgemeinert ε-δ."],
+        ["Stetige Fortsetzung", "Eindeutige Erweiterung auf Abschluss bei Limes", "Ergänzung", "Erfordert Dichtheit des Ausgangsbereichs."],
+        ["Nullstellenmenge", "Bei stetigem f stets abgeschlossen", "Topologie", "Folgt aus Urbild von {0}."]
+      ]],
+      ["STET", "Zwischenwertsatz & Nullstellen", [
+        ["Zwischenwertsatz (ZWS)", "Stetiges f auf [a,b] nimmt jeden Wert zwischen f(a) und f(b) an", "Existenz", "Kein Konstruktionsverfahren, nur Existenz."],
+        ["Bolzano / Nullstellensatz", "Vorzeichenwechsel ⇒ mindestens eine Nullstelle", "Spezialfall", "Direkte Folge des ZWS."],
+        ["Bisektionsverfahren", "Halbierung von Intervallen mit Vorzeichenwechsel", "Numerik", "Garantiert Konvergenz, aber langsam."],
+        ["Zusammenhang als Voraussetzung", "Auf unzusammenhängenden Mengen gilt ZWS nicht", "Falle", "Etwa 1/x auf [-1, 1] \\ {0}."],
+        ["Bild eines Intervalls", "Unter stetigem f wieder ein Intervall", "Geometrie", "Aber nicht zwingend abgeschlossen."],
+        ["Fixpunktsatz (1D)", "Stetiges f: [a,b] → [a,b] hat mindestens einen Fixpunkt", "Brouwer 1D", "Beweis über g(x) = f(x) - x und ZWS."],
+        ["Anzahl der Nullstellen", "ZWS gibt untere Schranke, Monotonie obere", "Analyse", "Kombination liefert Eindeutigkeit."],
+        ["Gleichung f(x) = g(x)", "Lösbar über Nullstellensuche von f - g", "Umformung", "Standardansatz."],
+        ["Unstetige Darboux-Fkt.", "Kann ZWS erfüllen, ohne stetig zu sein", "Feinheit", "ZWS ist nicht äquivalent zu Stetigkeit."],
+        ["Randwerte prüfen", "Vorzeichen an a und b bestimmen", "Klausur", "Erster Schritt beim ZWS-Beweis."]
+      ]],
+      ["STET", "Extremwerte & Kompaktheit", [
+        ["Satz vom Minimum/Maximum", "Stetiges f auf kompaktem [a,b] nimmt Extrema an", "Weierstraß", "Maximum und Minimum werden tatsächlich erreicht."],
+        ["Bedeutung der Kompaktheit", "Auf (0,1) muss f(x) = x kein Max/Min annehmen", "Voraussetzung", "Offene Intervalle reichen nicht."],
+        ["Beschränktheit auf Kompaktum", "Stetige Bilder kompakter Mengen sind kompakt", "Folgerung", "Insbesondere beschränkt und abgeschlossen."],
+        ["Globales vs. Lokales Extremum", "Global bezieht sich auf gesamten Bereich", "Vergleich", "Jedes globale ist auch lokal."],
+        ["Randextrema", "Müssen bei abgeschlossenen Intervallen geprüft werden", "Praxis", "Oft nicht durch f'(x) = 0 erfasst."],
+        ["Schwankung (Oszillation)", "sup f - inf f auf einer Menge", "Maß", "Misst Abweichung von Konstanz."],
+        ["Weierstraß-Approximation", "Stetige Fkt. auf [a,b] gleichmäßig durch Polynome", "Dichtheit", "Grundlage für Approximationstheorie."],
+        ["Schranken für Normen", "Erreichen von Supremumsnormen auf Kompakt", "Funktionalanalysis", "Wichtige Existenzaussage."],
+        ["Satz von Heine-Borel", "Charakterisiert kompakte Teilmengen in ℝ^n", "Topologie", "Beschränkt + abgeschlossen."],
+        ["Nicht-Existenz-Beispiele", "Polsprünge oder offene Ränder verletzen Satz", "Fehlersuche", "Voraussetzungen stets checken."]
+      ]],
+      ["STET", "Gleichmäßige & Lipschitz-Stetigkeit", [
+        ["Gleichmäßige Stetigkeit", "δ hängt nur von ε ab, nicht von x_0", "Global", "Erlaubt Auswertung auf unbeschränkten Mengen."],
+        ["Satz von Heine", "Stetige Fkt. auf Kompaktum ist gleichmäßig stetig", "Klassiker", "Stärkt Stetigkeit auf abgeschlossenen Intervallen."],
+        ["Lipschitz-Stetigkeit", "|f(x)-f(y)| ≤ L|x-y| für konstantes L", "Stärker", "Impliziert gleichmäßige Stetigkeit."],
+        ["Gegenbeispiel x²", "Auf ℝ nicht gleichmäßig stetig", "Wachstum", "Steigung wächst unbeschränkt."],
+        ["Gegenbeispiel sin(1/x)", "Auf (0,1) nicht gleichmäßig stetig", "Oszillation", "Frequenz explodiert bei 0."],
+        ["Fortsetzung auf Abschluss", "Gleichmäßig stetige Fkt. auf dichter Menge fortsetzbar", "Ergänzung", "Liefert eindeutige Erweiterung."],
+        ["Hölderstetigkeit", "|f(x)-f(y)| ≤ C|x-y|^α mit 0 < α ≤ 1", "Zwischenstufe", "Verallgemeinert Lipschitz-Bedingung."],
+        ["Komposition gleichmäßiger Fkt.", "Bleibt gleichmäßig stetig", "Stabilität", "Im Gegensatz zu allgemeiner Verkettung."],
+        ["Cauchy-Folgen-Erhalt", "Gleichmäßig stetige Fkt. bilden Cauchy auf Cauchy", "Folgen", "Wichtig für Vervollständigung."],
+        ["Numerische Stabilität", "Kleine Eingabefehler bleiben kontrolliert", "Anwendung", "Grundlage für Konditionierung."]
+      ]],
+      ["STET", "Exponential- & Logarithmusfunktion", [
+        ["Exponentialreihe", "exp(x) = ∑_{n=0}^∞ x^n / n!", "Definition", "Konvergiert für alle x ∈ ℝ (und ℂ)."],
+        ["Funktionalgleichung", "exp(x + y) = exp(x) · exp(y)", "Charakteristik", "Verwandelt Addition in Multiplikation."],
+        ["Ableitung von exp", "(e^x)' = e^x", "Eigenfunktion", "Einzige Funktion (bis Faktor) gleich Ableitung."],
+        ["Natürlicher Logarithmus", "Umkehrfunktion von exp auf (0, ∞)", "Definition", "ln(xy) = ln x + ln y."],
+        ["Ableitung von ln", "(ln x)' = 1/x für x > 0", "Differential", "Stammfunktion von 1/x."],
+        ["Allgemeine Potenz", "a^b = exp(b · ln a) für a > 0", "Verallgemeinerung", "Definiert reelle Exponenten."],
+        ["Basiswechsel", "log_a(x) = ln(x) / ln(a)", "Umrechnung", "Nützlich für Ableitungen und Integrale."],
+        ["Wachstumsordnung", "e^x dominiert jedes Polynom x^n für x → ∞", "Asymptotik", "ln x wächst langsamer als jedes x^ε."],
+        ["Positivität von exp", "e^x > 0 für alle x ∈ ℝ", "Schranke", "Keine reellen Nullstellen."],
+        ["Grenzwert (1 + x/n)^n", "Konvergiert gegen e^x", "Folgen", "Verbindet Folgen und Exponentialfunktion."]
+      ]],
+      ["STET", "Trigonometrische Funktionen", [
+        ["Sinus & Kosinus", "Über Potenzreihen oder Einheitskreis definiert", "Periodisch", "Periode 2π."],
+        ["Pythagoreische Identität", "sin²(x) + cos²(x) = 1", "Geometrie", "Beschränkt beide Funktionen auf [-1, 1]."],
+        ["Ableitungen", "(sin x)' = cos x, (cos x)' = -sin x", "Differential", "4-Zyklus bei höheren Ableitungen."],
+        ["Tangens", "tan(x) = sin(x) / cos(x)", "Polstellen", "Definitionslücken bei π/2 + kπ."],
+        ["Additionstheoreme", "sin(x+y), cos(x+y)", "Trigonometrie", "Basis für Fourier- und Wellenrechnung."],
+        ["Arkussinus (arcsin)", "Umkehrung von sin auf [-π/2, π/2]", "Invers", "Bild ist [-π/2, π/2]."],
+        ["Arkuskosinus (arccos)", "Umkehrung von cos auf [0, π]", "Invers", "Bild ist [0, π]."],
+        ["Arkustangens (arctan)", "Umkehrung von tan auf (-π/2, π/2)", "Asymptoten", "Grenzwerte ±π/2 bei x → ±∞."],
+        ["Ableitung von arctan", "(arctan x)' = 1 / (1 + x²)", "Integral", "Stammfunktion für rationale Nenner."],
+        ["Euler-Darstellung", "cos x = (e^{ix}+e^{-ix})/2, sin x = (e^{ix}-e^{-ix})/(2i)", "Komplex", "Vereinfacht Identitäten."]
+      ]],
+      ["STET", "Hyperbelfunktionen & Umkehrungen", [
+        ["Sinh(x)", "(e^x - e^{-x}) / 2", "Ungerade", "Streng monoton wachsend auf ℝ."],
+        ["Cosh(x)", "(e^x + e^{-x}) / 2", "Kettenlinie", "Gerade, Minimum 1 bei x = 0."],
+        ["Hyperbolische Identität", "cosh²(x) - sinh²(x) = 1", "Analogie", "Hyperbel statt Kreis."],
+        ["Ableitungen", "sinh' = cosh, cosh' = sinh", "Differential", "Kein Minuszeichen im Zyklus."],
+        ["Tanh(x)", "sinh(x) / cosh(x) ∈ (-1, 1)", "Sättigung", "Ähnlich Aktivierungsfunktionen."],
+        ["Areasinh", "ln(x + √(x² + 1))", "Umkehrung", "Definiert auf ganz ℝ."],
+        ["Areacosh", "ln(x + √(x² - 1)) für x ≥ 1", "Umkehrung", "Auf [1, ∞) definiert."],
+        ["Areatanh", "0,5 · ln((1+x)/(1-x)) für |x| < 1", "Umkehrung", "Taucht bei Partialbruchzerlegung auf."],
+        ["Asymptotik", "Für x → +∞ gilt sinh(x) ~ cosh(x) ~ e^x/2", "Wachstum", "Exponentiell."],
+        ["Kettenlinie", "Hängendes Seil unter Eigengewicht", "Physik", "Beschrieben durch a·cosh(x/a)."]
+      ]],
+      ["STET", "Grenzwert-Tricks & Unbestimmte Formen", [
+        ["0/0 und ∞/∞", "Unbestimmte Ausdrücke bei Quotienten", "Vorsicht", "Ergebnis hängt vom konkreten Verhalten ab."],
+        ["0 · ∞ und ∞ - ∞", "Weitere unbestimmte Formen", "Umformung", "Meist in Bruchform überführen."],
+        ["1^∞, 0^0, ∞^0", "Exponentielle unbestimmte Formen", "Logarithmus", "Über exp(g · ln f) behandeln."],
+        ["Kürzen / Faktorisieren", "Hebbare Nullstellen im Zähler & Nenner", "Algebra", "Erster Schritt vor l'Hospital."],
+        ["Erweitern mit Konjugierter", "Bei Wurzel-Differenzen √a - √b", "Rationalisieren", "Entfernt Auslöschung."],
+        ["Wichtige Standardlimite", "sin(x)/x → 1, (e^x-1)/x → 1 bei x → 0", "Basis", "Grundlage für Ableitungen."],
+        ["Dominanter Term", "Ausklammern der höchsten Potenz bei x → ∞", "Asymptotik", "Macht Grenzwert sichtbar."],
+        ["Substitution im Limes", "Variablenwechsel bei Grenzwerten", "Technik", "Neuen Zielwert prüfen."],
+        ["Zweiseitige Kontrolle", "Links- und rechtsseitiger Grenzwert", "Pflicht", "Besonders bei Beträgen und Sprüngen."],
+        ["Keine '∞/∞ = 1'-Regel", "Häufiger Denkfehler in Klausuren", "Falle", "Immer genau abschätzen."]
+      ]],
+      ["STET", "Wiederholung: Funktionen & Stetigkeit", [
+        ["Definitionsbereich", "Stets zuerst prüfen", "Grundlage", "Verhindert Division durch 0 oder ln(≤0)."],
+        ["Stetigkeit vs. Limes", "Funktionswert muss zum Grenzwert passen", "Kern", "Lücken sind behebbar oder nicht."],
+        ["Zwischenwertsatz", "Garantiert Zwischenwerte auf Intervallen", "Existenz", "Braucht Zusammenhang."],
+        ["Weierstraß-Extrema", "Kompaktheit sichert Maximum & Minimum", "Optimierung", "Ränder nicht vergessen."],
+        ["Gleichmäßige Stetigkeit", "Kontrolliert δ global", "Stabilität", "Heine-Satz auf Kompakt."],
+        ["Umkehrfunktionen", "Monotonie + Bijektion", "Inversion", "Richtigen Zweig wählen."],
+        ["Exponential & ln", "Gegenseitige Inverse", "Rechnen", "Standardwerkzeug bei Potenzen."],
+        ["Trigonometrie", "Periodizität & Einschränkungen", "Geometrie", "Wertebereiche der Arkusfunktionen."],
+        ["Hyperbelfunktionen", "cosh² - sinh² = 1", "Modellierung", "Verwandt mit exp."],
+        ["Unbestimmte Formen", "Erst umformen, dann auswerten", "Praxis", "Saubere Begründung."]
+      ]],
+      ["DIFF", "Differenzierbarkeit & Ableitung", [
+        ["Differenzenquotient", "(f(x) - f(x_0)) / (x - x_0)", "Sekante", "Sekantensteigung."],
+        ["Differentialquotient f'(x_0)", "Grenzwert des Differenzenquotienten", "Tangente", "Tangentensteigung und Momentanrate."],
+        ["Stetigkeit als Voraussetzung", "Differenzierbar ⇒ stetig", "Satz", "Umkehrung gilt nicht (z. B. |x| bei 0)."],
+        ["Knicks & Spitzen", "Links- und rechtsseitige Ableitung ungleich", "Nicht-diff.", "Etwa |x| bei x = 0."],
+        ["Senkrechte Tangente", "Differenzenquotient divergiert gegen ±∞", "Grenzfall", "Etwa ∛x bei x = 0."],
+        ["Lokale Linearisierung", "f(x) ≈ f(x_0) + f'(x_0)(x - x_0)", "Approximation", "Grundlage für Newton-Verfahren."],
+        ["Differential df", "df = f'(x) dx", "Notation", "Lineare Hauptteil-Approximation."],
+        ["Höhere Ableitungen", "f'', f''', ..., f^{(n)}", "Ordnung", "Beschreiben Krümmung und Verhalten."],
+        ["C^k-Funktionen", "k-mal stetig differenzierbar", "Glattheit", "C^∞ heißt glatt."],
+        ["Differentiation von Reihen", "Erfordert gleichmäßige Konvergenz der Ableitungen", "Transfer", "Vorsicht bei Funktionenfolgen."]
+      ]],
+      ["DIFF", "Ableitungsregeln & Kettenregel", [
+        ["Summen- & Faktorregel", "(αf + βg)' = αf' + βg'", "Linearität", "Erlaubt gliedweises Ableiten."],
+        ["Produktregel", "(f · g)' = f'g + fg'", "Leibniz", "Basis für partielle Integration."],
+        ["Quotientenregel", "(f/g)' = (f'g - fg') / g²", "Bruch", "Für g(x) ≠ 0."],
+        ["Kettenregel", "(g ∘ f)'(x) = g'(f(x)) · f'(x)", "Verkettung", "Innere mal äußere Ableitung."],
+        ["Logarithmisches Ableiten", "(ln f)' = f'/f", "Trick", "Ideal für f(x)^{g(x)}."],
+        ["Leibniz-Regel (n-te Abl.)", "Binomialformel für (fg)^{(n)}", "Höhere Ordnung", "Verallgemeinert die Produktregel."],
+        ["Umkehrregel", "(f^{-1})'(y) = 1 / f'(f^{-1}(y))", "Inverse", "Voraussetzung: f' ≠ 0."],
+        ["Potenzregel", "(x^α)' = α x^{α-1}", "Standard", "Gilt für reelle α auf (0, ∞)."],
+        ["Konstantenregel", "Ableitung einer Konstanten ist 0", "Basis", "Steigung einer waagerechten Geraden."],
+        ["Implizites Ableiten", "Differentiation von F(x, y(x)) = 0", "Kurven", "Liefert y' ohne Auflösen nach y."]
+      ]],
+      ["DIFF", "Mittelwertsatz & Satz von Rolle", [
+        ["Satz von Rolle", "f stetig auf [a,b], diff. auf (a,b), f(a)=f(b) ⇒ ∃ξ mit f'(ξ)=0", "Spezialfall", "Liefert horizontale Tangente."],
+        ["Mittelwertsatz (MVW)", "∃ξ ∈ (a,b): f'(ξ) = (f(b)-f(a)) / (b-a)", "Kernsatz", "Verbindet Sekante und Tangente."],
+        ["Verallgemeinerter MVW (Cauchy)", "Für zwei Funktionen f, g mit g' ≠ 0", "Quotienten", "Basis für l'Hospital."],
+        ["Konstanzkriterium", "f' = 0 auf Intervall ⇒ f konstant", "Folgerung", "Braucht Intervall (Zusammenhang)."],
+        ["Monotonie über Ableitung", "f' ≥ 0 ⇔ f monoton wachsend", "Kriterium", "Streng bei f' > 0 (ausgenommen isolierte Punkte)."],
+        ["Schrankensatz", "|f'| ≤ M auf Intervall ⇒ Lipschitz-Konstante M", "Abschätzung", "Sehr häufig in Beweisen."],
+        ["Nullstellen der Ableitung", "Zwischen zwei Nullstellen von f liegt Nullstelle von f'", "Rolle", "Induktiv für Polynome."],
+        ["Voraussetzung Intervall", "Auf Vereinigung getrennter Intervalle nicht anwendbar", "Falle", "Etwa -1/x auf (-1,0) ∪ (0,1)."],
+        ["Fehlerabschätzung", "|f(b) - f(a)| ≤ sup |f'| · |b - a|", "Stabilität", "Kontrolliert Funktionsänderungen."],
+        ["Eindeutigkeit von Stammfkt.", "Unterscheiden sich um Konstante auf Intervall", "Integral", "Fundament des Hauptsatzes."]
+      ]],
+      ["DIFF", "Kurvendiskussion, Extrema & l'Hospital", [
+        ["Fermat-Bedingung", "Lokales Extremum in innerem Punkt ⇒ f'(x_0) = 0 (falls diff.)", "Notwendig", "Nicht hinreichend (Sattelpunkt)."],
+        ["Hinreichendes Kriterium (2. Abl.)", "f'(x_0)=0, f''(x_0) > 0 ⇒ lokales Minimum", "Krümmung", "Bei f''(x_0) = 0 unentschieden."],
+        ["Konvexität / Konkavität", "f'' ≥ 0 (konvex) bzw. f'' ≤ 0 (konkav)", "Geometrie", "Sekante liegt ober- bzw. unterhalb."],
+        ["Wendepunkt", "Wechsel der Krümmung (oft f'' = 0, f''' ≠ 0)", "Struktur", "Vorzeichenwechsel von f'' ist entscheidend."],
+        ["Regel von de l'Hospital", "Grenzwert von f'/g' liefert Limes von f/g", "0/0, ∞/∞", "Voraussetzungen (insb. g' ≠ 0) prüfen."],
+        ["Zirkularität vermeiden", "Nicht für Ableitungsdefinitionen nutzen", "Logik", "Wichtig bei sin(x)/x."],
+        ["Randpunkte prüfen", "Globale Extrema auf [a,b] vergleichen", "Vollständigkeit", "Kandidaten: f'=0, Unstetigkeit, Ränder."],
+        ["Sattelpunkt", "Waagerechte Tangente ohne Extremum", "Beispiel", "x³ bei x = 0."],
+        ["Asymptoten", "Senkrecht, waagerecht oder schräg", "Verhalten", "Beschreibt Fernverhalten des Graphen."],
+        ["Monotonietabelle", "Strukturierte Vorzeichenanalyse von f'", "Praxis", "Zeigt Intervalle von Steigen und Fallen."]
+      ]],
+      ["DIFF", "Taylor-Polynome, Taylor-Reihen & Newton", [
+        ["Taylor-Polynom T_n", "∑_{k=0}^n f^{(k)}(x_0)/k! · (x - x_0)^k", "Approximation", "Stimmt bis zur n-ten Ableitung in x_0 überein."],
+        ["Restglied R_n", "f(x) - T_n(x) als Fehlerterm", "Genauigkeit", "Lagrange- oder Integralform."],
+        ["Lagrange-Restglied", "f^{(n+1)}(ξ)/(n+1)! · (x-x_0)^{n+1}", "Abschätzung", "Verallgemeinert den Mittelwertsatz."],
+        ["Taylor-Reihe", "Unendliche Fortsetzung des Taylor-Polynoms", "Reihe", "Muss nicht gegen f(x) konvergieren."],
+        ["Analytische Funktion", "Stimmt lokal mit ihrer Taylor-Reihe überein", "Glattheit", "Alle Potenzreihen sind analytisch."],
+        ["Cauchy-Schleiche (f(x)=e^{-1/x²})", "Glatt, aber Taylor-Reihe = 0 bei x = 0", "Gegenbeispiel", "Zeigt Unterschied zu analytisch."],
+        ["Maclaurin-Reihe", "Taylor-Reihe um Entwicklungspunkt x_0 = 0", "Spezialfall", "Häufig für sin, cos, exp."],
+        ["Newton-Verfahren", "x_{k+1} = x_k - f(x_k)/f'(x_k)", "Nullstellen", "Quadratische Konvergenz bei einfacher Nullstelle."],
+        ["Startwert-Sensitivität", "Kann bei ungünstigem x_0 divergieren", "Numerik", "Lokale Konvergenzbedingung beachten."],
+        ["Restglied-Schranke", "Bestimmt nötigen Grad n für Toleranz ε", "Praxis", "Wichtig für numerische Tabellen."]
+      ]],
+      ["DIFF", "Riemann-Integral & Treppenfunktionen", [
+        ["Zerlegung Z", "a = x_0 < x_1 < ... < x_n = b", "Diskretisierung", "Feinheit |Z| = max Δx_i."],
+        ["Treppenfunktion", "Stückweise konstant auf Teilintervallen", "Approximation", "Trivial integrierbar."],
+        ["Ober- & Untersumme", "Schranken über sup bzw. inf auf Teilintervallen", "Darboux", "Ober- ≥ Untersumme."],
+        ["Riemann-Integrierbarkeit", "Ober- und Unterintegral stimmen überein", "Definition", "Äquivalent zu Konvergenz der Riemann-Summen."],
+        ["Riemann-Summe", "∑ f(ξ_i) Δx_i mit Zwischenstellen ξ_i", "Näherung", "Basis für numerische Quadratur."],
+        ["Stetigkeit ⇒ Integrierbar", "Jede stetige Funktion auf [a,b] ist Riemann-integrierbar", "Hauptsatz", "Ebenso monotone Funktionen."],
+        ["Linearität des Integrals", "∫(αf + βg) = α∫f + β∫g", "Eigenschaft", "Erlaubt Zerlegung von Integralen."],
+        ["Additivität über Intervalle", "∫_a^c f = ∫_a^b f + ∫_b^c f", "Gebiet", "Gilt auch für orientierte Integrale."],
+        ["Monotonie des Integrals", "f ≤ g ⇒ ∫ f ≤ ∫ g", "Abschätzung", "Grundlage für Fehlerbounds."],
+        ["Mittelwertsatz der Integralr.", "∃ξ: ∫_a^b f(x) dx = f(ξ)(b-a)", "Geometrie", "Fläche = Rechteckfläche."]
+      ]],
+      ["DIFF", "Hauptsatz & Stammfunktionen", [
+        ["Stammfunktion F", "F'(x) = f(x) auf einem Intervall", "Antiderivative", "Eindeutig bis auf additive Konstante."],
+        ["Hauptsatz Teil 1", "∫_a^x f(t) dt ist differenzierbar mit Ableitung f(x)", "Verknüpfung", "Gilt für stetiges f."],
+        ["Hauptsatz Teil 2", "∫_a^b f(x) dx = F(b) - F(a)", "Auswertung", "Verbindet bestimmten und unbestimmten Integral."],
+        ["Unbestimmtes Integral", "Menge aller Stammfunktionen ∫ f(x) dx + C", "Notation", "Konstante C nicht vergessen."],
+        ["Integralfunktion", "Definiert stetige Fortsetzung von Stammfunktionen", "Konstruktion", "Zeigt Existenz für stetige f."],
+        ["Orientierung", "∫_b^a f = -∫_a^b f und ∫_a^a f = 0", "Vorzeichen", "Wichtig bei Vertauschung der Grenzen."],
+        ["Symmetrie-Integrale", "Gerade: 2∫_0^a, ungerade: 0 auf [-a,a]", "Abkürzung", "Spart Rechenzeit."],
+        ["Nicht-elementare Integrale", "e^{-x²}, sin(x)/x haben keine elementare F", "Grenze", "Über Potenzreihen oder Numerik lösbar."],
+        ["Voraussetzung Intervall", "Stammfunktionen sind intervallweise definiert", "Vorsicht", "Bei Polstellen wie 1/x getrennte C_i."],
+        ["Überprüfung durch Ableiten", "F' = f als schneller Selbsttest", "Qualität", "Verhindert Vorzeichenfehler."]
+      ]],
+      ["DIFF", "Partielle Integration & Substitution", [
+        ["Partielle Integration", "∫ u v' dx = [uv] - ∫ u' v dx", "Produktregel", "Umkehrung der Produktregel."],
+        ["LIATE / Wahl von u", "Logarithmen, Inverse, Algebra, Trig, Exp", "Heuristik", "Hilft bei der Auswahl von u und v'."],
+        ["Substitution (1. Art)", "∫ f(g(x)) g'(x) dx = ∫ f(u) du", "Kettenregel", "Erkennt innere Ableitung."],
+        ["Substitution (2. Art)", "x = φ(t) ⇒ dx = φ'(t) dt", "Variablenwechsel", "Grenzen bei bestimmten Integralen anpassen."],
+        ["Rücksubstitution", "Bei unbestimmten Integralen in x zurückführen", "Abschluss", "Nicht vergessen."],
+        ["Zyklische Integration", "Zweimal partiell integrieren löst nach I auf", "Trick", "Typisch für e^x sin x."],
+        ["Trigonometrische Sub.", "√(1-x²) → sin/cos, 1/(1+x²) → tan", "Geometrie", "Vereinfacht Wurzelausdrücke."],
+        ["Grenzenanpassung", "φ(α) = a, φ(β) = b", "Präzision", "Vermeidet Rücksubstitution bei ∫_a^b."],
+        ["Bijektivität von φ", "Notwendig für sauberen Wechsel", "Voraussetzung", "Strenge Monotonie auf Intervall."],
+        ["Kombinierte Verfahren", "Erst substituieren, dann partiell", "Praxis", "Strukturierte Zerlegung."]
+      ]],
+      ["DIFF", "Partialbruchzerlegung & Rationale Fkt.", [
+        ["Echt gebrochenrational", "Zählergrad < Nennergrad", "Voraussetzung", "Sonst zuerst Polynomdivision."],
+        ["Polynomdivision", "Zerlegung in Polynom + echt gebrochenen Rest", "Algorithmus", "Erster Schritt bei unpassenden Graden."],
+        ["Einfache reelle Nullstellen", "Ansatz A / (x - x_i)", "Zerlegung", "Führt auf Logarithmen."],
+        ["Mehrfache reelle Nullstellen", "Ansatz ∑ A_k / (x - x_i)^k", "Vielfachheit", "Liefert Potenzterme in der Integration."],
+        ["Irreduzible quadratische Faktoren", "Ansatz (Bx + C) / (x² + px + q)", "ℂ-Zerlegung", "Führt auf arctan und ln."],
+        ["Koeffizientenvergleich", "Löst lineares Gleichungssystem für A, B, C", "Algebra", "Ggf. mit Einsetzmethode kombinieren."],
+        ["Heaviside-Cover-up", "Schnelle Bestimmung bei einfachen Nullstellen", "Abkürzung", "Spart Rechenzeit."],
+        ["Quadratische Ergänzung", "Für Nenner der Form (x-a)² + b²", "Integral", "Standardform für arctan."],
+        ["Fundamentalsatz über ℝ", "Jedes Polynom zerfällt in lineare & quadratische", "Garantie", "Sichert Existenz der Zerlegung."],
+        ["Definitionslücken", "Logarithmus mit Betrag |x - x_i|", "Korrektheit", "Gültig auf beiden Seiten der Polstelle."]
+      ]],
+      ["DIFF", "Uneigentliche Integrale", [
+        ["Unbeschränktes Intervall", "∫_a^∞ f(x) dx = lim_{b→∞} ∫_a^b f(x) dx", "Grenzwert", "Konvergiert bei endlichem Limes."],
+        ["Singularität im Inneren", "Aufspalten an der Polstelle in zwei Limiten", "Pflicht", "Beide Grenzwerte müssen unabhängig existieren."],
+        ["Cauchy-Hauptwert (PV)", "Symmetrische Annäherung an Polstelle", "Vorsicht", "Existenz des PV ≠ uneigentliche Konvergenz."],
+        ["p-Integral bei ∞", "∫_1^∞ dx/x^p konvergiert genau für p > 1", "Modell", "Gegenstück zur p-Reihe bei 0."],
+        ["p-Integral bei 0", "∫_0^1 dx/x^p konvergiert genau für p < 1", "Singularität", "Umgekehrtes Verhalten zu ∞."],
+        ["Majorantenkriterium (Integrale)", "0 ≤ f ≤ g und ∫ g konvergiert ⇒ ∫ f konv.", "Vergleich", "Analogon zu Reihen."],
+        ["Absolute Konvergenz", "∫ |f(x)| dx < ∞", "Stärke", "Impliziert Konvergenz von ∫ f."],
+        ["Gaußsches Integral", "∫_{-∞}^∞ e^{-x²} dx = √π", "Klassiker", "Wichtig für Wahrscheinlichkeitstheorie."],
+        ["Gamma-Funktion", "Γ(z) = ∫_0^∞ t^{z-1} e^{-t} dt", "Verallgemeinerung", "Erweitert Fakultät."],
+        ["Beide Grenzen unendlich", "Aufspalten in (-∞, c] und [c, ∞)", "Zerlegung", "Beide Teile müssen konvergieren."]
+      ]],
+      ["DIFF", "Anwendungen: Flächen, Bogenlänge & Rotation", [
+        ["Fläche zwischen Kurven", "∫_a^b |f(x) - g(x)| dx", "Geometrie", "Schnittpunkte bestimmen Vorzeichenwechsel."],
+        ["Rotationsvolumen (x-Achse)", "π ∫_a^b f(x)² dx", "Scheibenmethode", "Querschnitt ist Kreisfläche."],
+        ["Rotationsvolumen (Schalen)", "2π ∫_a^b x f(x) dx", "Hohlzylinder", "Alternative bei Rotation um y-Achse."],
+        ["Bogenlänge", "L = ∫_a^b √(1 + (f'(x))²) dx", "Rektifizierbarkeit", "Setzt stetige Ableitung voraus."],
+        ["Mantelfläche (Rotation)", "2π ∫_a^b f(x) √(1 + (f'(x))²) dx", "Oberfläche", "Kombiniert Radius und Bogenlänge."],
+        ["Parametrisierte Kurven", "L = ∫ √(x'(t)² + y'(t)²) dt", "Kurven", "Erlaubt beliebige Orientierung."],
+        ["Schwerpunkt (1D)", "x_s = (∫ x f(x) dx) / (∫ f(x) dx)", "Mechanik", "Erstes Moment durch Fläche."],
+        ["Mittelwert einer Funktion", "f̄ = (1/(b-a)) ∫_a^b f(x) dx", "Statistik", "Höhe des flächengleichen Rechtecks."],
+        ["Pappus / Guldin", "Volumen = Weglänge des Schwerpunkts × Fläche", "Satz", "Eleganter Geometrie-Shortcut."],
+        ["Einheitenkontrolle", "Dimensionen von Integranden prüfen", "Plausibilität", "Deckt Potenz- und Faktor-Fehler auf."]
+      ]],
+      ["DIFF", "Folgen von Funktionen & Punktweise Konvergenz", [
+        ["Funktionenfolge (f_n)", "Zu jedem n gehört eine Funktion f_n: D → ℝ", "Definition", "Grenzfunktion f(x) = lim_{n→∞} f_n(x)."],
+        ["Punktweise Konvergenz", "Für jedes feste x ∈ D gilt f_n(x) → f(x)", "Lokal in x", "Konvergenzgeschwindigkeit darf von x abhängen."],
+        ["Supremumsnorm", "‖f‖_∞ = sup_{x ∈ D} |f(x)|", "Metrik", "Misst maximalen Abstand auf D."],
+        ["Gegenbeispiel Stetigkeit", "Stetige f_n können unstetige f liefern", "Grenzwert", "Etwa f_n(x) = x^n auf [0,1]."],
+        ["Gegenbeispiel Integral", "∫ f_n ≠ ∫(lim f_n) möglich", "Vertauschung", "Etwa 'wandernder Buckel'."],
+        ["Gegenbeispiel Ableitung", "(lim f_n)' ≠ lim f_n' möglich", "Glattheit", "Braucht zusätzliche Voraussetzungen."],
+        ["Funktionenreihe", "∑ f_n(x) als Folge der Partialsummen", "Aufbau", "Führt auf Weierstraß-Kriterium."],
+        ["Träger-Verschiebung", "Schmale, hohe Peaks täuschen punktweise", "Warnung", "Supremumsnorm bleibt groß."],
+        ["Einschränkung auf Teilmengen", "Kann punktweise Konvergenz verbessern", "Analyse", "Etwa [0, 1-ε]."],
+        ["Punktweise ≠ Gleichmäßig", "Kernunterscheidung der höheren Analysis", "Prüfung", "Immer genau prüfen."]
+      ]],
+      ["DIFF", "Gleichmäßige Konvergenz & Weierstraß", [
+        ["Gleichmäßige Konvergenz", "sup_{x ∈ D} |f_n(x) - f(x)| → 0", "Global", "Stärker als punktweise Konvergenz."],
+        ["Cauchy-Kriterium (gleichmäßig)", "sup |f_n(x) - f_m(x)| → 0", "Inneres Kriterium", "Ohne Kenntnis der Grenzfunktion."],
+        ["Stetigkeitserhalt", "Gleichmäßiger Limes stetiger f_n ist stetig", "Hauptsatz", "Wichtigster Erhaltungssatz."],
+        ["Weierstraßsches M-Kriterium", "|f_n(x)| ≤ M_n und ∑ M_n < ∞ ⇒ gl.m. konv.", "Majorante", "Standardwerkzeug für Funktionenreihen."],
+        ["Vertauschung mit Integral", "Auf kompaktem Intervall: lim ∫ f_n = ∫ lim f_n", "Integration", "Gilt bei gleichmäßiger Konvergenz."],
+        ["Vertauschung mit Ableitung", "Braucht Konvergenz von f_n' (gl.m.) + 1 Punkt", "Differentiation", "Reicht nicht allein durch f_n → f."],
+        ["Funktionenraum C([a,b])", "Vollständig unter Supremumsnorm", "Banachraum", "Cauchy-Folgen konvergieren gleichmäßig."],
+        ["Potenzreihen-Innenbereich", "Gleichmäßige Konvergenz auf Kompakt", "Analytik", "Sichert Glattheit."],
+        ["Dini-Satz", "Monotone punktweise Konvergenz gegen stetige f", "Spezialfall", "Ergibt gleichmäßige Konvergenz auf Kompakt."],
+        ["Fehlerabschätzung", "Einheitliche Schranke für alle x ∈ D", "Numerik", "Garantiert gleichmäßige Güte."]
+      ]],
+      ["DIFF", "Abschlusstest: Gesamtbild Analysis 1", [
+        ["Vollständigkeit von ℝ", "Fundament für Grenzwerte, Stetigkeit & Integrale", "Kernbild", "Trennt ℝ von ℚ."],
+        ["Quantoren & ε-Logik", "Präzision in Definitionen und Beweisen", "Sprache", "Verhindert Zirkelschlüsse."],
+        ["Folgen & Reihen", "Diskrete Annäherung und Kriterien", "Approximation", "Grundlage für Potenzreihen."],
+        ["Stetigkeit & Kompaktheit", "Zwischenwertsatz und Extremwerte", "Topologie", "Sichert Existenz von Lösungen."],
+        ["Differentialrechnung", "Lokale Linearisierung, MVW & Taylor", "Änderung", "Steuert Optimierung und Näherung."],
+        ["Integralrechnung", "Hauptsatz, Substitution & Partialbruch", "Akkumulation", "Inverse zur Differentiation."],
+        ["Uneigentliche Integrale", "Grenzwertkontrolle an Rändern/Polen", "Unendlichkeit", "Verbindet Maß und Analysis."],
+        ["Gleichmäßige Konvergenz", "Sichert Vertauschung von Limiten", "Stabilität", "Schlüssel für Funktionenfolgen."],
+        ["Gegenbeispiele", "Prüfen von Voraussetzungen", "Kritik", "Verhindert unzulässige Sätze."],
+        ["Beweisstruktur", "Klare Annahmen, Zwischenziele & Fazit", "Praxis", "Maßstab in Klausuren."]
+      ]]
+    ];
+
+    const LESSONS = RAW_TOPICS.map(([area, title, rows], idx) => ({
+      id: idx + 1,
+      area,
+      title,
+      items: rows.map(([term, def, hint, exp]) => ({ term, def, hint, exp }))
+    }));
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items.map(it => ({ ...it, area: l.area })));
+    const DEF_POOL_BY_AREA = {};
+    const TERM_POOL_BY_AREA = {};
+    for (const it of ALL_ITEMS) {
+      if (!DEF_POOL_BY_AREA[it.area]) DEF_POOL_BY_AREA[it.area] = new Set();
+      if (!TERM_POOL_BY_AREA[it.area]) TERM_POOL_BY_AREA[it.area] = new Set();
+      DEF_POOL_BY_AREA[it.area].add(it.def);
+      TERM_POOL_BY_AREA[it.area].add(it.term);
+    }
+    const DEF_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.def)));
+    const TERM_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.term)));
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+    function stopSpeaking() {
+      if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus("Lese vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildLessonSession(lesson) {
+      const picked = shuffleArray(lesson.items).slice(0, LESSON_SIZE);
+      const areaDefs = Array.from(DEF_POOL_BY_AREA[lesson.area] || DEF_POOL_ALL);
+      const areaTerms = Array.from(TERM_POOL_BY_AREA[lesson.area] || TERM_POOL_ALL);
+      return picked.map(item => {
+        const termToDef = Math.random() < 0.5;
+        const prompt = termToDef ? `Was beschreibt '${item.term}'?` : `Welcher Begriff passt zu: '${item.def}'?`;
+        const directionLabel = termToDef ? "Begriff → Definition" : "Definition → Begriff";
+        const correctAnswer = termToDef ? item.def : item.term;
+        const pool = termToDef ? areaDefs : areaTerms;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { term: item.term, def: item.def, q: prompt, directionLabel, hint: item.hint, exp: item.exp, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+
+    const STORAGE_KEY = "analysis1_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) { if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== LESSON_SIZE) state.sessionQuestions = buildLessonSession(lesson); }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.area === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.area}</span><span>${isCompleted ? `✓ ${best ?? ""}/${LESSON_SIZE}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, area) { el.className = `level-badge lvl-${area}`; el.textContent = area; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentAreaBadge"), lesson.area);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryAreaBadge"), lesson.area);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        document.getElementById("summaryMessage").textContent = state.currentSessionScore === totalQ
+          ? `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`
+          : "Gut gemacht! Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.area} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => speakSingleText(`${qObj.q} ${qObj.opts.join(". ")}`, "de-DE", speakQBtn);
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1;
+        feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      document.getElementById("feedbackExplain").textContent = `${qObj.term}: ${qObj.def} · ${qObj.exp}`;
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      speakFeedbackBtn.onclick = () => speakSingleText(`${qObj.term}. ${qObj.exp}`, "de-DE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false; state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#areaFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.area;
+          ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.area === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate && window.google.translate.TranslateElement) {
+        new window.google.translate.TranslateElement({ pageLanguage: "de", includedLanguages: "de,en,tr,fr,es,it,ar", layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE }, "google_translate_element");
+      }
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
+
