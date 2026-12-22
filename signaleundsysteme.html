@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signale und Systeme — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #2563eb; --accent-hover: #1d4ed8;
+      --success: #22c55e; --error: #f43f5e; --border: #334155; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #172554 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; background: rgba(30, 41, 59, 0.88); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--accent);
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .translate-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; min-height: 36px; display: flex; align-items: center;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #38bdf8, #22c55e); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 24px; max-height: 260px; overflow-y: auto;
+      padding: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .chip-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card { background: rgba(30, 41, 59, 0.94); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .lvl-SIG { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-SYS { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-FRQ { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-DSP { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+    .question-text { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 0.98rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn { background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc; width: 48px; border-radius: 12px; display: grid; place-items: center; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">SYS</div>
+        <div>
+          <h1>Signale und Systeme</h1>
+          <p>50 Lektionen · je 10 Fragen (500 Aufgaben) · Zeitbereich, LTI, Transformationen & DSP</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="translate-box" id="google_translate_element" aria-label="Google Übersetzer"></div>
+        <div class="stats-bar">
+          <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+          <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+          <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="areaFilters">
+        <button class="btn-filter active" data-area="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-area="SIG">Signale & Zeitbereich (1–12)</button>
+        <button class="btn-filter" data-area="SYS">LTI-Systeme & Faltung (13–24)</button>
+        <button class="btn-filter" data-area="FRQ">Fourier, Laplace & z (25–36)</button>
+        <button class="btn-filter" data-area="DSP">Abtastung, Filter & Regelung (37–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-SIG" id="currentAreaBadge">SIG</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Begriff & Definition</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-SIG" id="summaryAreaBadge">SIG</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+    const RAW_TOPICS = [
+      // 1-12: SIG (Signalarten, Basissignale & Zeitbereich)
+      ["SIG", "Signalbegriff & Klassifikation", [
+        ["Deterministisches Signal", "Vollständig durch Formel oder Tabelle beschreibbar", "Klassifikation", "Kein Zufallsprozess."],
+        ["Stochastisches Signal", "Zufallsprozess mit statistischen Kenngrößen", "Rauschen", "Erwartungswert, Varianz, PSD."],
+        ["Zeitkontinuierliches Signal", "Definiert für alle reellen Zeitpunkte t", "Analog", "x(t), t ∈ ℝ."],
+        ["Zeitdiskretes Signal", "Nur an diskreten Zeitpunkten n · T_s definiert", "Folge", "x[n], n ∈ ℤ."],
+        ["Wertkontinuierliches Signal", "Beliebige Amplitudenwerte aus Intervall", "Analog", "Unendliche Auflösung."],
+        ["Wertdiskretes Signal", "Quantisierte Amplituden aus endlicher Menge", "Digital", "Stufenweise Darstellung."],
+        ["Energiesignal", "Endliche Gesamtenergie E_x = ∫ |x(t)|² dt < ∞", "Begrenzt", "Mittlere Leistung P_x = 0."],
+        ["Leistungssignal", "Endliche mittlere Leistung 0 < P_x < ∞", "Dauerhaft", "Periodische Signale, unendliche Energie."],
+        ["Periodisches Signal", "x(t + T) = x(t) für alle t", "Wiederholung", "Grundperiode T₀, Grundfrequenz f₀ = 1/T₀."],
+        ["Aperiodisches Signal", "Keine feste Wiederholungsperiode", "Einmalig", "Impulse, Transienten."]
+      ]],
+      ["SIG", "Elementarsignale & Singularitäten", [
+        ["Einheitssprung σ(t)", "0 für t < 0, 1 für t > 0", "Schaltfunktion", "Integral des Dirac-Impulses."],
+        ["Dirac-Impuls δ(t)", "Distribution mit ∫ δ(t) dt = 1, Träger {0}", "Sifting", "Neutrales Element der Faltung."],
+        ["Einheitsimpuls δ[n]", "1 für n = 0, sonst 0", "Diskret", "Kronecker-Delta."],
+        ["Rampenfunktion r(t)", "t · σ(t), Integral des Sprungs", "Linear", "Steigung 1 ab t = 0."],
+        ["Rechteckimpuls rect(t/T)", "Konstanter Wert auf [-T/2, T/2], sonst 0", "Fenster", "Spektrum ist si/sinc."],
+        ["Dreieckimpuls tri(t/T)", "Faltung zweier Rechtecke", "Stetig", "Spektrum ist sinc²."],
+        ["Signum-Funktion sgn(t)", "−1 für t < 0, 0 für t = 0, +1 für t > 0", "Ungerade", "2 σ(t) − 1."],
+        ["Komplexe Exponentialfolge", "z^n = r^n e^{j Ω n}", "Eigenfunktion", "Basis für z- und Fourier-Analyse."],
+        ["Gedämpfte Sinusschwingung", "e^{-αt} sin(ωt) σ(t)", "Schwingung", "Eigenmode von PT2-Systemen."],
+        ["Sinc-Funktion", "sin(πx)/(πx)", "Spektrum", "Fourier-Transformierte des Rechtecks."]
+      ]],
+      ["SIG", "Symmetrien & Zerlegungen", [
+        ["Gerades Signal", "x(−t) = x(t)", "Spiegelsymmetrie", "Nur Kosinusanteile in Fourier."],
+        ["Ungerades Signal", "x(−t) = −x(t)", "Punktsymmetrie", "Nur Sinusanteile in Fourier."],
+        ["Hermitesche Symmetrie", "X(−f) = X*(f) für reelle Signale", "Spektrum", "Betrag gerade, Phase ungerade."],
+        ["Gerade-Ungerade-Zerlegung", "x_g = ½(x(t)+x(−t)), x_u = ½(x(t)−x(−t))", "Zerlegung", "Eindeutig für jedes Signal."],
+        ["Analytisches Signal", "Entfernt negative Frequenzen via Hilbert", "Modulation", "Einhüllende und Momentanphase."],
+        ["Kausaler Anteil", "x(t) · σ(t)", "Zeitfenster", "Startet bei t = 0."],
+        ["Antikausaler Anteil", "x(t) · σ(−t)", "Zeitfenster", "Nur für t < 0."],
+        ["Konjugiert komplexes Signal", "x*(t) spiegelt Imaginärteil", "Komplex", "Realteil bleibt erhalten."],
+        ["Paritäts-Multiplikation", "Gerade × Ungerade = Ungerade", "Algebra", "Erleichtert Integraltests."],
+        ["Gleichanteil (DC)", "Mittelwert über eine Periode oder ∞", "Offset", "Frequenz f = 0."]
+      ]],
+      ["SIG", "Zeitoperationen & Transformationen", [
+        ["Zeitverschiebung", "y(t) = x(t − t₀)", "Verzögerung", "t₀ > 0 verschiebt nach rechts."],
+        ["Zeitskalierung", "y(t) = x(a t)", "Stauchung/Dehnung", "|a| > 1 staucht das Signal."],
+        ["Zeitumkehr", "y(t) = x(−t)", "Spiegelung", "Korrelation / Rückwärtslauf."],
+        ["Reihenfolge bei Affine", "Erst Verschieben, dann Skalieren: x(a(t − t₀))", "Fallstrick", "Verhindert Vorzeichenfehler."],
+        ["Dezimation (Downsampling)", "y[n] = x[M n]", "Rate", "Erfordert Antialiasing-Filter."],
+        ["Interpolation (Upsampling)", "Einfügen von Nullen + Tiefpass", "Rate", "Erhöht Abtastrate."],
+        ["Framing / Windowing", "Multiplikation mit Fensterfunktion w[n]", "Segmentierung", "Begrenzt spektrales Leck."],
+        ["Clipping / Sättigung", "Amplitudenbegrenzung", "Nichtlinear", "Erzeugt Harmonische."],
+        ["Companding", "Nichtlineare Quantisierung (μ-/A-Law)", "Sprache", "Gleichmäßiger SNR."],
+        ["Jitter", "Zeitliche Schwankung der Abtastpunkte", "Takt", "Wirkt wie Phasenrauschen."]
+      ]],
+      ["SIG", "Normen, Skalarprodukte & Energie", [
+        ["L₂-Norm (Signalenergie)", "‖x‖₂ = √(∫ |x(t)|² dt)", "Hilbert", "Wurzel aus Energie."],
+        ["L₁-Norm", "∫ |x(t)| dt", "Betrag", "Sparsity-Maß."],
+        ["L_∞-Norm", "sup_t |x(t)|", "Spitze", "Maximalamplitude."],
+        ["Skalarprodukt", "⟨x, y⟩ = ∫ x(t) y*(t) dt", "Projektion", "Misst Ähnlichkeit."],
+        ["Orthogonalität", "⟨x, y⟩ = 0", "Zerlegung", "Unkorrelierte Basisvektoren."],
+        ["Parsevalsche Gleichung", "Energie im Zeit- = Energie im Frequenzraum", "Erhaltung", "Unitäre Transformation."],
+        ["RMS (Effektivwert)", "√(1/T ∫ x²(t) dt)", "Leistung", "Thermische Äquivalenz."],
+        ["SNR", "Verhältnis Signal- zu Rauschleistung in dB", "Qualität", "10 log₁₀(P_sig / P_noise)."],
+        ["SINAD / ENOB", "Effektive Bitanzahl eines Wandlers", "Messung", "Enthält Rauschen & Verzerrung."],
+        ["Crest-Faktor", "Spitzenwert / Effektivwert", "Dynamik", "Puffer für Headroom."]
+      ]],
+      ["SIG", "Korrelation & Ähnlichkeit", [
+        ["Autokorrelation (AKF)", "R_xx(τ) = ∫ x(t) x*(t − τ) dt", "Selbstähnlichkeit", "Gerade Funktion, Maximum bei 0."],
+        ["Kreuzkorrelation (KKF)", "R_xy(τ) = ∫ x(t) y*(t − τ) dt", "Laufzeit", "Findet Verzögerung zwischen Signalen."],
+        ["Wiener-Khinchin-Theorem", "AKF und PSD sind Fourier-Paare", "Spektrum", "S_xx(f) = ℱ{R_xx(τ)}."],
+        ["Normierte Korrelation", "Wertebereich [−1, 1]", "Muster", "Unabhängig von Skalierung."],
+        ["Matched Filter", "Maximiert SNR für bekanntes Template", "Radar/Komm.", "Zeitgespiegeltes Signal."],
+        ["Zusammenhang Faltung", "x ⋆ y = x * y*(−·)", "Algebra", "Identisch für reelle gerade y."],
+        ["Periodische AKF", "Für zyklische Signale und Codes", "Synchronisation", "CDMA / Radar."],
+        ["Weißes Rauschen", "Konstante PSD über alle Frequenzen", "Stochastik", "AKF ist Dirac-Impuls."],
+        ["Farbiges Rauschen", "Frequenzabhängige PSD (z. B. 1/f)", "Physik", "Pink/Brown Noise."],
+        ["Ergodizität", "Zeitmittel = Ensemblemittel", "Schätzung", "Erlaubt Messung aus 1 Realisierung."]
+      ]],
+      ["SIG", "Modulation & Demodulation", [
+        ["Amplitudenmodulation (AM)", "Trägeramplitude folgt Nachrichtensignal", "RF", "Seitenbänder f_c ± f_m."],
+        ["DSB-SC / SSB", "Unterdrückung Träger bzw. eines Seitenbands", "Effizienz", "Spart Sendeleistung."],
+        ["Frequenzmodulation (FM)", "Trägerfrequenz folgt Nachricht", "Störfestigkeit", "Carson-Bandbreite."],
+        ["Phasenmodulation (PM)", "Trägerphase folgt Nachricht", "Winkel", "Eng verwandt mit FM."],
+        ["IQ-Signal (Komplex)", "Basisband mit Inphase & Quadratur", "SDR", "Trennung von Amplitude & Phase."],
+        ["Hüllkurvendemodulation", "Gleichrichtung + Tiefpass bei AM", "Empfänger", "Einfach, aber empfindlich."],
+        ["Kohärente Demodulation", "Multiplikation mit phasensynchronem Träger", "Synchron", "Besseres SNR."],
+        ["QAM", "Kombinierte Amplituden- & Phasenumtastung", "Digital", "Hohe spektrale Effizienz."],
+        ["OFDM", "Orthogonale Frequenzmultiplex-Übertragung", "Mehrwege", "Schutzintervall (CP)."],
+        ["Überabtastung (Oversampling)", "Senkt Rauschdichte im Nutzband", "ADC/DAC", "Processing Gain."]
+      ]],
+      ["SIG", "Fensterfunktionen & Spektralanalyse", [
+        ["Rechteckfenster", "Schmalste Hauptkeule, hohe Nebenkeulen", "Auflösung", "Starkes Spectral Leakage."],
+        ["Hann-Fenster", "cos²-Form, deutlich geringere Nebenkeulen", "Standard", "Guter Kompromiss."],
+        ["Hamming-Fenster", "Optimierte Nebenkeulenunterdrückung", "Audio/DSP", "Nicht null an den Rändern."],
+        ["Blackman / Kaiser", "Sehr niedrige Nebenkeulen, breite Keule", "Dynamik", "Parameter β steuert Trade-off."],
+        ["Spectral Leakage", "Verschmierung durch nicht-ganzzahlige Perioden", "FFT", "Durch Fensterung gemildert."],
+        ["Scalloping Loss", "Amplitudenfehler zwischen FFT-Bins", "Messung", "Zero-Padding / Interpolation."],
+        ["Welch-Methode", "Gemittelte Periodogramme überlappender Segmente", "PSD", "Reduziert Varianz."],
+        ["Kohärentes Sampling", "Ganzzahlige Perioden im Abtastfenster", "Test", "Kein Leakage."],
+        ["STFT / Spektrogramm", "Zeit-Frequenz-Analyse über gleitendes Fenster", "Nichtstationär", "Gabor-Unschärfe."],
+        ["Zero-Padding", "Interpoliert Spektrum, erhöht keine Auflösung", "FFT", "Glattere Kurven."]
+      ]],
+      ["SIG", "Verteilungen & Verallgemeinerte Funktionen", [
+        ["Sifting-Eigenschaft", "∫ f(t) δ(t − t₀) dt = f(t₀)", "Dirac", "Abtastung im Integral."],
+        ["Ableitung des Sprungs", "d/dt σ(t) = δ(t)", "Distribution", "Schwache Ableitung."],
+        ["Skalierung von δ(at)", "δ(at) = (1/|a|) δ(t)", "Geometrie", "Erhält Integral 1."],
+        ["Impulskamm (Dirac-Kamm)", "∑_k δ(t − k T_s)", "Abtastung", "Mathematisches Abtastmodell."],
+        ["Faltung mit δ(t − t₀)", "x(t) * δ(t − t₀) = x(t − t₀)", "Verschiebung", "Reine Laufzeit."],
+        ["Impuls-Antwort-Test", "Differenz zweier Sprungantworten", "Messung", "Vermeidet unendliche Spitzen."],
+        ["Hauptwert-Integrale", "Cauchy Principal Value bei Singularitäten", "Hilbert", "Frequenzgang idealer Filter."],
+        ["Testfunktionen", "Glatte Funktionen mit kompaktem Träger", "Theorie", "Schwartz-Raum."],
+        ["LTI-Eigenfunktion", "e^{st} geht in H(s) e^{st} über", "Spektrum", "Fundament der Frequenzanalyse."],
+        ["Schwache Konvergenz", "Konvergenz im Sinne von Distributionen", "Analysis", "Gibbs / Impulse."]
+      ]],
+      ["SIG", "Signalqualität & Störungen", [
+        ["Thermisches Rauschen", "Johnson-Nyquist-Rauschen durch Temperatur", "Physik", "Gaußförmig, weiß."],
+        ["Schrotrauschen", "Diskrete Ladungsträger bei Strömen", "Halbleiter", "Poisson-Statistik."],
+        ["1/f-Rauschen (Flicker)", "Dominant bei niedrigen Frequenzen", "Elektronik", "Schwer zu filtern."],
+        ["Impulsstörung", "Kurze hohe Spikes (EMV/Schalten)", "Störung", "Medianfilter hilft."],
+        ["Mehrwegeausbreitung", "Überlagerung verzögerter Echos", "Funk", "Frequenzselektives Fading."],
+        ["Gruppenlaufzeitverzerrung", "Unterschiedliche Laufzeit je Frequenz", "Phase", "Verschmiert Pulse."],
+        ["Intermodulationsverzerrung", "Mischprodukte bei Nichtlinearität", "HF", "IP3-Kennwert."],
+        ["Crosstalk", "Übersprechen zwischen benachbarten Leitungen", "PCB", "Gegenmaßnahmen: Abstand/Guard."],
+        ["DC-Offset", "Statische Verschiebung des Signals", "Messung", "Hochpass oder Kalibrierung."],
+        ["Aliasing-Faltung", "Spiegelung hoher Frequenzen ins Basisband", "Abtastung", "Vermeidbar durch Bandbegrenzung."]
+      ]],
+      ["SIG", "Praktische Signalverarbeitung", [
+        ["Baseline Wander", "Langsame Drift (z. B. Biosignale)", "Vorverarbeitung", "Hochpass-Filter."],
+        ["Notch-Filterung", "Entfernung von Netzbrummen (50/60 Hz)", "Störung", "Schmale Sperre."],
+        ["Medianfilter", "Nichtlinearer Filter gegen Ausreißer", "Bild/Signal", "Erhält Sprünge."],
+        ["Moving Average", "Glättungsfilter mit Rechteck-Impulsantwort", "Einfach", "Schlechter Frequenzgang."],
+        ["Savitzky-Golay", "Lokales Polynom-Fitting als Filter", "Spektroskopie", "Erhält Peaks."],
+        ["Dezimation in Stufen", "Mehrstufige Rate-Reduktion", "Effizienz", "Spart Filteraufwand."],
+        ["Envelope Detection", "Extraktion der Amplitude", "Akustik", "Hilbert oder Gleichrichtung."],
+        ["Triggerung", "Synchronisation auf Signalereignis", "Oszilloskop", "Hysterese gegen Rauschen."],
+        ["Kalibrierung", "Korrektur von Gain- und Offset-Fehlern", "Messtechnik", "Zweipunkt-Abgleich."],
+        ["Signal-Padding", "Spiegelung/Reflektion an Rändern", "Rand", "Verhindert Kantenartefakte."]
+      ]],
+      ["SIG", "Wiederholung: Signale & Zeitbereich", [
+        ["Signalarten", "Energie, Leistung, periodisch, stochastisch", "Basis", "Klassifikation."],
+        ["Elementarsignale", "Sprung, Dirac, Rampe, sinc", "Bausteine", "Singularitäten."],
+        ["Symmetrien", "Gerade, ungerade, hermitesch", "Struktur", "Zerlegung."],
+        ["Zeitoperationen", "Shift, Skalierung, Umkehr", "Geometrie", "Reihenfolge."],
+        ["Normen & SNR", "L₂, Parseval, ENOB", "Maße", "Qualität."],
+        ["Korrelation", "AKF, KKF, Wiener-Khinchin", "Ähnlichkeit", "Laufzeit."],
+        ["Modulation", "AM, FM, IQ, OFDM", "Übertragung", "Spektrum."],
+        ["Fensterung", "Hann, Hamming, Welch", "FFT", "Leakage."],
+        ["Distributionen", "Sifting, Dirac-Kamm", "Theorie", "Eigenfunktionen."],
+        ["Störungen", "Rauschen, Jitter, Aliasing", "Praxis", "Filterung."]
+      ]],
+      // 13-24: SYS (Systemeigenschaften, LTI-Systeme & Faltung)
+      ["SYS", "Systemeigenschaften im Überblick", [
+        ["Linearität", "Superposition & Homogenität", "Eigenschaft", "T{a x₁ + b x₂} = a T{x₁} + b T{x₂}."],
+        ["Zeitinvarianz (TI)", "Zeitshift am Eingang verschiebt Ausgang identisch", "Eigenschaft", "Parameter zeitkonstant."],
+        ["Kausalität", "Ausgang y(t₀) hängt nur von x(t), t ≤ t₀ ab", "Realisierbarkeit", "Keine Reaktion vor Ursache."],
+        ["Gedächtnislos (statisch)", "y(t) hängt nur vom aktuellen x(t) ab", "Algebraisch", "Kein Energiespeicher."],
+        ["BIBO-Stabilität", "Beschränkter Eingang ⇒ beschränkter Ausgang", "Stabilität", "∫ |h(t)| dt < ∞."],
+        ["Invertierbarkeit", "Eindeutige Rekonstruktion von x aus y", "Umkehrung", "h * h_inv = δ."],
+        ["Passivität", "Keine interne Energieerzeugung", "Physik", "Energiebilanz."],
+        ["Zeitvariantes System", "Parameter ändern sich mit der Zeit", "Dynamik", "z. B. Doppler/Fading."],
+        ["Nichtlineares System", "Verletzt Superposition (z. B. Diode)", "Allgemein", "Harmonische & Intermodulation."],
+        ["Mehrfachsystem (MIMO)", "Mehrere Ein- und Ausgänge", "System", "Übertragungsmatrix."]
+      ]],
+      ["SYS", "Faltungsintegral & Faltungssumme", [
+        ["Faltungsintegral", "y(t) = ∫ x(τ) h(t − τ) dτ", "Kontinuierlich", "Kommutativ, assoziativ, distributiv."],
+        ["Faltungssumme", "y[n] = ∑ x[k] h[n − k]", "Diskret", "LTI-Antwort auf beliebige Folge."],
+        ["Impulsantwort h(t)", "Ausgang auf δ(t) bei Ruhezustand", "Kern", "Vollständige LTI-Beschreibung."],
+        ["Länge der linearen Faltung", "N_x + N_h − 1", "Dimension", "Wächst bei Kaskadierung."],
+        ["Kaskadierung (Reihe)", "h_ges = h₁ * h₂", "Kopplung", "Reihenfolge egal bei LTI."],
+        ["Parallelschaltung", "h_ges = h₁ + h₂", "Kopplung", "Addition der Antworten."],
+        ["Rückkopplung (Regelkreis)", "Schleife mit Vorwärts- und Rückpfad", "Dynamik", "Ändert Pole und Stabilität."],
+        ["Zirkuläre Faltung", "Modulo-N-Faltung via DFT", "FFT", "Benötigt Zero-Padding für linear."],
+        ["Overlap-Add / Save", "Blockweise schnelle Faltung", "Echtzeit", "FFT-basiert."],
+        ["Sprungantwort g(t)", "Ausgang auf σ(t), g(t) = ∫ h(τ) dτ", "Dynamik", "h(t) = dg/dt."]
+      ]],
+      ["SYS", "Zustandsraumdarstellung", [
+        ["Zustandsvektor x(t)", "Minimaler Speicherinhalt für Zukunft", "Modell", "Markow-Eigenschaft."],
+        ["Systemmatrix A", "Beschreibt interne Dynamik ẋ = Ax + Bu", "Eigenwerte", "Bestimmt Stabilität."],
+        ["Steuermatrix B", "Koppelt Eingänge u(t) in Zustand", "Anregung", "Dimension n × m."],
+        ["Ausgangsmatrix C", "y = Cx + Du", "Messung", "Dimension p × n."],
+        ["Durchgriffsmatrix D", "Direkter Pfad von u nach y", "Feedthrough", "Oft 0 bei physikalischen Systemen."],
+        ["Steuerbarkeit", "Erreichbarkeit aller Zustände durch u(t)", "Kalman", "Rang-Kriterium."],
+        ["Beobachtbarkeit", "Rekonstruktion von x(t) aus y(t)", "Kalman", "Zustandsschätzer."],
+        ["Zustandsübergangsmatrix", "Φ(t) = e^{At}", "Lösung", "Homogene Antwort."],
+        ["Ähnlichkeitstransformation", "T⁻¹ A T erhält Eigenwerte", "Koordinaten", "Normalformen (Jordan/Regel)."],
+        ["Diskretisierung (ZOH)", "Exakte Abtastung für konstante u", "Digital", "Matrixexponential."]
+      ]],
+      ["SYS", "Stabilitätskonzepte", [
+        ["Asymptotische Stabilität", "Freie Antwort klingt gegen 0 für t → ∞", "Dynamik", "Alle Pole mit Re(s) < 0."],
+        ["Grenzstabilität", "Einfache Pole auf imaginärer Achse", "Oszillation", "UnGEDÄMPFTE Schwingung."],
+        ["Instabilität", "Mindestens ein Pol mit Re(s) > 0", "Divergenz", "Antwort wächst unbeschränkt."],
+        ["Routh-Hurwitz-Kriterium", "Algebraischer Stabilitätstest ohne Polberechnung", "Polynom", "Vorzeichenwechsel in 1. Spalte."],
+        ["Nyquist-Kriterium", "Grafischer Test über offenen Kreis G₀(jω)", "Frequenz", "Umrundung von −1 + j0."],
+        ["Phasenreserve", "Abstand zu −180° bei |G₀| = 1", "Robustheit", "Typisch 45°–60°."],
+        ["Amplitudenreserve", "Abstand zu 0 dB bei ∠G₀ = −180°", "Robustheit", "Sicherheitsmarge."],
+        ["BIBO-Kriterium (zeit)", "∫ |h(t)| dt < ∞", "Integral", "Absolut integrierbar."],
+        ["Lyapunov-Stabilität", "Energiefunktion V(x) > 0, V̇(x) ≤ 0", "Nichtlinear", "Direkte Methode."],
+        ["Kleine-Gain-Theorem", "Schranke für Schleifenverstärkung", "Robust", "L₂-Stabilität."]
+      ]],
+      ["SYS", "Blockdiagramme & Signalflussgraphen", [
+        ["Signalflussgraph", "Knoten (Signale) und gerichtete Kanten (Gewichte)", "Grafisch", "Mason-Regel."],
+        ["Masonsche Gain-Formel", "Direkte Übertragungsfunktion aus Graph", "Algebra", "Vorwärts- und Schleifenpfade."],
+        ["Rückführungsformel", "G_w = G_v / (1 + G_v G_r)", "Regelkreis", "Negative Rückkopplung."],
+        ["Blockverschiebung", "Umformen von Summations- & Verzweigungspunkten", "Äquivalenz", "Erhält Ein-/Ausgang."],
+        ["Vorfilter", "Formt Führungsübertragungsfunktion", "Regelung", "Entkoppelt Führung & Störung."],
+        ["Störübertragung", "G_z = G_s / (1 + G_v G_r)", "Störung", "Unterdrückung durch hohe Schleife."],
+        ["Empfindlichkeit S", "S = 1 / (1 + L)", "Sensitivität", "Parametervariationen."],
+        ["Komplementäre Sensitivität", "T = L / (1 + L) = 1 − S", "Tracking", "Messrauschen."],
+        ["Algebraische Schleife", "Verzögerungsfreie Schleife in Simulation", "Numerik", "Erfordert Implizit-Lösung."],
+        ["Entkopplung", "Diagonalisierung von MIMO-Strecken", "Mehrgrößen", "Entkopplungsregler."]
+      ]],
+      ["SYS", "Anfangs- & Endwertverhalten", [
+        ["Anfangswert y(0⁺)", "Direkt nach Sprunganregung", "Dynamik", "Aus DGL oder Laplace."],
+        ["Stationärer Endwert", "Verhalten für t → ∞ bei konstanter Anregung", "Genauigkeit", "Bleibende Regelabweichung."],
+        ["Systemtyp (Integrierer)", "Anzahl Pole im Ursprung (1/s^k)", "Genauigkeit", "Bestimmt Führungsfehler."],
+        ["Anstiegszeit t_r", "Zeit von 10 % auf 90 % (oder 0–100 %)", "Geschwindigkeit", "Sprungantwort."],
+        ["Überschwingweite M_p", "Maximaler Ausschlag über Endwert", "Dämpfung", "Abhängig von ζ."],
+        ["Ausregelzeit t_s", "Zeit bis Verbleib im Toleranzband", "Beruhigung", "z. B. ±2 %."],
+        ["Totzeit (Laufzeit T_t)", "Reine Verzögerung e^{-s T_t}", "Strecke", "Senkt Phasenreserve."],
+        ["Nichtminimalphasig", "Nullstellen in rechter s-Halbebene", "Inverse", "Gegensinniges Ansprechen."],
+        ["Minimalphasig", "Alle Pole & Nullstellen links", "Phase", "Kleinste Gruppenlaufzeit."],
+        ["Allpass", "Konstanter Betrag, reine Phasenverschiebung", "Entzerrung", "Laufzeitausgleich."]
+      ]],
+      ["SYS", "Standard-Übertragungsglieder", [
+        ["P-Glied", "Statische Verstärkung K", "Proportional", "Keine Energiespeicherung."],
+        ["I-Glied", "Integrierendes Verhalten K/s", "Speicher", "90° Phasenverzug."],
+        ["D-Glied", "Differenzierendes Verhalten K·s", "Vorhalt", "90° Phasenvorsprung."],
+        ["PT1-Glied", "Verzögerung 1. Ordnung K/(1 + sT)", "Tiefpass", "−20 dB/Dekade."],
+        ["PT2-Glied", "Schwingungsglied 2. Ordnung", "Resonanz", "Dämpfung ζ, Eigenfrequenz ω₀."],
+        ["PDT1-Glied", "Vorhalt + Verzögerung", "Phasenlead", "Hebt Phase an."],
+        ["PID-Glied", "K_p + K_i/s + K_d s", "Regler", "Universell."],
+        ["Lag-Glied", "Phasenverzögerung bei hohen Frequenzen", "Kompensation", "Senkt Verstärkung."],
+        ["Lead-Glied", "Phasenvorsprung im Durchtrittsbereich", "Kompensation", "Erhöht Phasenreserve."],
+        ["T₂-Glied", "Totzeitglied e^{-sT}", "Verzug", "Unendlich viele Pole."]
+      ]],
+      ["SYS", "Frequenzgang & Ortskurven", [
+        ["Frequenzgang G(jω)", "Stationäre Antwort auf e^{jωt}", "Harmonisch", "Betrag und Phase."],
+        ["Nyquist-Ortskurve", "Kurve von G(jω) in komplexer Ebene", "Stabilität", "Parameter ω ∈ [−∞, ∞]."],
+        ["Bode-Amplitudengang", "20 log₁₀ |G(jω)| über log ω", "Logarithmisch", "Asymptotische Geraden."],
+        ["Bode-Phasengang", "∠G(jω) über log ω", "Phase", "180° kritisch."],
+        ["Resonanzüberhöhung", "Maximum von |G(jω)|", "Schwingung", "Bei kleinem ζ."],
+        ["Durchtrittsfrequenz ω_c", "Frequenz mit |G(jω_c)| = 1 (0 dB)", "Bandbreite", "Regelungsgeschwindigkeit."],
+        ["Pol-Nullstellen-Kompensation", "Kürzen von Pol und Nullstelle", "Vorsicht", "Nur bei stabilen Polen."],
+        ["Dekade / Oktave", "Faktor 10 bzw. Faktor 2 in Frequenz", "Skala", "6 dB/Oktave ≈ 20 dB/Dekade."],
+        ["Nichols-Chart", "Gain vs. Phase mit geschlossenen Kreisen", "Entwurf", "Direkte T-Ablesung."],
+        ["Anti-Aliasing-Filter", "Tiefpass vor Abtastung", "Digital", "Unterdrückt > f_s/2."]
+      ]],
+      ["SYS", "Modellreduktion & Identifikation", [
+        ["Systemidentifikation", "Modellgewinnung aus Messdaten", "Experiment", "PRBS, Chirp, Sprung."],
+        ["Balancierte Reduktion", "Hankel-Singulärwerte steuern Ordnung", "ROM", "Erhält Stabilität."],
+        ["Padé-Approximation", "Rationale Näherung von Totzeiten", "Modell", "Ersetzt e^{-sT}."],
+        ["ARX / ARMAX", "Parametrische Zeitreihenmodelle", "Diskret", "Vorhersagefehler."],
+        ["Subspace-ID (N4SID)", "Zustandsraum direkt aus Ein-/Ausgang", "MIMO", "Numerisch robust."],
+        ["Black-Box vs. Grey-Box", "Datenbasiert vs. physikalische Struktur", "Modellierung", "Extrapolation."],
+        ["Cross-Validation", "Test auf ungesehenen Daten", "Verifikation", "Vermeidet Overfitting."],
+        ["Persistenz der Anregung", "Ausreichend reiches Spektrum", "Identität", "Eindeutige Parameter."],
+        ["Residual-Analyse", "Prüfung auf verbleibende Korrelation", "Diagnose", "Weißes Residuum."],
+        ["Digital Twin", "Echtzeit-Simulationsmodell einer Anlage", "Betrieb", "Predictive Maintenance."]
+      ]],
+      ["SYS", "Nichtlineare & Hybride Systeme", [
+        ["Beschreibungsfunktion", "Quasilinearer Frequenzgang für Grundwelle", "Harmonisch", "Grenzzyklen."],
+        ["Grenzzyklus", "Stabile selbst erregte Schwingung", "Nichtlinear", "Typisch bei Relais/Sättigung."],
+        ["Hysterese-Schalter", "Schaltpunkte abhängig von Richtung", "Rauschen", "Verhindert Klappern."],
+        ["Windup-Effekt", "Aufsummieren des I-Anteils bei Begrenzung", "Aktuator", "Anti-Windup nötig."],
+        ["Sliding-Mode-Regelung", "Variable Struktur, hohe Robustheit", "Nichtlinear", "Chattering-Problem."],
+        ["Hybrides System", "Kopplung kontinuierlicher Dynamik & Events", "Steuerung", "Automaten + ODEs."],
+        ["Gain Scheduling", "Umschalten von Reglern je Arbeitspunkt", "Adaptive", "Flug-/Motorensteuerung."],
+        ["Feedback-Linearisierung", "Kompensation von Nichtlinearitäten", "Geometrisch", "Erfordert Modellgenauigkeit."],
+        ["Phasenporträt", "Trajektorien im Zustandsraum", "Analyse", "Attraktoren, Sattelpunkte."],
+        ["Chaos / Sensitivität", "Starke Abhängigkeit von Anfangswerten", "Dynamik", "Lyapunov-Exponent > 0."]
+      ]],
+      ["SYS", "Robustheit & Unsicherheit", [
+        ["Additive Unsicherheit", "G_pert = G + Δ", "Modellfehler", "Normschranke."],
+        ["Multiplikative Unsicherheit", "G_pert = G (1 + Δ)", "Frequenz", "Wächst oft bei hohen f."],
+        ["μ-Analyse", "Strukturierter Singulärwert", "Robustheit", "Reale & komplexe Blöcke."],
+        ["H_∞-Regelung", "Minimiert schlimmste Verstärkung", "Optimal", "Robuste Performance."],
+        ["H_2-Regelung", "Minimiert L₂-/Rausch-Norm", "Stochastisch", "LQG-Verwandt."],
+        ["Gap-Metrik", "Abstand zwischen Systemmodellen", "Umschalten", "Robuste Stabilität."],
+        ["Monte-Carlo-Robustheit", "Stichproben über Parameterraum", "Verifikation", "Worst-Case-Suche."],
+        ["Degradation", "Kontrollierter Leistungsabfall im Fehler", "Sicherheit", "Graceful Degradation."],
+        ["Fault Detection (FDI)", "Erkennung von Sensor-/Aktorfehlern", "Diagnose", "Paritätsräume/Beobachter."],
+        ["Margin-Trade-off", "Wasserbett-Effekt bei Sensitivität", "Grenze", "∫ log|S| dω ≥ 0."]
+      ]],
+      ["SYS", "Wiederholung: Systeme & Faltung", [
+        ["Eigenschaften", "Linear, TI, kausal, BIBO", "Axiome", "Invarianz."],
+        ["Faltung", "Integral, Summe, Overlap-Add", "Kern", "Impulsantwort."],
+        ["Zustandsraum", "A, B, C, D, Kalman", "Matrix", "Steuerbarkeit."],
+        ["Stabilität", "Hurwitz, Nyquist, Ränder", "Pole", "Reserven."],
+        ["Graphen", "Mason, S, T", "Topologie", "Rückkopplung."],
+        ["Zeitverhalten", "t_r, M_p, Totzeit", "Sprung", "Minimalphase."],
+        ["Glieder", "P, I, D, PT1, PT2", "Bausteine", "Regler."],
+        ["Frequenzgang", "Bode, Ortskurve, ω_c", "Spektrum", "Bandbreite."],
+        ["Identifikation", "ARX, Subspace, ROM", "Daten", "Validierung."],
+        ["Robustheit", "H_∞, μ, Anti-Windup", "Unsicherheit", "Grenzen."]
+      ]],
+      // 25-36: FRQ (Fourier-, Laplace-, z- & Hilbert-Transformation)
+      ["FRQ", "Fourier-Reihe (FS)", [
+        ["Trigonometrische FS", "a₀/2 + ∑(a_k cos kω₀t + b_k sin kω₀t)", "Periodisch", "Reelle Koeffizienten."],
+        ["Komplexe FS", "∑ c_k e^{jkω₀t}", "Kompakt", "c_k = (a_k − j b_k)/2."],
+        ["Dirichlet-Bedingungen", "Hinreichend für Konvergenz der FS", "Analysis", "Absolut integrabel, endlich Extrema."],
+        ["Verschiebungssatz FS", "Zeitshift ⇒ Multiplikation mit e^{-jkω₀t₀}", "Phase", "Betrag bleibt gleich."],
+        ["Differentiationssatz FS", "Ableitung ⇒ Multiplikation mit j k ω₀", "Spektrum", "Betont hohe Frequenzen."],
+        ["Parseval FS", "P_avg = ∑ |c_k|²", "Energie", "Leistungserhaltung."],
+        ["Gibbs-Phänomen", "ca. 9 % Überschwingen an Sprüngen", "Approximation", "Verschwindet nicht durch N → ∞."],
+        ["Symmetrie-Effekte", "Nur gerade k bei Halbwelle-Symmetrie", "Spektrum", "Kein DC bei Mittelwert 0."],
+        ["Bandbegrenzung", "Endliche Anzahl Harmonischer", "Approximation", "Approximation im L₂-Sinn."],
+        ["Fourier-Koeffizienten", "Projektion auf orthogonale Basis", "Algebra", "Inneres Produkt."]
+      ]],
+      ["FRQ", "Fourier-Transformation (FT)", [
+        ["Kontinuierliche FT", "X(f) = ∫ x(t) e^{-j2πft} dt", "Aperiodisch", "Inverse mit e^{+j2πft}."],
+        ["Dualität", "FT von FT liefert gespiegeltes Signal", "Symmetrie", "rect ↔ sinc."],
+        ["Faltungssatz", "ℱ{x * h} = X · H", "Schlüssel", "Wandelt Faltung in Produkt."],
+        ["Multiplikationssatz", "ℱ{x · y} = X * Y", "Modulation", "Frequenzverschiebung."],
+        ["Skalierungssatz", "ℱ{x(at)} = (1/|a|) X(f/a)", "Unschärfe", "Zeit-Frequenz-Trade-off."],
+        ["Zeitableitung", "ℱ{dx/dt} = jω X(f)", "Operator", "Für DGLen."],
+        ["Zeitintegration", "ℱ{∫ x} = X(f)/(jω) + π X(0) δ(f)", "Spektrum", "DC-Anteil beachten."],
+        ["Plancherel / Parseval", "∫ |x(t)|² dt = ∫ |X(f)|² df", "Unitär", "Normerhaltung."],
+        ["Dirac-Kamm FT", "Ist wieder ein Dirac-Kamm", "Abtastung", "Poissonsche Summenformel."],
+        ["Einschränkung", "Nur für existierende Integrale/Distr.", "Existenz", "Laplace als Verallgemeinerung."]
+      ]],
+      ["FRQ", "Laplace-Transformation (LT)", [
+        ["Einseitige LT", "X(s) = ∫_{0⁻}^{∞} x(t) e^{-st} dt", "Kausal", "Berücksichtigt Anfangswerte."],
+        ["Konvergenzbereich (ROC)", "Halbebene Re(s) > σ₀", "Existenz", "Bestimmt Kausalität & Stabilität."],
+        ["Pol-Nullstellen-Diagramm", "Lage von Nullstellen (o) und Polen (x)", "System", "Steuert Dynamik."],
+        ["Verschiebung im s-Bereich", "e^{at} x(t) ⊸ X(s − a)", "Dämpfung", "Verschiebt ROC."],
+        ["Ableitungssatz LT", "ℒ{ẋ} = s X(s) − x(0⁻)", "Anfangswert", "Integriert Randbedingungen."],
+        ["Anfangswertsatz (IVT)", "x(0⁺) = lim_{s→∞} s X(s)", "Grenzwert", "Falls Grenze existiert."],
+        ["Endwertsatz (FVT)", "x(∞) = lim_{s→0} s X(s)", "Stationär", "Nur bei Polen in Re(s) < 0."],
+        ["Partialbruchzerlegung", "Zerlegung rationaler X(s) für Rücktrans.", "Algebra", "Einfache bzw. mehrfache Pole."],
+        ["Übertragungsfunktion H(s)", "Y(s) / X(s) bei Null-Anfangswerten", "LTI", "Unabhängig vom Eingang."],
+        ["FT als Spezialfall", "s = jω falls Imaginärachse im ROC", "Verbindung", "Frequenzgang."]
+      ]],
+      ["FRQ", "z-Transformation (ZT)", [
+        ["Zweiseitige ZT", "X(z) = ∑ x[n] z^{-n}", "Diskret", "z = r e^{jΩ}."],
+        ["Einheitskreis |z| = 1", "Entspricht DTFT-Frequenzgang Ω", "Stabilität", "Grenze für BIBO."],
+        ["Konvergenzbereich (ROC)", "Ringgebiet r₁ < |z| < r₂", "Kausalität", "Außen für kausal, innen für antikausal."],
+        ["Zeitverschiebung ZT", "x[n − k] ⊸ z^{-k} X(z)", "Verzögerung", "Einheitsverzögerer z⁻¹."],
+        ["Faltungssatz ZT", "x[n] * h[n] ⊸ X(z) H(z)", "Algebra", "Polynommultiplikation."],
+        ["Stabilität diskret", "Alle Pole strikt innerhalb |z| < 1", "Schur-Cohn", "Abklingende Moden."],
+        ["Initial/Final Value ZT", "Grenzwert über (z−1) X(z)", "Stationär", "ROC-Prüfung nötig."],
+        ["Bilineare Transformation", "s = (2/T_s)(z−1)/(z+1)", "Filterdesign", "Kein Aliasing, Frequenz-Warping."],
+        ["Impulsinvarianz", "Abtastung der Impulsantwort", "Filter", "Aliasing möglich."],
+        ["Differenzengleichung", "Direkte Übersetzung in z⁻¹-Polynome", "DSP", "Rekursive Struktur."]
+      ]],
+      ["FRQ", "DTFT & DFT", [
+        ["DTFT", "Zeitdiskret, frequenzkontinuierlich, 2π-periodisch", "Analyse", "X(e^{jΩ})."],
+        ["DFT", "Diskret in Zeit & Frequenz, N-periodisch", "Numerik", "Berechenbar mit FFT."],
+        ["Frequenzauflösung Δf", "f_s / N", "Spektrum", "Abhängig von Fensterlänge."],
+        ["Zirkuläre Verschiebung", "Shift modulo N", "DFT", "Multiplikation mit e^{-j2πkm/N}."],
+        ["Goertzel-Algorithmus", "Berechnet einzelne DFT-Bins effizient", "DSP", "Ton-/DTMF-Erkennung."],
+        ["RFFT", "Optimierte FFT für reelle Signale", "Effizienz", "Nutzt Hermitesche Symmetrie."],
+        ["Konjugierte Symmetrie", "X[N − k] = X*[k]", "Redundanz", "Halber Speicher."],
+        ["FFT-Skalierung", "1/N Normierung je nach Konvention", "Energie", "Parseval prüfen."],
+        ["Bandpass-Sampling", "Unterabtastung von Bandpasssignalen", "SDR", "Aliasing gezielt nutzen."],
+        ["Overlap-Save DFT", "Schnelle Faltung langer Ströme", "Echtzeit", "Vermeidet Wrap-Around."]
+      ]],
+      ["FRQ", "Hilbert-Transformation & Analytisch", [
+        ["Hilbert-Transformation", "90°-Phasenverschiebung aller Frequenzen", "Kern", "Faltung mit 1/(πt)."],
+        ["Analytisches Signal", "z(t) = x(t) + j ℋ{x(t)}", "Komplex", "Nur positive Frequenzen."],
+        ["Momentane Amplitude", "|z(t)|", "Einhüllende", "Amplitudenverlauf."],
+        ["Momentanphase", "∠z(t)", "Frequenz", "Ableitung = Momentanfrequenz."],
+        ["Kramers-Kronig", "Real- & Imaginärteil kausaler H(jω)", "Physik", "Dispersion & Absorption."],
+        ["SSB-Erzeugung", "Phasenmethode mit Hilbert-Filter", "Funk", "Unterdrückt Seitenband."],
+        ["FIR-Hilbert-Transformator", "Antisymmetrischer Typ-III/IV-Filter", "DSP", "Gruppe-Delay konstant."],
+        ["Orthogonalität", "⟨x, ℋ{x}⟩ = 0", "Energie", "Gleiche Energie."],
+        ["Hüllkurve bei Vibration", "Diagnose von Lagerschäden", "Wartung", "Modulationserkennung."],
+        ["Phasenunwrapping", "Entfernt 2π-Sprünge der Phase", "Auswertung", "Stetiger Phasenverlauf."]
+      ]],
+      ["FRQ", "Zeit-Frequenz- & Wavelet-Analyse", [
+        ["Gabor-Unschärfe", "Δt · Δf ≥ 1/(4π)", "Grenze", "Zeit- vs. Frequenzauflösung."],
+        ["STFT", "Kurzzeit-Fourier-Transformation", "Spektrogramm", "Feste Fenstergröße."],
+        ["CWT / DWT", "Skalierbare Wavelet-Transformation", "Multiskala", "Kurz bei hoch, lang bei tief."],
+        ["Wigner-Ville-Verteilung", "Quadratische Zeit-Frequenz-Dichte", "Cross-Terms", "Interferenzterme."],
+        ["Mel- / Bark-Skala", "Perzeptuelle Frequenzskalen", "Audio", "Psychoakustik."],
+        ["MFCC", "Mel-Frequency Cepstral Coefficients", "Sprache", "Merkmalsextraktion."],
+        ["Cepstrum", "IFT des Log-Spektrums", "Echo", "Trennt Quelle und Raum."],
+        ["Chirp-Transformation", "Lineare Frequenzänderung", "Radar", "Puls-Kompression."],
+        ["Constant-Q-Transform", "Logarithmische Bin-Breiten", "Musik", "Halbton-Raster."],
+        ["Bandzerlegung", "Filterbänke für Subband-Coding", "Audio", "MP3/AAC."]
+      ]],
+      ["FRQ", "Spektralschätzung & Stochastik", [
+        ["Periodogramm", "|DFT(x)|² / N", "Schätzer", "Inkonsistent (hohe Varianz)."],
+        ["Bartlett / Welch", "Mittelung von Segmenten", "Varianz", "Glattere PSD."],
+        ["Blackman-Tukey", "FT der gefensterten AKF", "Korrelation", "Lag-Fenster."],
+        ["Parametrische Schätzung", "AR/ARMA-Modell (Burg, Yule-Walker)", "Hochauflösend", "Geringere Länge nötig."],
+        ["MUSIC / ESPRIT", "Unterraumverfahren für Tonfrequenzen", "Array", "Super-Resolution."],
+        ["Kohärenzfunktion", "Normiertes Kreuzspektrum", "Kopplung", "Lineare Abhängigkeit zwischen x & y."],
+        ["Transfer-Function-Schätzer", "H₁ = S_xy / S_xx", "Identifikation", "Rauschen am Ausgang."],
+        ["Rauschbandbreite (NEBW)", "Äquivalente Rechteckbreite eines Fensters", "Leistung", "Korrekturfaktor."],
+        ["Leistungsdichtespektrum", "Leistung pro Hertz (W/Hz oder V²/Hz)", "PSD", "Einheit beachten."],
+        ["Bi-Spektrum", "Analyse quadratischer Kopplungen", "Nichtlinear", "Phasenkopplung."]
+      ]],
+      ["FRQ", "Diskrete Kosinus- & Walsh-Transf.", [
+        ["DCT-II", "Reelle Kosinusbasis mit Spiegelung", "Kompression", "JPEG, MPEG, HEVC."],
+        ["Energiekompaktierung", "Konzentriert Energie in wenige Koeffizienten", "Transform", "Besser als DFT bei Kanten."],
+        ["MDCT", "Überlappende DCT für Audio", "Audio", "Vermeidet Blockartefakte."],
+        ["Walsh-Hadamard", "Rechteckige ±1-Basisfunktionen", "Schnell", "Nur Additionen/Subtraktionen."],
+        ["Karhunen-Loève (KLT)", "Datenabhängige optimale Basis (PCA)", "Statistik", "Minimiert MSE."],
+        ["Haar-Transformation", "Einfachste Multiskalen-Basis", "Hardware", "Geringer Speicher."],
+        ["DST", "Diskrete Sinustransformation", "PDE/Audio", "Randbedingungen."],
+        ["Fast DCT", "Über FFT oder Butterfly-Struktur", "Laufzeit", "O(N log N)."],
+        ["Quantisierung im Raum", "Gröbere Bits für hohe Frequenzen", "Codec", "Bitrate-Steuerung."],
+        ["Inverse Transform", "Orthogonale Basis ⇒ Transponierte", "Rekonstruktion", "Numerisch stabil."]
+      ]],
+      ["FRQ", "Mehrdimensionale Transformationen", [
+        ["2D-FT", "Frequenzraum von Bildern (Ortsfrequenzen)", "Bild", "Separabel in x und y."],
+        ["2D-Faltung", "Filterung von Bildern mit Kernen", "CV", "Kanten, Weichzeichnen."],
+        ["Radon-Transformation", "Projektionen unter Winkeln", "CT", "Gefilterte Rückprojektion."],
+        ["Separabilität", "2D-Operation als zwei 1D-Schritte", "Effizienz", "Spart Rechenzeit."],
+        ["Phasenkorrelation", "Verschiebungsschätzung über Kreuzleistung", "Registrierung", "Robust gegen Beleuchtung."],
+        ["2D-DCT", "Blockweise 8×8-Transformation", "JPEG", "Zickzack-Scan."],
+        ["Richtungsfilter", "Gabor-, Steerable-Filter", "Textur", "Orientierungsselektiv."],
+        ["2D-Aliasing", "Moiré-Muster durch Unterabtastung", "Abtastung", "2D-Tiefpass."],
+        ["K-Raum", "Frequenzdomäne in der MRT", "Medizin", "FT-Rekonstruktion."],
+        ["Spektrale Glättung", "Tiefpass im 2D-Frequenzraum", "Denoising", "Vermeidet Ringing."]
+      ]],
+      ["FRQ", "Verzerrungsfreie Übertragung", [
+        ["Distortionless System", "y(t) = K x(t − t₀)", "Ideal", "Konstanter Betrag, lineare Phase."],
+        ["Lineare Phase", "φ(ω) = −ω t₀", "Laufzeit", "Konstante Gruppenlaufzeit."],
+        ["Amplitudenverzerrung", "Frequenzabhängiger Betragsgang", "Filter", "Entzerrbar."],
+        ["Phasenverzerrung", "Nichtlineare Phase", "Pulsform", "Allpass-Entzerrer."],
+        ["Harmonische Verzerrung", "Nichtlinearität erzeugt Oberwellen", "THD", "Nicht entzerrbar durch LTI."],
+        ["Nyquist-Pulsformung", "ISI-freie Übertragung (Raised Cosine)", "Digital", "Roll-Off-Faktor α."],
+        ["Augendiagramm", "Überlagerung von Symbolperioden", "Messung", "Jitter, Noise, ISI."],
+        ["Entzerrer (Equalizer)", "Kompensiert Kanalverzerrungen", "Kommunikation", "ZF, MMSE, DFE."],
+        ["Pre-Emphasis", "Anhebung hoher Frequenzen vor Kanal", "Audio/RF", "Verbessert SNR."],
+        ["Kramers-Kronig-Check", "Kausalitätstest von Frequenzgängen", "Verifikation", "Real-/Imaginärteil."]
+      ]],
+      ["FRQ", "Wiederholung: Transformationen", [
+        ["Fourier-Reihe", "Periodisch, c_k, Gibbs", "Harmonisch", "Parseval."],
+        ["Fourier-Transf.", "Aperiodisch, Faltungssatz", "Spektrum", "Dualität."],
+        ["Laplace", "s-Ebene, ROC, IVT/FVT", "Kontinuierlich", "Pole."],
+        ["z-Transf.", "Einheitskreis, Differenzengl.", "Diskret", "Stabilität."],
+        ["DTFT & DFT", "FFT, Leakage, Goertzel", "Numerik", "Auflösung."],
+        ["Hilbert", "Analytisch, Hüllkurve", "Phase", "90°."],
+        ["Zeit-Frequenz", "STFT, Wavelets, Cepstrum", "Multiskala", "Gabor."],
+        ["PSD-Schätzung", "Welch, AR, Kohärenz", "Stochastik", "Varianz."],
+        ["DCT & KLT", "Kompaktierung, JPEG", "Basis", "Orthogonal."],
+        ["2D & Verzerrung", "Lineare Phase, ISI", "Systeme", "Entzerrung."]
+      ]],
+      // 37-50: DSP (Abtastung, Filterentwurf, DSP & Regelung)
+      ["DSP", "Abtastung & Rekonstruktion", [
+        ["Nyquist-Shannon", "f_s > 2 f_max für exakte Rekonstruktion", "Abtastung", "Bandbegrenztes Signal."],
+        ["Aliasing", "Überlappung gespiegelter Spektren", "Fehler", "Antialiasing-Filter nötig."],
+        ["Whittaker-Shannon", "Ideale Rekonstruktion mit sinc-Filter", "Interpolation", "Nicht kausal."],
+        ["Zero-Order Hold (ZOH)", "Treppenförmige Rekonstruktion", "DAC", "sinc-Verzerrung + Verzögerung."],
+        ["First-Order Hold", "Lineare Interpolation zwischen Samples", "DAC", "Bessere Glättung."],
+        ["Oversampling", "Abtastung weit über Nyquist", "ADC", "Senkt Quantisierungsrauschen."],
+        ["Noise Shaping", "Verschiebt Rauschen aus Nutzband", "Sigma-Delta", "Hohe Auflösung bei 1 Bit."],
+        ["Bandpass-Abtastung", "Direkte Umsetzung in Basisband", "RF", "Saubere Bandbegrenzung."],
+        ["Sub-Nyquist / CS", "Rekonstruktion dünnbesetzter Signale", "Modern", "Nichtlinear."],
+        ["Clock-Jitter", "Taktunsicherheit bei Abtastung", "Timing", "Limitiert SNR bei hohen f."]
+      ]],
+      ["DSP", "FIR-Filterentwurf", [
+        ["FIR-Filter", "Endliche Impulsantwort, immer BIBO-stabil", "Nichtrekursiv", "Keine Rückkopplung."],
+        ["Lineare Phase (FIR)", "Symmetrische oder antisymmetrische h[n]", "Phase", "Kein Phasen-Jitters."],
+        ["Fenster-Methode", "Abschneiden der idealen Impulsantwort", "Entwurf", "Einfach, Transition-Trade-off."],
+        ["Parks-McClellan", "Equiripple-Approximation (Remez)", "Optimal", "Minimale Ordnung."],
+        ["Frequenz-Sampling", "Vorgabe von Abtastwerten im Spektrum", "Entwurf", "Zwischenwerte glätten."],
+        ["Filter-Typen I–IV", "Symmetrie & Länge bestimmen Nullstellen", "Struktur", "Hochpass/Bandpass-Eignung."],
+        ["Gruppenlaufzeit (N−1)/2", "Konstant bei symmetrischem FIR", "Verzögerung", "Unabhängig von f."],
+        ["Polyphasen-Struktur", "Effiziente Rate-Änderung", "Multirate", "Spart Multiplikationen."],
+        ["MAC-Operationen", "Multiply-Accumulate pro Sample", "Hardware", "DSP/SIMD."],
+        ["Minimum-Phase-FIR", "Kleinste Verzögerung bei gleichem Betrag", "Latenz", "Nullstellen innen."]
+      ]],
+      ["DSP", "IIR-Filterentwurf", [
+        ["IIR-Filter", "Unendliche Impulsantwort, rekursiv", "Rückkopplung", "Niedrige Ordnung für steile Flanken."],
+        ["Butterworth", "Maximal flacher Durchlassbereich", "Analog/IIR", "Kein Ripple."],
+        ["Tschebyscheff Typ I", "Ripple im Durchlass, steiler Abfall", "Selektiv", "Kürzere Übergangszone."],
+        ["Tschebyscheff Typ II", "Flacher Durchlass, Ripple im Sperrbereich", "Inverse", "Nullstellen im Sperrband."],
+        ["Elliptisch (Cauer)", "Ripple in Durchlass & Sperrband", "Minimalgrad", "Steilster Übergang."],
+        ["Bessel", "Optimierte Gruppenlaufzeit", "Pulsform", "Geringes Überschwingen."],
+        ["Bilineare Transform.", "Abbildung s-Ebene auf Einheitskreis", "Diskretisierung", "Pre-Warping nötig."],
+        ["SOS / Biquad-Kaskade", "Zerlegung in Abschnitte 2. Ordnung", "Numerik", "Verhindert Pol-Empfindlichkeit."],
+        ["Grenzzyklen / Limit Cycles", "Quantisierungseffekte in Rückkopplung", "Festkomma", "Dithering/Skalierung."],
+        ["Stabilitätsprüfung", "Alle Pole im Einheitskreis", "Pflicht", "Schur-Test."]
+      ]],
+      ["DSP", "Filterstrukturen & Arithmetik", [
+        ["Direct Form I", "Getrennte Verzögerungsketten für x und y", "Struktur", "Mehr Register."],
+        ["Direct Form II", "Kanonische Form, minimaler Speicher", "Struktur", "Empfindlich bei hoher Ordnung."],
+        ["Transposed Form II", "Bessere Numerik bei Festkomma", "DSP", "Geringeres Overflow-Risiko."],
+        ["Lattice / Ladder", "Geringe Koeffizientenempfindlichkeit", "Struktur", "Sprachcodierung."],
+        ["Festkomma vs. Gleitkomma", "Dynamik vs. Kosten/Latenz", "Hardware", "Skalierung nötig."],
+        ["Overflow & Saturation", "Begrenzung statt Wrap-Around", "Sicherheit", "Verhindert Knacken."],
+        ["Dithering", "Zufallsrauschen zur Linearisierung", "Quantisierung", "Vermeidet harmonische Artefakte."],
+        ["Skalierung (L₁ / L_∞)", "Verhindert interne Überläufe", "Design", "Normschranken."],
+        ["Koeffizientenquantisierung", "Verschiebung von Polen/Nullstellen", "Präzision", "Biquads nutzen."],
+        ["SIMD / Vektorisierung", "Parallele Sample-Verarbeitung", "Software", "Cache-Ausrichtung."]
+      ]],
+      ["DSP", "Adaptive Filter & Schätzung", [
+        ["LMS-Algorithmus", "Least Mean Squares, stochastischer Gradient", "Adaptiv", "Einfach, schrittweitenabhängig."],
+        ["NLMS", "Normierter LMS für schwankende Pegel", "Adaptiv", "Stabilere Konvergenz."],
+        ["RLS", "Recursive Least Squares", "Schnell", "Höherer Rechenaufwand."],
+        ["Systemidentifikation (Adapt.)", "Filter lernt unbekannte Strecke", "Echo/Akustik", "Parallelstruktur."],
+        ["Störunterdrückung (ANC)", "Referenzmikrofon kompensiert Lärm", "Audio", "Kausalität prüfen."],
+        ["Wiener-Filter", "Optimaler linearer Schätzer im MSE-Sinn", "Statistik", "Benötigt AKF/KKF."],
+        ["Kalman-Filter", "Rekursiver Zustandsschätzer mit Rauschen", "Navigation", "Prädiktion & Update."],
+        ["EKF / UKF", "Erweiterte Kalman-Filter für Nichtlinearität", "Sensorfusion", "Sigma-Punkte."],
+        ["Leaky LMS", "Verhindert Drift der Gewichte", "Stabilität", "Regularisierung."],
+        ["Misadjustment", "Überschüssiger MSE im eingeschwungenen Zustand", "Güte", "Abhängig von μ."]
+      ]],
+      ["DSP", "Multirate-Signalverarbeitung", [
+        ["Dezimation", "Tiefpass + Ausdünnung um Faktor M", "Downsample", "Spart Folge-Rechenzeit."],
+        ["Interpolation", "Nullen einfügen + Tiefpass um Faktor L", "Upsample", "Erhöht Rate."],
+        ["Rationales Resampling", "Faktor L/M (z. B. 44,1 → 48 kHz)", "Audio", "Kombination L und M."],
+        ["Noble Identities", "Vertauschung von Filter & Rate-Änderung", "Äquivalenz", "Polyphasen-Basis."],
+        ["Spiegelbandfilter (QMF)", "Quadrature Mirror Filterbank", "Subband", "Aliasing-Kompensation."],
+        ["CIC-Filter", "Cascaded Integrator-Comb ohne Multipl.", "Hardware", "Hohe Raten, Droop."],
+        ["Halfband-Filter", "Fast jeder 2. Koeffizient ist null", "Effizient", "Für Faktor 2."],
+        ["Farrow-Filter", "Fraktionale Verzögerung", "Synchron", "Polynom-Interpolation."],
+        ["Sample-Rate-Converter", "Asynchrone Ratenanpassung", "PLL", "Taktdrift."],
+        ["Droop-Kompensation", "Ausgleich des CIC-Abfalls", "Filter", "Inverses FIR."]
+      ]],
+      ["DSP", "Digitale Regelungstechnik", [
+        ["Abtastregler", "Zeitdiskreter Regler im geschlossenen Kreis", "Steuerung", "Tustin / ZOH."],
+        ["Tustin (Bilinear)", "Erhält Stabilität bei Diskretisierung", "Entwurf", "Frequenz-Warping."],
+        ["Diskreter PID", "Positions- vs. Geschwindigkeitsform", "Praxis", "Anti-Windup."],
+        ["Jury-Stabilitätskriterium", "Algebraischer Test in z-Ebene", "Stabilität", "Analog zu Hurwitz."],
+        ["Deadbeat-Regelung", "Einstellung in endlichen Schritten", "Schnell", "Empfindlich gegen Modellfehler."],
+        ["Zustandsregler (Pole Placement)", "Rückführung aller Zustandsvariablen", "Moderne", "Beobachter nötig."],
+        ["LQR", "Optimaler quadratischer Regler", "Kosten", "Balance Energie & Fehler."],
+        ["MPC (Model Predictive)", "Optimiert über Prädiktionshorizont", "Constraints", "Echtzeit-QP."],
+        ["Verzögerung durch Rechenzeit", "1 Sample Latenz im Kreis", "Timing", "Senkt Phasenreserve."],
+        ["Anti-Aliasing & Reconstruction", "Filter an Ein-/Ausgang des Reglers", "Hardware", "Vermeidet Schwebungen."]
+      ]],
+      ["DSP", "Kommunikations- & Informationstheorie", [
+        ["Entropie H(X)", "Mittlerer Informationsgehalt in Bit", "Quelle", "Untergrenze für Kompression."],
+        ["Kanalkapazität (Shannon)", "Maximale fehlerfreie Datenrate", "Kanal", "C = B log₂(1 + SNR)."],
+        ["Matched Filter", "Optimaler Empfänger für AWGN", "Detektion", "Maximiert SNR."],
+        ["ISI (Inter-Symbol-Interference)", "Verschmierung benachbarter Symbole", "Übertragung", "Nyquist-Kriterium."],
+        ["Kanalcodierung", "Redundanz zur Fehlererkennung/-korrektur", "Zuverlässigkeit", "CRC, LDPC, Polar."],
+        ["Spreizband (CSS/FHSS)", "Verteilt Energie über breites Band", "Robustheit", "Störfestigkeit."],
+        ["Basisband-Äquivalent", "Komplexe Darstellung von RF-Signalen", "DSP", "Reduziert Abtastrate."],
+        ["Synchronisation", "Takt-, Träger- & Rahmenrückgewinnung", "Empfänger", "PLL / Costas-Loop."],
+        ["Diversity", "Nutzung mehrerer Pfade/Antennen", "Fading", "MRC / MIMO."],
+        ["BER", "Bit Error Rate über SNR", "Metrik", "Wasserfallkurve."]
+      ]],
+      ["DSP", "Akustik, Audio & Sprachverarbeitung", [
+        ["Impulsantwort eines Raums (RIR)", "Direktschall, frühe Reflexionen, Nachhall", "Akustik", "Faltungshall."],
+        ["RT60", "Nachhallzeit bis −60 dB Abfall", "Raum", "Sprachverständlichkeit."],
+        ["Maskierung (Psychoakustik)", "Lautes Signal verdeckt leises Nachbarsignal", "Codec", "Wahrnehmungsgrenze."],
+        ["Beamforming", "Richtwirkung durch Mikrofon-Arrays", "Array", "Delay-and-Sum, MVDR."],
+        ["AEC", "Acoustic Echo Cancellation", "Telekommun.", "Adaptiver Filter."],
+        ["Pitch / Grundfrequenz", "Tonhöhe stimmhafter Sprachlaute", "Sprache", "Autokorrelation / Cepstrum."],
+        ["Formanten", "Resonanzen des Vokaltrakts", "Sprache", "LPC-Spektrum."],
+        ["LPC", "Linear Predictive Coding", "Kompression", "Sprachsynthese."],
+        ["Loudness (LUFS)", "Wahrgenommene Lautstärke", "Broadcast", "Normiert Pegel."],
+        ["Crossfade", "Überblendung ohne Knackgeräusche", "Schnitt", "Equal-Power."]
+      ]],
+      ["DSP", "Bild- & Videoverarbeitung (Signal-Sicht)", [
+        ["2D-Faltungskern", "Sobel, Gauß, Laplacian", "Filter", "Kanten & Glättung."],
+        ["Histogramm-Ausgleich", "Spreizung der Grauwertverteilung", "Kontrast", "Lokales CLAHE."],
+        ["Morphologie", "Erosion, Dilatation, Opening, Closing", "Binär", "Strukturelemente."],
+        ["Kantendetektion (Canny)", "Gradient + Non-Max-Suppression + Hysterese", "Merkmale", "Dünne Kanten."],
+        ["Pyramid / Scale-Space", "Multiskalen-Darstellung von Bildern", "Tracking", "Gauß-Pyramide."],
+        ["Optischer Fluss", "Bewegungsschätzung zwischen Frames", "Video", "Lucas-Kanade, Horn-Schunck."],
+        ["Block-Matching", "Bewegungskompensation für Kompression", "Codec", "Makroblöcke."],
+        ["Demosaicing", "Rekonstruktion aus Bayer-Pattern", "Kamera", "Farbinterpolation."],
+        ["PSNR / SSIM", "Qualitätsmetriken für Bilder", "Bewertung", "Strukturelle Ähnlichkeit."],
+        ["Ringing / Halo", "Artefakte durch harte Frequenzschnitte", "Spektrum", "Glattere Filter."],
+      ]],
+      ["DSP", "Echtzeit-DSP & Hardware-Architekturen", [
+        ["Latenzbudget", "Summe aller Verzögerungen im Pfad", "Echtzeit", "Audio/Regelung."],
+        ["DMA", "Direkter Speicherzugriff ohne CPU-Last", "Interface", "Ringpuffer."],
+        ["Double Buffering", "Ping-Pong-Puffer für DMA & Compute", "Streaming", "Verhindert Dropouts."],
+        ["Cache-Lokalität", "Sequenzielle Zugriffe, wenig Branching", "Performance", "Memory-Bound."],
+        ["Fixed-Point-Arithmetik", "Q-Formate (z. B. Q15, Q31)", "Embedded", "Kein FPU nötig."],
+        ["FPGA-Pipelines", "Parallelität durch getaktete Stufen", "Hardware", "Deterministische Latenz."],
+        ["Watchdog & Fail-Safe", "Überwachung und sicherer Zustand", "Zuverlässigkeit", "Industrial."],
+        ["Jitter-Messung", "Time Interval Error", "Takt", "PLL-Design."],
+        ["Profiling", "Messung von Cycles/Sample", "Optimierung", "Hotspot-Analyse."],
+        ["Determinismus", "Feste Worst-Case Execution Time (WCET)", "Sicherheit", "Keine Garbage Collection."]
+      ]],
+      ["DSP", "Sensorfusion & Tracking", [
+        ["IMU (Gyro + Accel)", "Drehraten und Beschleunigungen", "Trägheit", "Drift-Kompensation."],
+        ["Komplementärfilter", "Hochpass Gyro + Tiefpass Accel", "Lage", "Einfach & robust."],
+        ["Madgwick / Mahony", "Quaternionen-Orientierungsfilter", "Embedded", "Geringer Aufwand."],
+        ["GNSS + INS", "Kopplung von Satellit und Trägheit", "Navigation", "Überbrückt Ausfälle."],
+        ["Sensor-Kalibrierung", "Bias, Scale, Misalignment", "Genauigkeit", "Vorverarbeitung."],
+        ["Ausreißer-Rejection", "Chi-Quadrat-Gate / RANSAC", "Robustheit", "Schützt Filter."],
+        ["Multi-Target-Tracking", "Assoziation von Messungen zu Zielen", "Radar/Lidar", "Kalman-Bank."],
+        ["Partikelfilter (SMC)", "Nicht-gaußsche Verteilungen", "Lokalisierung", "Resampling."],
+        ["Covariance-Intersection", "Konservative Fusion bei Korrelation", "Dezentral", "Verhindert Overconfidence."],
+        ["Zeitstempel-Synchronisation", "PTP / NTP / Hardware-Trigger", "Fusion", "Verhindert Lag-Fehler."]
+      ]],
+      ["DSP", "Verifikation, Simulation & Tests", [
+        ["Bit-Exactness", "Identische Bits zwischen Referenz & Ziel", "DSP", "Festkomma-Validierung."],
+        ["Sweep / Chirp-Test", "Frequenzgangmessung mit Anregung", "System", "SNR-Vorteil."],
+        ["Impulse-Response-Check", "Vergleich mit analytischer h(t)", "LTI", "Kausalität & Länge."],
+        ["HIL / SIL", "Hardware- und Software-in-the-Loop", "Regelung", "Sichere Tests."],
+        ["Regression-Suite", "Automatisierte Testsignale", "Qualität", "Verhindert Drift."],
+        ["THD+N-Messung", "Gesamtklirrfaktor inklusive Rauschen", "Audio", "Linearität."],
+        ["Step-Response-Spec", "Abnahme von Überschwingen & t_s", "Dynamik", "Anforderungen."],
+        ["Margin-Audit", "Prüfung von Phasen- & Gain-Reserve", "Stabilität", "Worst-Case."],
+        ["Overflow-Injection", "Test auf Sättigung & Wrap-Around", "Robustheit", "Sicherheit."],
+        ["Dokumentation & Traceability", "Anforderungen zu Modellen & Tests", "Normung", "ISO/IEC."]
+      ]],
+      ["DSP", "Abschlusstest: Gesamtbild Signale & Systeme", [
+        ["Signalbasis", "Energie, Leistung, Dirac, Symmetrie", "Zeit", "Klassifikation."],
+        ["LTI & Faltung", "Kausalität, BIBO, Overlap-Add", "Systeme", "Impulsantwort."],
+        ["Zustandsraum", "A, B, C, D, Kalman", "Dynamik", "Steuerbarkeit."],
+        ["Transformationen", "FS, FT, Laplace, z, DFT", "Frequenz", "ROC & Pole."],
+        ["Abtastung", "Nyquist, Aliasing, Sigma-Delta", "Digital", "Rekonstruktion."],
+        ["FIR & IIR", "Lineare Phase, Biquads, Tustin", "Filter", "Strukturen."],
+        ["Adaptiv & Schätzung", "LMS, RLS, Kalman", "Statistik", "Tracking."],
+        ["Multirate", "Dezimation, Polyphasen, CIC", "Rate", "Resampling."],
+        ["Regelung", "PID, Nyquist, MPC", "Kreis", "Stabilität."],
+        ["Echtzeit & Fusion", "DMA, Fixed-Point, IMU", "Praxis", "Determinismus."]
+      ]]
+    ];
+
+    const LESSONS = RAW_TOPICS.map(([area, title, rows], idx) => ({
+      id: idx + 1,
+      area,
+      title,
+      items: rows.map(([term, def, hint, exp]) => ({ term, def, hint, exp }))
+    }));
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items.map(it => ({ ...it, area: l.area })));
+    const DEF_POOL_BY_AREA = {};
+    const TERM_POOL_BY_AREA = {};
+    for (const it of ALL_ITEMS) {
+      if (!DEF_POOL_BY_AREA[it.area]) DEF_POOL_BY_AREA[it.area] = new Set();
+      if (!TERM_POOL_BY_AREA[it.area]) TERM_POOL_BY_AREA[it.area] = new Set();
+      DEF_POOL_BY_AREA[it.area].add(it.def);
+      TERM_POOL_BY_AREA[it.area].add(it.term);
+    }
+    const DEF_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.def)));
+    const TERM_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.term)));
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+    function stopSpeaking() {
+      if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus("Lese vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildLessonSession(lesson) {
+      const picked = shuffleArray(lesson.items).slice(0, LESSON_SIZE);
+      const areaDefs = Array.from(DEF_POOL_BY_AREA[lesson.area] || DEF_POOL_ALL);
+      const areaTerms = Array.from(TERM_POOL_BY_AREA[lesson.area] || TERM_POOL_ALL);
+      return picked.map(item => {
+        const termToDef = Math.random() < 0.5;
+        const prompt = termToDef ? `Was beschreibt '${item.term}'?` : `Welcher Begriff passt zu: '${item.def}'?`;
+        const directionLabel = termToDef ? "Begriff → Definition" : "Definition → Begriff";
+        const correctAnswer = termToDef ? item.def : item.term;
+        const pool = termToDef ? areaDefs : areaTerms;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { term: item.term, def: item.def, q: prompt, directionLabel, hint: item.hint, exp: item.exp, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+
+    const STORAGE_KEY = "signale_systeme_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) { if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== LESSON_SIZE) state.sessionQuestions = buildLessonSession(lesson); }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.area === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.area}</span><span>${isCompleted ? `✓ ${best ?? ""}/${LESSON_SIZE}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, area) { el.className = `level-badge lvl-${area}`; el.textContent = area; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentAreaBadge"), lesson.area);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryAreaBadge"), lesson.area);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        document.getElementById("summaryMessage").textContent = state.currentSessionScore === totalQ
+          ? `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`
+          : "Gut gemacht! Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.area} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => speakSingleText(`${qObj.q} ${qObj.opts.join(". ")}`, "de-DE", speakQBtn);
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1;
+        feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      document.getElementById("feedbackExplain").textContent = `${qObj.term}: ${qObj.def} · ${qObj.exp}`;
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      speakFeedbackBtn.onclick = () => speakSingleText(`${qObj.term}. ${qObj.exp}`, "de-DE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false; state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#areaFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.area;
+          ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.area === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate && window.google.translate.TranslateElement) {
+        new window.google.translate.TranslateElement({ pageLanguage: "de", includedLanguages: "de,en,tr,fr,es,it,ar", layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE }, "google_translate_element");
+      }
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
+
