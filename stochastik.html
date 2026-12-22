@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stochastik Lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #2563eb; --accent-hover: #1d4ed8;
+      --success: #22c55e; --error: #f43f5e; --border: #334155; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #172554 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; background: rgba(30, 41, 59, 0.88); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--accent);
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .translate-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; min-height: 36px; display: flex; align-items: center;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #38bdf8, #22c55e); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 24px; max-height: 260px; overflow-y: auto;
+      padding: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .chip-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card { background: rgba(30, 41, 59, 0.94); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .lvl-PROB { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-DIST { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-STAT { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-STOC { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+    .question-text { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 0.98rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn { background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc; width: 48px; border-radius: 12px; display: grid; place-items: center; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">STO</div>
+        <div>
+          <h1>Stochastik Lernen</h1>
+          <p>50 Lektionen · je 10 Fragen (500 Aufgaben) · Wahrscheinlichkeit, Verteilungen, Statistik & Prozesse</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="translate-box" id="google_translate_element" aria-label="Google Übersetzer"></div>
+        <div class="stats-bar">
+          <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+          <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+          <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="areaFilters">
+        <button class="btn-filter active" data-area="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-area="PROB">Wahrscheinlichkeit (1–12)</button>
+        <button class="btn-filter" data-area="DIST">Verteilungen & Grenzwerte (13–24)</button>
+        <button class="btn-filter" data-area="STAT">Statistik & Tests (25–36)</button>
+        <button class="btn-filter" data-area="STOC">Prozesse & Bayes (37–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-PROB" id="currentAreaBadge">PROB</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Begriff & Definition</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-PROB" id="summaryAreaBadge">PROB</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+    const RAW_TOPICS = [
+      // 1-12: PROB (Wahrscheinlichkeit)
+      ["PROB", "Ereignisräume & Kolmogorow-Axiome", [
+        ["Ergebnisraum Ω", "Menge aller möglichen Elementarereignisse", "Grundlage", "Ausgangspunkt jedes Zufallsexperiments."],
+        ["Ereignis A ⊆ Ω", "Teilmenge des Ergebnisraums (messbar in Σ)", "Mengenlehre", "Elementarereignis ist einelementig."],
+        ["σ-Algebra Σ", "Familie von Teilmengen, abgeschlossen unter Komplement & abzählbaren Vereinigungen", "Maßtheorie", "Definiert zulässige Ereignisse."],
+        ["Wahrscheinlichkeitsmaß P", "Normiertes, nicht-negatives, σ-additives Maß mit P(Ω) = 1", "Axiom", "Kolmogorow-Axiomatik."],
+        ["Gegenereignis Aᶜ", "Ω \\ A mit P(Aᶜ) = 1 - P(A)", "Komplement", "Oft schneller als direkte Berechnung."],
+        ["Disjunkte Ereignisse", "A ∩ B = ∅ ⇒ P(A ∪ B) = P(A) + P(B)", "Additivität", "Gegenseitig ausschließend."],
+        ["Additionssatz", "P(A ∪ B) = P(A) + P(B) - P(A ∩ B)", "Inklusion", "Korrigiert doppelte Zählung."],
+        ["Stetigkeit von unten", "A_n ↑ A ⇒ P(A_n) ↑ P(A)", "Limes", "Folge aus σ-Additivität."],
+        ["Stetigkeit von oben", "A_n ↓ A ⇒ P(A_n) ↓ P(A)", "Limes", "Gilt für endliche Maße."],
+        ["Laplace-Experiment", "Gleichverteilung auf endlichem Ω: P(A) = |A|/|Ω|", "Klassisch", "Symmetrieannahme."]
+      ]],
+      ["PROB", "Kombinatorik & Urnenmodelle", [
+        ["Permutation ohne Wiederholung", "Anordnung von n Elementen: n!", "Reihenfolge", "Fakultät."],
+        ["Variation ohne Zurücklegen", "Geordnete Stichprobe k aus n: n!/(n-k)!", "Stichprobe", "Fallende Faktorielle."],
+        ["Variation mit Zurücklegen", "Geordnete Ziehung mit Wiederholung: n^k", "Ziehen", "z. B. PIN-Codes."],
+        ["Kombination ohne Zurücklegen", "Ungeordnete Stichprobe: C(n,k) = n!/(k!(n-k)!)", "Binomial", "Anzahl k-elementiger Teilmengen."],
+        ["Kombination mit Zurücklegen", "Stars-and-Bars: C(n+k-1, k)", "Verteilung", "Kugeln in Urnen."],
+        ["Multinomialkoeffizient", "n! / (k_1! · … · k_m!)", "Gruppen", "Aufteilung in m Klassen."],
+        ["Urne mit Zurücklegen", "Unabhängige Ziehungen mit konstanter Trefferquote", "Modell", "Führt zur Binomialverteilung."],
+        ["Urne ohne Zurücklegen", "Abhängige Ziehungen ohne Ersatz", "Modell", "Führt zur hypergeometrischen Verteilung."],
+        ["Schubfachprinzip (probabilistisch)", "Mindestens ein Ergebnis hat P ≥ 1/n", "Existenz", "Nicht-verschwindender Mittelwert."],
+        ["Inklusions-Exklusions-Prinzip", "Alternierende Summe von Schnittwahrscheinlichkeiten", "Abzählung", "Verallgemeinerter Additionssatz."]
+      ]],
+      ["PROB", "Bedingte Wahrscheinlichkeit & Unabhängigkeit", [
+        ["Bedingte Wahrscheinlichkeit", "P(A | B) = P(A ∩ B) / P(B) für P(B) > 0", "Aktualisierung", "Schränkt den Raum auf B ein."],
+        ["Multiplikationssatz", "P(A ∩ B) = P(A | B) · P(B)", "Kettenregel", "Zerlegt gemeinsame Ereignisse."],
+        ["Totale Wahrscheinlichkeit", "P(B) = ∑ P(B | A_i) P(A_i) bei Zerlegung {A_i}", "Partition", "Gewichteter Durchschnitt."],
+        ["Satz von Bayes", "P(A_i | B) = P(B | A_i) P(A_i) / P(B)", "Inversion", "A-posteriori aus A-priori."],
+        ["Stochastische Unabhängigkeit", "P(A ∩ B) = P(A) · P(B)", "Produktregel", "Information von B ändert A nicht."],
+        ["Paarweise Unabhängigkeit", "Alle Paare sind unabhängig", "Schwächer", "Impliziert nicht gegenseitige Unabhängigkeit."],
+        ["Gegenseitige Unabhängigkeit", "Faktorisierung für alle Teilmengen ≥ 2", "Stark", "Erforderlich für Produktmaße."],
+        ["Bedingte Unabhängigkeit", "P(A ∩ B | C) = P(A | C) P(B | C)", "Markow", "Trennt nach Gegebenem C."],
+        ["Simpson-Paradoxon", "Trend kehrt sich bei Aggregation um", "Kausalität", "Verdeckte Confounder."],
+        ["Likelihood-Ratio", "P(B | H_1) / P(B | H_0)", "Evidenz", "Bayes-Faktor."]
+      ]],
+      ["PROB", "Zufallsvariablen & Verteilungsfunktionen", [
+        ["Zufallsvariable X", "Messbare Abbildung Ω → ℝ", "Abstraktion", "Numerische Auswertung von Zufall."],
+        ["Kumulative Verteilungsfunktion", "F_X(x) = P(X ≤ x)", "Monotonie", "Rechtsseitig stetig, 0 → 1."],
+        ["Diskrete Zufallsvariable", "Abzählbarer Träger mit Wahrscheinlichkeitsfunktion p(x)", "Zählmaß", "Summe der Massen ist 1."],
+        ["Stetige Zufallsvariable", "Besitzt Dichte f mit P(X ∈ B) = ∫_B f(x) dx", "Lebesgue", "P(X = x) = 0."],
+        ["Quantilfunktion F⁻¹", "inf{x : F(x) ≥ α}", "Simulation", "Inversionsmethode."],
+        ["Träger (Support)", "Kleinste abgeschlossene Menge mit P(X ∈ S) = 1", "Bereich", "Mögliche Werte."],
+        ["Singuläre Verteilung", "Stetige CDF, aber keine Dichte bzgl. Lebesgue", "Fraktal", "z. B. Cantor-Verteilung."],
+        ["Gemischte Verteilung", "Kombination aus Punktmassen und Dichte", "Praxis", "z. B. zensierte Daten."],
+        ["Transformation Y = g(X)", "Verteilung von g(X) über Pushforward-Maß", "Variablenwechsel", "Jacobi-Determinante im ℝ^d."],
+        ["Gleichverteilung (stetig)", "Konstante Dichte auf [a, b]", "Basis", "Referenz für RNGs."]
+      ]],
+      ["PROB", "Erwartungswert, Varianz & Momente", [
+        ["Erwartungswert E[X]", "Lebesgue-Integral ∫ X dP (falls absolut integrabel)", "Lage", "Linearer Operator."],
+        ["Linearität von E", "E[aX + bY] = aE[X] + bE[Y]", "Kernregel", "Gilt auch bei Abhängigkeit."],
+        ["LOTUS", "E[g(X)] = ∫ g(x) dP_X(x)", "Rechenregel", "Kein Gesetz von g(X) nötig."],
+        ["Varianz Var(X)", "E[(X - E[X])²] = E[X²] - (E[X])²", "Streuung", "Quadratische Abweichung."],
+        ["Standardabweichung σ", "√Var(X)", "Einheit", "Gleiche Dimension wie X."],
+        ["k-tes Moment", "E[X^k]", "Charakterisierung", "Bestimmt unter Bedingungen die Verteilung."],
+        ["Zentrales Moment", "E[(X - μ)^k]", "Form", "Schiefe und Wölbung."],
+        ["Schiefe (Skewness)", "Normiertes 3. zentrales Moment", "Asymmetrie", "Links- vs. rechtsschief."],
+        ["Kurtosis (Wölbung)", "Normiertes 4. zentrales Moment", "Tail-Gewicht", "Heavy Tails vs. leicht."],
+        ["Momenterzeugende Funktion", "M_X(t) = E[e^{tX}]", "Laplace", "Eindeutigkeit in Umgebung von 0."]
+      ]],
+      ["PROB", "Kovarianz, Korrelation & Bedingte Erwartung", [
+        ["Kovarianz Cov(X,Y)", "E[(X - μ_X)(Y - μ_Y)]", "Lineare Kopplung", "Symmetrisch und bilinear."],
+        ["Korrelationskoeffizient ρ", "Cov(X,Y) / (σ_X σ_Y) ∈ [-1, 1]", "Normiert", "Dimensionslos."],
+        ["Unkorreliertheit", "Cov(X,Y) = 0", "Schwächer", "Folgt aus Unabhängigkeit, nicht umgekehrt."],
+        ["Varianz einer Summe", "Var(X+Y) = Var(X) + Var(Y) + 2Cov(X,Y)", "Additivität", "Vereinfacht bei Unkorreliertheit."],
+        ["Bedingte Erwartung E[X | G]", "G-messbare Projektion in L²", "Schätzung", "Beste L²-Approximation."],
+        ["Turmeigenschaft", "E[E[X | G]] = E[X]", "Gesetz", "Iterierte Erwartung."],
+        ["Law of Total Variance", "Var(X) = E[Var(X|Y)] + Var(E[X|Y])", "Zerlegung", "Within + Between."],
+        ["Kovarianzmatrix Σ", "Symmetrisch, positiv semidefinit", "Multivariat", "Verallgemeinert Varianz."],
+        ["Mahalanobis-Distanz", "Skalierte euklidische Distanz mit Σ⁻¹", "Geometrie", "Berücksichtigt Korrelation."],
+        ["Regressionsfunktion", "r(x) = E[Y | X = x]", "Lernen", "Minimaler MSE."]
+      ]],
+      ["PROB", "Ungleichungen der Wahrscheinlichkeitstheorie", [
+        ["Markov-Ungleichung", "P(X ≥ a) ≤ E[X]/a für X ≥ 0, a > 0", "Schranke", "Nur 1. Moment nötig."],
+        ["Tschebyscheff-Ungleichung", "P(|X - μ| ≥ kσ) ≤ 1/k²", "Streuung", "Verteilungsfrei."],
+        ["Jensen-Ungleichung", "φ(E[X]) ≤ E[φ(X)] für konvexes φ", "Konvexität", "Basis für KL-Divergenz."],
+        ["Cauchy-Schwarz", "|E[XY]| ≤ √(E[X²]E[Y²])", "Hilbert", "Folgt |ρ| ≤ 1."],
+        ["Chernoff-Schranke", "P(X ≥ a) ≤ inf_{t>0} e^{-ta} M_X(t)", "Exponentiell", "Scharfe Tail-Abschätzung."],
+        ["Hoeffding-Ungleichung", "Konzentration beschränkter Summen", "Lernen", "PAC-Schranken."],
+        ["Azuma-Hoeffding", "Konzentration für Martingale", "Sequenzen", "Beschränkte Differenzen."],
+        ["Cantelli-Ungleichung", "Einseitige Tschebyscheff-Variante", "Asymmetrie", "Einseitige Tails."],
+        ["Borel-Cantelli (1.)", "∑ P(A_n) < ∞ ⇒ P(lim sup A_n) = 0", "Konvergenz", "Fast sicheres Ende."],
+        ["Borel-Cantelli (2.)", "Unabhängig & ∑ P(A_n) = ∞ ⇒ P(lim sup A_n) = 1", "Wiederkehr", "Unendlich oft."]
+      ]],
+      ["PROB", "Charakteristische Funktionen & Momente", [
+        ["Charakteristische Funktion", "φ_X(t) = E[e^{itX}]", "Fourier", "Existiert für jede ZV."],
+        ["Eindeutigkeitssatz", "φ_X = φ_Y ⇔ Verteilung(X) = Verteilung(Y)", "Identifikation", "Bijektion zu Gesetzen."],
+        ["Lévy-Stetigkeitssatz", "φ_{X_n} → φ punktweise ⇒ X_n ⇒ X", "Konvergenz", "Hauptsatz für Grenzwerte."],
+        ["Inversionsformel", "Rekonstruiert CDF aus φ_X", "Umkehrung", "Analytische Brücke."],
+        ["Faltung über φ", "φ_{X+Y}(t) = φ_X(t) φ_Y(t)", "Unabhängigkeit", "Produkt statt Faltung."],
+        ["Ableitungsregel", "φ_X^{(k)}(0) = i^k E[X^k]", "Momente", "Falls Moment existiert."],
+        ["Kumulantenerzeugende", "K_X(t) = log E[e^{tX}]", "Kumulanten", "Additiv für Unabhängige."],
+        ["Bochner-Satz", "Charakterisiert positive definite Funktionen", "Harmonisch", "Kerne."],
+        ["Plancherel / Parseval", "Energie-Erhaltung im Spektrum", "L²", "Orthogonalität."],
+        ["Stabilität", "Abgeschlossenheit unter Skalen-Summen", "Lévy", "α-stabile Gesetze."]
+      ]],
+      ["PROB", "Kopulas & Abhängigkeitsstrukturen", [
+        ["Kopula C", "Multivariate CDF mit Uniform(0,1)-Randverteilungen", "Abhängigkeit", "Trennt Rand und Kopplung."],
+        ["Sklar-Theorem", "Jede joint CDF lässt sich durch Kopula darstellen", "Fundament", "Eindeutig bei stetigen Rändern."],
+        ["Fréchet-Hoeffding-Schranken", "Untere und obere Extremkopula", "Grenzen", "Komonotonie & Gegenmonotonie."],
+        ["Gauß-Kopula", "Abhängigkeit über Korrelationsmatrix", "Finanzen", "Kein Tail-Dependence."],
+        ["t-Kopula", "Symmetrische Tail-Dependence", "Extreme", "Gemeinsame Schocks."],
+        ["Archimedische Kopula", "Über Generator-Funktion ψ", "Konstruktion", "Clayton, Gumbel, Frank."],
+        ["Rangkorrelation (Spearman)", "Monotone Abhängigkeit über Ränge", "Robust", "Kopula-Invariant."],
+        ["Kendall-Tau", "Konkordante minus diskordante Paare", "Ordinal", "Nicht-parametrisch."],
+        ["Tail-Dependence", "Gleichzeitige Extremwerte", "Risiko", "Obere/untere Koeffizienten."],
+        ["Empirical Copula", "Nicht-parametrische Schätzung", "Daten", "Rank-basiert."]
+      ]],
+      ["PROB", "Informationstheorie & Entropie", [
+        ["Shannon-Entropie H(X)", "-∑ p(x) log p(x)", "Unsicherheit", "Minimale mittlere Codelänge."],
+        ["Differentielle Entropie", "-∫ f(x) log f(x) dx", "Stetig", "Nicht koordinateninvariant."],
+        ["Kreuzentropie", "-∑ p(x) log q(x)", "Verlust", "Log-Loss."],
+        ["KL-Divergenz D_KL(P‖Q)", "∑ p(x) log(p(x)/q(x)) ≥ 0", "Abstand", "Nicht symmetrisch."],
+        ["Gegenseitige Information", "I(X;Y) = D_KL(P_{XY} ‖ P_X ⊗ P_Y)", "Abhängigkeit", "0 ⇔ Unabhängigkeit."],
+        ["Bedingte Entropie", "H(X|Y) = E[H(X|Y=y)]", "Kettenregel", "H(X,Y) = H(Y) + H(X|Y)."],
+        ["Gibbs-Ungleichung", "D_KL(P‖Q) ≥ 0", "Optimierung", "Gleichheit ⇔ P = Q."],
+        ["Jensen-Shannon-Divergenz", "Symmetrisierte, beschränkte Divergenz", "Metrik", "Wurzel ist Metrik."],
+        ["Datenverarbeitungs-Ungleichung", "X→Y→Z ⇒ I(X;Z) ≤ I(X;Y)", "Filterung", "Kein Informationsgewinn."],
+        ["Fano-Ungleichung", "Untere Schranke für Fehlerwahrscheinlichkeit", "Kodierung", "Informationstheorie."]
+      ]],
+      ["PROB", "Geometrische Wahrscheinlichkeit & Maße", [
+        ["Buffon-Nadel", "π-Schätzung über Schnittwahrscheinlichkeit", "Historisch", "Integralgeometrie."],
+        ["Bertrand-Paradoxon", "Mehrdeutigkeit bei zufälliger Sehne", "Modellwahl", "Gleichverteilung hängt vom Raum ab."],
+        ["Crofton-Formel", "Verbindet Längen/Flächen mit Schnitten", "Integral", "Geometrische Maße."],
+        ["Poisson-Punktprozess", "Unabhängige Zählungen in disjunkten Mengen", "Räumlich", "Stationär oder inhomogen."],
+        ["Voronoi-Tessellation", "Zellen nächster Punkte", "Struktur", "Stochastische Geometrie."],
+        ["Konvexe Hülle (zufällig)", "Erwartete Eckenzahl / Volumen", "Asymptotik", "Sylvester."],
+        ["Haar-Maß", "Invariantes Maß auf kompakten Gruppen", "Symmetrie", "Uniforme Rotationen."],
+        ["Random Geometric Graph", "Kanten nach Distanzschwelle", "Netzwerke", "Perkolation."],
+        ["Perkolationsschwelle", "Kritische Dichte für unendliche Komponente", "Phasen", "Statistische Physik."],
+        ["Monte-Carlo-Integration", "Schätzung von Integralen durch Stichproben", "Numerik", "Konvergenz O(n^{-1/2})."]
+      ]],
+      ["PROB", "Wiederholung: Grundlagen", [
+        ["Axiome & σ-Algebra", "Kolmogorow & Messbarkeit", "Fundament", "P(Ω) = 1."],
+        ["Kombinatorik", "Permutationen & Urnen", "Abzählung", "Binomialkoeffizient."],
+        ["Bayes & Unabhängigkeit", "Bedingte Gesetze", "Aktualisierung", "Totale Wahrscheinlichkeit."],
+        ["Zufallsvariablen", "CDF, Dichte & Träger", "Struktur", "Transformation."],
+        ["Momente", "Erwartungswert & Varianz", "Charakteristik", "Linearität."],
+        ["Ungleichungen", "Markov, Tschebyscheff, Jensen", "Schranken", "Konzentration."],
+        ["Charakteristische Fkt.", "Fourier & Lévy", "Analyse", "Faltung."],
+        ["Entropie & KL", "Informationstheorie", "Kodierung", "Gibbs."],
+        ["Kopulas", "Abhängigkeit", "Multivariat", "Sklar."],
+        ["Monte Carlo", "Simulation & Geometrie", "Numerik", "Stichproben."]
+      ]],
+      // 13-24: DIST (Verteilungen & Grenzwertsätze)
+      ["DIST", "Diskrete Standardverteilungen", [
+        ["Bernoulli-Verteilung", "P(X=1)=p, P(X=0)=1-p", "Binär", "E=p, Var=p(1-p)."],
+        ["Binomialverteilung Bin(n,p)", "Anzahl Treffer in n Bernoulli-Versuchen", "Zählen", "E=np, Var=np(1-p)."],
+        ["Poisson-Verteilung Pois(λ)", "Seltene Ereignisse im Intervall", "Raten", "E=λ, Var=λ."],
+        ["Geometrische Verteilung", "Versuche bis zum 1. Erfolg", "Gedächtnislos", "Diskrete Wartezeit."],
+        ["Negative Binomialverteilung", "Misserfolge bis r Erfolgen", "Überdispersion", "Verallgemeinert Geometrisch."],
+        ["Hypergeometrische Verteilung", "Ziehen ohne Zurücklegen", "Endlich", "Abhängige Ziehungen."],
+        ["Diskrete Gleichverteilung", "Gleiche Masse auf {1,…,N}", "Symmetrie", "Würfel."],
+        ["Multinomialverteilung", "Verallgemeinerung der Binomialverteilung", "Kategorien", "Negative Kovarianzen."],
+        ["Poisson-Approximation", "Bin(n,p) ≈ Pois(np) bei kleinem p", "Grenzwert", "Gesetz der seltenen Ereignisse."],
+        ["Rademacher-Verteilung", "Werte -1 und +1 mit je 1/2", "Vorzeichen", "Nullerwartung, Varianz 1."]
+      ]],
+      ["DIST", "Stetige Standardverteilungen", [
+        ["Normalverteilung N(μ,σ²)", "Gaußsche Glockenkurve", "Zentral", "Stabil unter Summen."],
+        ["Exponentialverteilung Exp(λ)", "Stetige Wartezeit, gedächtnislos", "Lebensdauer", "E=1/λ, Var=1/λ²."],
+        ["Gamma-Verteilung Γ(k,θ)", "Summe k unabhängiger Exp(θ)", "Wartezeit", "Verallgemeinert χ² und Exp."],
+        ["Beta-Verteilung Beta(α,β)", "Träger [0,1], flexibel", "Prior", "Konjugiert zu Binomial."],
+        ["Log-Normalverteilung", "exp(N(μ,σ²))", "Multiplikativ", "Rechtsschief, positiv."],
+        ["Weibull-Verteilung", "Flexible Ausfallrate (Hazard)", "Zuverlässigkeit", "Materialermüdung."],
+        ["Cauchy-Verteilung", "Kein Erwartungswert, heavy tails", "Gegenbeispiel", "Stabil, aber nicht L¹."],
+        ["Pareto-Verteilung", "Power-Law / 80-20-Regel", "Extreme", "Einkommen, Extremwerte."],
+        ["Laplace-Verteilung", "Doppelte Exponentialverteilung", "L¹-Norm", "Spitzer Gipfel."],
+        ["Logistic-Verteilung", "S-förmige CDF, Basis für Logit", "Klassifikation", "Ähnlich Normal."]
+      ]],
+      ["DIST", "Stichproben- & Prüfverteilungen", [
+        ["Chi-Quadrat-Verteilung χ²_k", "Summe von k quadrierten N(0,1)", "Varianz", "Spezialfall der Gamma-Verteilung."],
+        ["Student-t-Verteilung t_ν", "Z / √(χ²_ν / ν)", "Kleinstichprobe", "Schwerere Ränder als N(0,1)."],
+        ["F-Verteilung F_{d1,d2}", "Verhältnis zweier skalierter χ²", "ANOVA", "Varianzquotient."],
+        ["Standardnormalverteilung Z", "N(0, 1)", "Z-Score", "Referenz für Quantile."],
+        ["Non-zentrale χ²", "Mit Nichtzentralitätsparameter λ", "Power", "Teststärke."],
+        ["Wishart-Verteilung", "Matrix-Analogon zu χ²", "Multivariat", "Kovarianzmatrizen."],
+        ["Dirichlet-Verteilung", "Multivariate Verallgemeinerung von Beta", "Simplex", "Prior für Kategorien."],
+        ["Hotelling-T²", "Multivariates Analogon zu t²", "Tests", "Mittelwertvektoren."],
+        ["Freiheitsgrade ν", "Anzahl frei variierender Parameter", "Dimension", "Bestimmt Form."],
+        ["QQ-Plot", "Vergleich empirischer & theoretischer Quantile", "Diagnose", "Verteilungscheck."]
+      ]],
+      ["DIST", "Multivariate Verteilungen", [
+        ["Multivariate Normalverteilung", "Dichte durch μ und Σ bestimmt", "Standard", "Unkorreliert ⇔ unabhängig."],
+        ["Bedingte Normalverteilung", "Lineare Erwartung, konstante Kovarianz", "Kalman", "Schur-Komplement."],
+        ["Marginalisierung", "Projektion auf Teilvektor", "Abgeschlossen", "Bleibt normalverteilt."],
+        ["Sphärische Verteilung", "Rotationsinvariante Dichte", "Geometrie", "Richtung unabhängig von Radius."],
+        ["Elliptische Verteilung", "Affine Transformation sphärischer", "Portfolio", "Verallgemeinert Gauß."],
+        ["Multinomial-Dirichlet", "Konjugiertes Paar", "Bayes", "Glättung von Häufigkeiten."],
+        ["Gaußscher Prozess", "Jede endliche Randverteilung ist Gauß", "Funktionen", "Kernel-Methoden."],
+        ["Matrix-Normalverteilung", "Für zufällige Matrizen", "Struktur", "Kronecker-Kovarianz."],
+        ["von-Mises-Fisher", "Verteilung auf der Sphäre", "Direktional", "Winkeldaten."],
+        ["Copula-basierte Joints", "Flexible marginale + Kopula", "Modellierung", "Nicht-Gauß."]
+      ]],
+      ["DIST", "Konvergenzbegriffe von Zufallsvariablen", [
+        ["Konvergenz fast sicher (f.s.)", "P(lim X_n = X) = 1", "Pfadweise", "Stärkste Standardkonvergenz."],
+        ["Konvergenz in Wahrscheinlichkeit", "P(|X_n - X| > ε) → 0", "Maß", "Folgt aus f.s. und L^p."],
+        ["Konvergenz in L^p", "E[|X_n - X|^p] → 0", "Mittel", "Für p=2: quadratisches Mittel."],
+        ["Konvergenz in Verteilung (⇒)", "F_{X_n}(x) → F_X(x) an Stetigkeitsstellen", "Schwach", "Schwächste Standardkonvergenz."],
+        ["Slutsky-Lemma", "X_n ⇒ X, Y_n → c ⇒ X_n + Y_n ⇒ X + c", "Rechenregel", "Kombiniert Grenzwerte."],
+        ["Continuous Mapping Theorem", "g stetig, X_n ⇒ X ⇒ g(X_n) ⇒ g(X)", "Funktoren", "Gilt für alle Modi."],
+        ["Portmanteau-Theorem", "Äquivalenzen für schwache Konvergenz", "Topologie", "Beschränkte stetige Funktionen."],
+        ["Scheffé-Lemma", "L¹-Konvergenz von Dichten", "Totalvariation", "Gleichmäßige Konvergenz."],
+        ["Prokhorov-Satz", "Straffheit und relative Kompaktheit", "Existenz", "Teilfolgen."],
+        ["Dominierte Konvergenz", "Lebesgue-Satz für Erwartungswerte", "Integral", "Vertauscht Limes & E."]
+      ]],
+      ["DIST", "Gesetze der großen Zahlen (LLN)", [
+        ["Schwaches Gesetz (WLLN)", "X̄_n → μ in Wahrscheinlichkeit", "Mittelwert", "Benötigt endliche Varianz (bzw. Bedingungen)."],
+        ["Starkes Gesetz (SLLN)", "X̄_n → μ fast sicher", "Kolmogorow", "Nur E[|X|] < ∞ nötig."],
+        ["Ergodisches Gesetz", "Zeitmittel = Raummittel", "Stationär", "Verallgemeinert SLLN."],
+        ["Glivenko-Cantelli", "Gleichmäßige Konvergenz der empirischen CDF", "Fundament", "Empirische Prozesse."],
+        ["Khinchin-Bedingung", "i.i.d. mit endlichem Erwartungswert", "Standard", "Klassischer Fall."],
+        ["Cesàro-Mittel", "Glättung konvergenter Folgen", "Analyse", "Verbindet Reihen & Mittel."],
+        ["Truncations-Trick", "Abschneiden schwerer Tails im Beweis", "Technik", "Kolmogorow-Beweis."],
+        ["Simulation (LLN)", "Konsistenz von Monte-Carlo-Schätzern", "Praxis", "Fehler ~ σ/√n."],
+        ["Ausnahmen (Cauchy)", "Kein LLN ohne Erwartungswert", "Gegenbeispiel", "Mittel bleibt Cauchy."],
+        ["U-Statistiken (LLN)", "Konvergenz verallgemeinerter Mittel", "Schätzer", "Hoeffding."]
+      ]],
+      ["DIST", "Zentrale Grenzwertsätze (CLT)", [
+        ["Klassischer CLT", "√n (X̄_n - μ)/σ ⇒ N(0,1)", "Universalität", "Gilt für i.i.d. mit endlicher Varianz."],
+        ["Lindeberg-Feller-CLT", "Schwächste Bedingung für unabhängige Summanden", "Allgemein", "Kein identisches Gesetz nötig."],
+        ["Ljapunow-Bedingung", "Momentenbedingung für CLT", "Praxis", "Spezialfall von Lindeberg."],
+        ["Berry-Esseen-Ungleichung", "Konvergenzrate O(n^{-1/2})", "Fehler", "Schranke für CDF-Differenz."],
+        ["Delta-Methode", "Asymptotische Verteilung von g(T_n)", "Funktionen", "Linearisierung."],
+        ["Multivariater CLT", "Vektorielle Normalapproximation", "Kovarianz", "Mit Σ."],
+        ["Edgeworth-Entwicklung", "Korrekturen höherer Ordnung zum CLT", "Genauigkeit", "Schiefe & Kurtosis."],
+        ["Stetigkeitskorrektur", "±0.5 bei diskreten Approximationen", "Binomial", "Verbessert Näherung."],
+        ["CLT für Martingale", "Abhängige Differenzenfolgen", "Dynamik", "Zeitreihen."],
+        ["Freier CLT", "Halbkreisgesetz in freier Wahrscheinlichkeit", "Random Matrix", "Nicht-kommutativ."]
+      ]],
+      ["DIST", "Exponentialfamilien & Konjugation", [
+        ["Exponentialfamilie", "p(x|θ) = h(x) exp(η(θ)·T(x) - A(θ))", "Struktur", "Suffiziente Statistik fester Dimension."],
+        ["Natürlicher Parameter η", "Kanonische Parametrisierung", "Konvexität", "A(η) ist konvex."],
+        ["Log-Partition-Funktion A(η)", "Erzeugt Momente durch Ableiten", "Cumulanten", "A'(η) = E[T(X)]."],
+        ["Konjugierter Prior", "Posterior liegt in derselben Familie", "Bayes", "Analytische Updates."],
+        ["Bregman-Divergenz", "Dualität zu Exponentialfamilien", "Geometrie", "Verallgemeinert KL."],
+        ["GLM (Verallgemeinert)", "Link-Funktion verbindet μ und Xβ", "Regression", "Logit, Poisson."],
+        ["Minimal-suffizient", "Komprimiert Daten ohne Verlust", "Statistik", "Faktorisierungssatz."],
+        ["Vollständigkeit", "Keine nicht-trivialen Null-Schätzer", "Lehmann-Scheffé", "Eindeutigkeit."],
+        ["Dirichlet-Multinomial", "Overdispersed Counts", "Modell", "Compound."],
+        ["Beta-Binomial", "Modelliert Heterogenität", "Praxis", "Bayes-Glättung."]
+      ]],
+      ["DIST", "Extremwerttheorie & Heavy Tails", [
+        ["Fisher-Tippett-Gnedenko", "Grenzwertverteilungen von Maxima", "GEV", "Gumbel, Fréchet, Weibull."],
+        ["GEV-Parameter ξ", "Steuert Tail-Verhalten", "Klassifikation", "ξ=0 Gumbel, ξ>0 Fréchet."],
+        ["Pickands-Balkema-de Haan", "GPD für Überschreitungen (POT)", "Schwellen", "Generalized Pareto."],
+        ["Reguläre Variation", "Schwerer Tail x^{-α} L(x)", "Asymptotik", "Domain of Attraction."],
+        ["Subexponentielle Gesetze", "P(X_1+X_2 > x) ~ 2 P(X > x)", "Katastrophen", "Single Big Jump."],
+        ["Return Level", "Erwarteter Maximalwert pro Periode", "Hydrologie", "Risikoanalyse."],
+        ["Hill-Schätzer", "Schätzt Tail-Index α", "Schätzung", "Order Statistics."],
+        ["Block Maxima", "Maxima über feste Zeitfenster", "Sampling", "GEV-Fit."],
+        ["Peaks Over Threshold", "Werte über Schwelle u", "Effizienz", "Nutzt mehr Daten."],
+        ["VaR & CVaR", "Risikomaße im Tail", "Finanzen", "Expected Shortfall."]
+      ]],
+      ["DIST", "Ordnungsstatistiken & Empirische Gesetze", [
+        ["Ordnungsstatistik X_(k)", "k-kleinster Wert der Stichprobe", "Sortierung", "X_(1) Minimum, X_(n) Maximum."],
+        ["Spannweite (Range)", "X_(n) - X_(1)", "Streuung", "Empfindlich für Ausreißer."],
+        ["Interquartilsabstand IQR", "Q_3 - Q_1", "Robust", "Mittlere 50%."],
+        ["Empirische CDF F̂_n", "(1/n) ∑ 𝟙_{X_i ≤ x}", "Nicht-param.", "Treppenfunktion."],
+        ["DKW-Ungleichung", "Schranke für sup |F̂_n - F|", "Konzentration", "Verteilungsfrei."],
+        ["Beta-Verteilung der X_(k)", "Bei Uniform(0,1) ist X_(k) ~ Beta(k, n-k+1)", "Exakt", "Grundlage für Konfidenzintervalle."],
+        ["Median", "50%-Quantil", "Robustheit", "Bruchpunkt 0.5."],
+        ["Trimmed Mean", "Mittel nach Entfernen extremer Anteile", "Kompromiss", "Zwischen Mittel & Median."],
+        ["Winsorizing", "Kappen extremer Werte", "Vorverarbeitung", "Erhält Stichprobengröße."],
+        ["Ränge (Ranks)", "Positionen in sortierter Folge", "Non-parametrisch", "Invariant unter Monotonie."]
+      ]],
+      ["DIST", "Zufallsmatrizen & Hohe Dimensionen", [
+        ["Wigner-Halbkreisgesetz", "Spektraldichte symmetrischer Matrizen", "Spektrum", "Analogon zu CLT."],
+        ["Marchenko-Pastur", "Eigenwerte von X^T X / n", "Kovarianz", "High-Dimensional Stats."],
+        ["Tracy-Widom", "Verteilung des größten Eigenwerts", "Extreme", "Skaliert mit n^{-2/3}."],
+        ["Johnson-Lindenstrauss", "Zufallsprojektion erhält Distanzen", "Dimension", "Kompression."],
+        ["Spikes-Modell", "Signal + Rauschen in Kovarianz", "PCA", "BBP-Phasenübergang."],
+        ["Condition Number", "κ(A) = s_max / s_min", "Numerik", "Stabilität."],
+        ["Haar-Verteilung auf O(n)", "Uniforme orthogonale Matrizen", "Rotation", "Isotropie."],
+        ["Concentration of Measure", "Maß konzentriert sich um Äquator", "Geometrie", "Fluch der Dimension."],
+        ["Wishart-Spur", "Erwartete Kovarianz-Spur", "Momente", "Trace."],
+        ["Free Convolution", "Additive Faltung freier Gesetze", "Spektral", "R-Transformation."]
+      ]],
+      ["DIST", "Wiederholung: Verteilungen & Grenzwerte", [
+        ["Diskrete Gesetze", "Binomial, Poisson, Geometrisch", "Zählen", "Approximation."],
+        ["Stetige Gesetze", "Gauß, Exponential, Gamma", "Dichte", "Lebensdauer."],
+        ["Prüfverteilungen", "χ², t, F", "Inferenz", "Freiheitsgrade."],
+        ["Konvergenzmodi", "f.s., P, L^p, Verteilung", "Analyse", "Slutsky."],
+        ["LLN", "Schwaches & starkes Gesetz", "Mittel", "Konsistenz."],
+        ["CLT", "Glockenkurve & Lindeberg", "Grenzwert", "Berry-Esseen."],
+        ["Exponentialfamilien", "Suffizienz & Konjugation", "Struktur", "GLM."],
+        ["Extremwerte", "GEV & GPD", "Tails", "Risiko."],
+        ["Ordnungsstatistik", "Quantile & DKW", "Empirie", "Robustheit."],
+        ["Zufallsmatrizen", "Marchenko-Pastur", "Dimension", "Spektrum."]
+      ]],
+      // 25-36: STAT (Schätz- & Testtheorie)
+      ["STAT", "Stichproben, Momente & Konsistenz", [
+        ["Stichprobenmittel X̄", "(1/n) ∑ X_i", "Schätzer", "Erwartungstreu für μ."],
+        ["Stichprobenvarianz S²", "(1/(n-1)) ∑ (X_i - X̄)²", "Bessel", "Erwartungstreu für σ²."],
+        ["Bias (Verzerrung)", "E[θ̂] - θ", "Fehler", "0 ⇒ erwartungstreu."],
+        ["MSE", "E[(θ̂ - θ)²] = Var(θ̂) + Bias²", "Bias-Variance", "Zentrales Gütemaß."],
+        ["Konsistenz", "θ̂_n → θ in Wahrscheinlichkeit", "Asymptotik", "Wird mit n beliebig genau."],
+        ["Asymptotische Effizienz", "Erreicht Cramér-Rao-Schranke", "Optimalität", "Minimale Varianz."],
+        ["Momentenmethode", "Gleichsetzen theoretischer & empirischer Momente", "Schätzung", "Einfach, teils ineffizient."],
+        ["Robustheit", "Geringe Sensitivität gegen Ausreißer", "Praxis", "Einflussfunktion."],
+        ["Efficiency Ratio", "Var(θ̂_1) / Var(θ̂_2)", "Vergleich", "Relative Güte."],
+        ["Plug-in-Prinzip", "Ersetzt Parameter durch Schätzer", "Nicht-param.", "Funktionale."]
+      ]],
+      ["STAT", "Maximum-Likelihood & Fisher-Information", [
+        ["Likelihood-Funktion L(θ)", "Gemeinsame Dichte/Masse als Funktion von θ", "Daten", "Kein Maß in θ."],
+        ["Log-Likelihood ℓ(θ)", "log L(θ)", "Numerik", "Wandelt Produkte in Summen."],
+        ["MLE θ̂_MLE", "argmax_θ ℓ(θ)", "Schätzer", "Asymptotisch normal."],
+        ["Score-Funktion U(θ)", "∇_θ ℓ(θ)", "Ableitung", "Erwartungswert 0 am wahren θ."],
+        ["Fisher-Information I(θ)", "Var(U(θ)) = -E[∇² ℓ(θ)]", "Krümmung", "Informationsgehalt."],
+        ["Cramér-Rao-Schranke", "Var(θ̂) ≥ I(θ)⁻¹ (skalar)", "Untergrenze", "Effiziente Schätzer."],
+        ["Asymptotische Normalität", "√n(θ̂_MLE - θ) ⇒ N(0, I(θ)⁻¹)", "Inferenz", "Wald-Intervalle."],
+        ["Profile Likelihood", "Maximiert über Nuisance-Parameter", "Reduktion", "Likelihood-Ratio-Test."],
+        ["EM-Algorithmus", "Erwartungswert-Maximierung bei latenten Variablen", "Fehlende Daten", "Monotone Likelihood."],
+        ["Regularitätsbedingungen", "Träger unabhängig von θ, Glattheit", "Voraussetzung", "Für Cramér-Rao."]
+      ]],
+      ["STAT", "Suffizienz, Vollständigkeit & Rao-Blackwell", [
+        ["Suffiziente Statistik T(X)", "Bedingte Verteilung von X | T(X) hängt nicht von θ ab", "Kompression", "Kein Informationsverlust."],
+        ["Faktorisierungs-Satz", "p(x|θ) = g(T(x), θ) h(x)", "Kriterium", "Charakterisiert Suffizienz."],
+        ["Rao-Blackwell-Satz", "E[θ̃ | T] hat ≤ MSE als θ̃", "Verbesserung", "Nutzt Suffizienz."],
+        ["Lehmann-Scheffé-Satz", "Vollständig & suffizient ⇒ UMVUE", "Eindeutigkeit", "Beste erwartungstreue Schätzung."],
+        ["UMVUE", "Uniformly Minimum Variance Unbiased Estimator", "Optimal", "Unter allen Unbiased."],
+        ["Ancillary Statistic", "Verteilung hängt nicht von θ ab", "Konditionierung", "Basu-Theorem."],
+        ["Basu-Theorem", "Vollständig suffizient ⊥ ancillary", "Unabhängigkeit", "Eleganter Satz."],
+        ["Minimal-Suffizienz", "Gröbste suffiziente Partition", "Kompression", "Eindeutig bis Bijektion."],
+        ["Exponential-Suffizienz", "∑ T_i(X_i)", "Dimension", "Konstante Zahl."],
+        ["Information Bottleneck", "Kompression mit Ziel-Erhalt", "Lernen", "Verallgemeinerung."]
+      ]],
+      ["STAT", "Konfidenzintervalle & Bootstrap", [
+        ["Konfidenzintervall", "Zufallsintervall mit P(θ ∈ I_n) ≥ 1 - α", "Unsicherheit", "Überdeckungsgrad 1 - α."],
+        ["t-Konfidenzintervall", "Für μ bei unbekanntem σ (Normaldaten)", "Exakt", "Nutzt t-Quantile."],
+        ["Wald-Intervall", "θ̂ ± z_{1-α/2} SE(θ̂)", "Asymptotisch", "Basiert auf MLE."],
+        ["Wilson-Intervall", "Für Proportionen ohne Randprobleme", "Binomial", "Besser als Wald."],
+        ["Nonparametrischer Bootstrap", "Resampling mit Zurücklegen aus Daten", "Simulation", "Schätzt Verteilung von T̂."],
+        ["Parametrischer Bootstrap", "Ziehen aus geschätztem Modell F̂_θ", "Modell", "Nutzt Struktur."],
+        ["BCa-Bootstrap", "Bias- und Beschleunigungskorrektur", "Genauigkeit", "Second-order accurate."],
+        ["Jackknife", "Leave-one-out Resampling", "Bias", "Vorläufer des Bootstrap."],
+        ["Credible Interval", "Bayes-Intervall aus Posterior", "A-posteriori", "Direkte Wahrscheinlichkeit."],
+        ["Konfidenzband", "Simultanes Intervall für Funktion/CDF", "Kolmogorow", "Gleichmäßig."]
+      ]],
+      ["STAT", "Hypothesentests & Fehlerarten", [
+        ["Nullhypothese H₀", "Ausgangsannahme / Status quo", "Test", "Wird unter Annahme geprüft."],
+        ["Alternativhypothese H₁", "Gegenhypothese", "Test", "Ein- oder zweiseitig."],
+        ["Fehler 1. Art (α)", "P(verwerfe H₀ | H₀ wahr)", "Signifikanz", "Falsch-positiv."],
+        ["Fehler 2. Art (β)", "P(behalte H₀ | H₁ wahr)", "Sensitivität", "Falsch-negativ."],
+        ["Macht (Power)", "1 - β = P(verwerfe H₀ | H₁ wahr)", "Teststärke", "Hängt von Effektgröße & n ab."],
+        ["p-Wert", "P(T ≥ t_obs | H₀) (rechtsseitig)", "Evidenz", "Kein Posterior von H₀."],
+        ["Kritischer Bereich", "Ablehnungsregion mit Größe ≤ α", "Entscheidung", "Teststatistik-Schwelle."],
+        ["Einseitiger Test", "Prüft Richtung (z. B. θ > θ₀)", "Fokus", "Höhere Power in Richtung."],
+        ["Zweiseitiger Test", "Prüft Abweichung (θ ≠ θ₀)", "Symmetrie", "Teilt α auf beide Tails."],
+        ["Äquivalenztest (TOST)", "Zeigt praktische Gleichheit", "Regulierung", "Zwei einseitige Tests."]
+      ]],
+      ["STAT", "Neyman-Pearson, Likelihood-Ratio & Tests", [
+        ["Neyman-Pearson-Lemma", "Likelihood-Ratio-Test ist UMP für Simple vs. Simple", "Optimalität", "Maximiert Power bei α."],
+        ["Likelihood-Ratio-Test", "Λ = sup_{Θ₀} L / sup_Θ L", "Allgemein", "-2 log Λ ⇒ χ² (Wilks)."],
+        ["Wilks-Theorem", "Asymptotische χ²-Verteilung von -2 log Λ", "Grenzwert", "Freiheitsgrade = dim Θ - dim Θ₀."],
+        ["Wald-Test", "Quadratische Form mit Score/Info", "MLE", "Asymptotisch χ²."],
+        ["Score-Test (Lagrange)", "Nutzt Gradient am H₀-Wert", "Effizienz", "Kein MLE unter H₁ nötig."],
+        ["t-Test (Zweistichproben)", "Vergleicht zwei Mittelwerte", "Klassisch", "Welch-Test bei ungleichen Varianzen."],
+        ["F-Test / ANOVA", "Varianzanalyse mehrerer Gruppen", "Linear", "Between vs. Within."],
+        ["Chi-Quadrat-Anpassungstest", "Vergleicht beobachtete & erwartete Häufigkeiten", "Kategorien", "Goodness of Fit."],
+        ["Kolmogorow-Smirnov-Test", "Maximaler Abstand zweier CDFs", "Verteilung", "Nicht-parametrisch."],
+        ["Multiple Testkorrektur", "Bonferroni / Benjamini-Hochberg (FDR)", "Alpha-Inflation", "Kontrolliert Fehlerrate."]
+      ]],
+      ["STAT", "Nichtparametrische Statistik", [
+        ["Mann-Whitney-U-Test", "Rangtest für zwei Stichproben", "Ordinal", "Alternative zum t-Test."],
+        ["Wilcoxon-Vorzeichenrang", "Gepaarte Vergleiche über Ränge", "Symmetrie", "Gepaarte Daten."],
+        ["Kruskal-Wallis-Test", "Rang-ANOVA für ≥ 3 Gruppen", "Verteilung", "Verallgemeinert Mann-Whitney."],
+        ["Kerndichteschätzung (KDE)", "Glatte Dichte über Kern K und Bandbreite h", "Dichte", "Parzen-Rosenblatt."],
+        ["Bandbreitenwahl (Silverman)", "Trade-off Varianz vs. Bias", "Glättung", "AMISE-Minimierung."],
+        ["Permutations-Test", "Exakte Nullverteilung durch Vertauschen", "Austauschbarkeit", "Keine Verteilungsannahme."],
+        ["Spearman-Rangkorrelation", "Korrelation der Ränge", "Monotonie", "Robust."],
+        ["Sign-Test", "Vorzeichen-Differenzen", "Minimal", "Sehr robust."],
+        ["Spline-Glättung", "Stückweise Polynome mit Strafterm", "Regression", "Penalized Least Squares."],
+        ["U-Statistik", "Erwartungstreuer Kernel-Schätzer", "Theorie", "Hoeffding-Zerlegung."]
+      ]],
+      ["STAT", "Lineare & Verallgemeinerte Modelle", [
+        ["Kleinste Quadrate (OLS)", "Minimiert ∑ (y_i - x_i^T β)²", "Regression", "Geschlossene Lösung X^T X."],
+        ["Gauß-Markov-Theorem", "OLS ist BLUE bei homoskedastischem Rauschen", "Optimalität", "Keine Normalität nötig."],
+        ["Bestimmtheitsmaß R²", "Erklärter Varianzanteil", "Güte", "Steigt mit Prädiktoren."],
+        ["Multikollinearität", "Korrelierte Prädiktoren destabilisieren β̂", "Kondition", "VIF."],
+        ["Logistische Regression", "Log-Odds linear in X", "Klassifikation", "Maximum Likelihood."],
+        ["Poisson-Regression", "Log-Link für Zähldaten", "Count", "Offset für Exposition."],
+        ["Ridge-Regression (L2)", "L2-Strafe λ‖β‖²", "Regularisierung", "Schrumpft Koeffizienten."],
+        ["Lasso (L1)", "L1-Strafe λ‖β‖₁ erzeugt Sparsity", "Selektion", "Variablenauswahl."],
+        ["Heteroskedastizität", "Nicht-konstante Fehlervarianz", "Diagnose", "Robuste SE (Sandwich)."],
+        ["Deviance", "Abweichung vom gesättigten Modell", "GLM", "Verallgemeinerte Residuen."]
+      ]],
+      ["STAT", "Versuchsplanung & Kausalität", [
+        ["Randomisierung", "Zufällige Zuordnung balanciert Confounder", "Kausalität", "Goldstandard für RCTs."],
+        ["Faktorielle Versuchspläne", "Testet Haupt- & Interaktionseffekte", "Effizienz", "Spart Stichproben."],
+        ["Blocking", "Gruppierung ähnlicher Einheiten", "Varianzreduktion", "Reduziert Restfehler."],
+        ["Potential Outcomes (Rubin)", "Y(1), Y(0) kontrafaktische Ergebnisse", "Kausalität", "ATE = E[Y(1) - Y(0)]."],
+        ["SUTVA", "Keine Interference, eindeutige Treatments", "Annahme", "Stabile Einheiten."],
+        ["DAG (Kausaler Graph)", "Gerichtete azyklische Graphen für Kausalität", "Struktur", "d-Separation."],
+        ["Backdoor-Kriterium", "Blockiert nicht-kausale Pfade", "Identifikation", "Adjustment Formula."],
+        ["Instrumentvariable (IV)", "Exogene Quelle für Treatment-Variation", "Endogenität", "LATE / 2SLS."],
+        ["Difference-in-Differences", "Parallel-Trends-Annahme", "Quasi-Exp.", "Panel-Daten."],
+        ["Propensity Score", "P(T=1 | X) für Matching/Gewichtung", "Balancierung", "IPW."]
+      ]],
+      ["STAT", "Überlebensanalyse & Zuverlässigkeit", [
+        ["Survival Function S(t)", "P(T > t)", "Lebensdauer", "Monoton fallend von 1 auf 0."],
+        ["Hazard-Funktion h(t)", "Momentane Ausfallrate gegeben Überleben bis t", "Risiko", "h(t) = f(t)/S(t)."],
+        ["Zensierung (Rechts-)", "Ereignis bis Studienende nicht beobachtet", "Daten", "Erfordert angepasste Likelihood."],
+        ["Kaplan-Meier-Schätzer", "Nicht-parametrische Survival-Kurve", "Produktlimit", "Berücksichtigt Zensierung."],
+        ["Log-Rank-Test", "Vergleicht Survival-Kurven", "Hypothese", "Gewichteter Score-Test."],
+        ["Cox-Proportional-Hazards", "h(t|x) = h_0(t) exp(x^T β)", "Semi-param.", "Partial Likelihood."],
+        ["Nelson-Aalen-Schätzer", "Kumulativer Hazard H(t)", "Inkremente", "Basis für Kaplan-Meier."],
+        ["Competing Risks", "Mehrere gegenseitig ausschließende Ausfälle", "Medizin", "Cumulative Incidence."],
+        ["Frailty-Modell", "Latenter Zufallseffekt für Heterogenität", "Cluster", "Gamma-Frailty."],
+        ["MTBF", "Mean Time Between Failures", "Technik", "Zuverlässigkeit."]
+      ]],
+      ["STAT", "Entscheidungstheorie & Minimax", [
+        ["Verlustfunktion L(θ, a)", "Kosten der Aktion a bei Zustand θ", "Entscheidung", "z. B. quadratisch oder 0-1."],
+        ["Risikofunktion R(θ, δ)", "E[L(θ, δ(X))]", "Bewertung", "Erwarteter Verlust."],
+        ["Bayes-Risiko", "∫ R(θ, δ) dπ(θ)", "Prior", "Minimiert durch Bayes-Regel."],
+        ["Minimax-Prinzip", "min_δ sup_θ R(θ, δ)", "Worst-Case", "Konservative Strategie."],
+        ["Admissibility", "Keine andere Regel dominiert δ strikt", "Effizienz", "Pareto-Optimalität."],
+        ["Stein-Paradoxon", "James-Stein dominiert MLE für d ≥ 3 (MSE)", "Überraschung", "Shrinkage."],
+        ["Complete Class Theorem", "Verbindet Bayes-Regeln & Zulässigkeit", "Theorie", "Struktur."],
+        ["Wert der Information", "EVPI / VOI", "Entscheidung", "Lohnt Messung?"],
+        ["Kalibrierung", "Vorhergesagte Wahrscheinlichkeiten treffen Häufigkeit", "Prognose", "Proper Scoring Rules."],
+        ["Brier-Score", "Quadratischer Wahrscheinlichkeitsfehler", "Bewertung", "Strikt proper."]
+      ]],
+      ["STAT", "Wiederholung: Statistik & Tests", [
+        ["Schätzer & MSE", "Bias-Variance-Trade-off", "Grundlage", "Konsistenz."],
+        ["MLE & Fisher", "Score & Cramér-Rao", "Parametrisch", "Asymptotik."],
+        ["Suffizienz", "Rao-Blackwell & Lehmann-Scheffé", "Optimal", "UMVUE."],
+        ["Intervalle & Bootstrap", "Konfidenz & Resampling", "Unsicherheit", "BCa."],
+        ["Tests & p-Wert", "α, β, Power", "Entscheidung", "Multiplizität."],
+        ["Neyman-Pearson", "LRT & Wilks", "Theorie", "Optimalität."],
+        ["Nichtparametrisch", "Ränge & KDE", "Robustheit", "Permutationen."],
+        ["GLM & Regularisierung", "OLS, Logit, Lasso", "Modellierung", "Deviance."],
+        ["Kausalität", "DAGs, IV, DiD", "Identifikation", "RCTs."],
+        ["Survival & Risiko", "Kaplan-Meier, Cox", "Zeit bis Event", "Zensierung."]
+      ]],
+      // 37-50: STOC (Prozesse & Bayes)
+      ["STOC", "Bayes-Statistik & Konjugierte Priors", [
+        ["Prior π(θ)", "Vorwissen vor Beobachtung der Daten", "Modell", "Subjektiv oder schwach informativ."],
+        ["Posterior π(θ | x)", "Aktualisierte Verteilung nach Bayes", "Inferenz", "∝ L(x|θ) π(θ)."],
+        ["Marginal Likelihood (Evidence)", "∫ L(x|θ) dπ(θ)", "Modellwahl", "Normalisierungskonstante."],
+        ["Beta-Binomial-Modell", "Beta-Prior + Binomial-Likelihood ⇒ Beta-Posterior", "Konjugiert", "Analytische Glättung."],
+        ["Normal-Normal-Modell", "Präzisionsgewichteter Mittelwert", "Konjugiert", "Shrinkage zum Prior."],
+        ["MAP-Schätzer", "Modus des Posteriors", "Punkt", "Entspricht penalized MLE."],
+        ["Posterior Predictive", "p(x_new | x)", "Prognose", "Integriert Parameterunsicherheit."],
+        ["Jeffreys-Prior", "Reparametrisierungsinvariant ∝ √det I(θ)", "Objektiv", "Nicht-informativ."],
+        ["Empirical Bayes", "Schätzt Prior-Hyperparameter aus Daten", "Hierarchisch", "Type-II MLE."],
+        ["Lindley's Paradox", "Konflikt zwischen frequentistischem Test & Bayes-Faktor", "Debatte", "Stichprobengröße."]
+      ]],
+      ["STOC", "MCMC & Approximative Inferenz", [
+        ["Metropolis-Hastings", "Akzeptanzwahrscheinlichkeit α = min(1, r)", "MCMC", "Erfordert nur unnormierte Dichte."],
+        ["Gibbs-Sampling", "Ziehen aus vollen bedingten Verteilungen", "Spezialfall", "Akzeptanzrate 1."],
+        ["Burn-in / Warm-up", "Verworfene Anfangsiterationen", "Konvergenz", "Bis Stationarität."],
+        ["Autokorrelation & ESS", "Effective Sample Size reduziert durch Korrelation", "Effizienz", "Misst wahre Stichprobengröße."],
+        ["Gelman-Rubin (R̂)", "Vergleicht Between- & Within-Ketten-Varianz", "Diagnose", "Nahe 1 ⇒ Konvergenz."],
+        ["Hamiltonian Monte Carlo (HMC)", "Nutzt Gradienten als Dynamik", "Skalierung", "NUTS."],
+        ["Variational Inference (VI)", "Approximiert Posterior durch Optimierung (ELBO)", "Skalierbar", "Minimiert KL(q‖p)."],
+        ["ELBO", "Evidence Lower Bound", "Zielfunktion", "log p(x) = ELBO + KL."],
+        ["Importance Sampling", "Gewichtung von Samples aus Proposal q", "Monte Carlo", "Varianzkontrolle."],
+        ["Sequential Monte Carlo", "Partikelfilter für dynamische Zustände", "Online", "Zustandsraum."]
+      ]],
+      ["STOC", "Markow-Ketten in diskreter Zeit", [
+        ["Markow-Eigenschaft", "Zukunft hängt nur von Gegenwart ab", "Gedächtnis", "P(X_{n+1}|X_0..X_n) = P(X_{n+1}|X_n)."],
+        ["Übergangsmatrix P", "Zeilenstochastische Matrix (Einträge ≥ 0, Zeilensumme 1)", "Dynamik", "Chapman-Kolmogorow."],
+        ["Irreduzibilität", "Jeder Zustand von jedem erreichbar", "Zusammenhang", "Eindeutige stationäre Verteilung."],
+        ["Periodizität", "ggT der Rückkehrzeiten", "Oszillation", "Aperiodisch ⇒ Konvergenz."],
+        ["Rekurrenz vs. Transienz", "Rückkehr mit Wahrscheinlichkeit 1 vs. < 1", "Langzeit", "Positive vs. Null-Rekurrenz."],
+        ["Stationäre Verteilung π", "π P = π", "Gleichgewicht", "Fixpunkt der Dynamik."],
+        ["Detailed Balance", "π_i P_{ij} = π_j P_{ji}", "Reversibilität", "Garantiert Stationarität."],
+        ["Ergodensatz (MC)", "Zeitmittel konvergiert gegen π-Erwartung", "Grenzwert", "Für irreduzible, positive rekurrente."],
+        ["Mixing Time", "Zeit bis Nähe zur Stationarität", "Konvergenz", "Total Variation."],
+        ["Absorbierende Kette", "Zustände mit P_{ii} = 1", "Absorption", "Fundamentalmatrix."]
+      ]],
+      ["STOC", "Markow-Ketten in stetiger Zeit (CTMC)", [
+        ["Generator-Matrix Q", "Zeilensumme 0, Nebendiagonal ≥ 0", "Raten", "P(t) = exp(tQ)."],
+        ["Holding Time", "Exponentialverteilte Verweildauer", "Gedächtnislos", "Rate -q_{ii}."],
+        ["Embedded Chain", "Sprungprozess nach Verlassen eines Zustands", "Diskretisierung", "Jump Chain."],
+        ["Kolmogorow-Vorwärts", "dP/dt = P Q", "Differential", "Fokker-Planck-Analogon."],
+        ["Kolmogorow-Rückwärts", "dP/dt = Q P", "Differential", "Erwartungswerte."],
+        ["Geburts- und Todesprozess", "Sprünge nur um ±1", "Warteschlangen", "M/M/1."],
+        ["Uniformisierung", "Reduziert CTMC auf Poisson-gesteuerte DTMC", "Numerik", "Stabile Simulation."],
+        ["Stationäre Gleichung", "π Q = 0", "Gleichgewicht", "Global Balance."],
+        ["Explosion", "Unendlich viele Sprünge in endlicher Zeit", "Regularität", "Beschränkte Raten vermeiden."],
+        ["Skew-Detailed-Balance", "Zirkulierende Ströme im Gleichgewicht", "Nicht-reversibel", "Schnelleres Mixing."]
+      ]],
+      ["STOC", "Martingale & Stoppzeiten", [
+        ["Filtrierung (ℱ_n)", "Aufsteigende Informations-σ-Algebren", "Zeit", "Adaptierte Prozesse."],
+        ["Stoppzeit τ", "{τ ≤ n} ∈ ℱ_n", "Entscheidung", "Kein Blick in die Zukunft."],
+        ["Martingal", "E[M_{n+1} | ℱ_n] = M_n", "Fairness", "Konstanter Erwartungswert."],
+        ["Sub- & Supermartingal", "≤ bzw. ≥ in bedingter Erwartung", "Richtung", "Monotone Erwartungswerte."],
+        ["Doob-Zerlegung", "Adaptierter Prozess = Martingal + Vorhersagbar", "Struktur", "Eindeutig."],
+        ["Optional Stopping", "E[M_τ] = E[M_0] unter Bedingungen", "Hauptsatz", "Kein Martingale-Doubling."],
+        ["Doob-Maximalungleichung", "Schranke für sup M_n", "Konzentration", "L^p-Version."],
+        ["Martingal-Konvergenzsatz", "Beschränktes L¹/Submartingal konvergiert f.s.", "Grenzwert", "Doobs 1. & 2. Satz."],
+        ["Azuma-Ungleichung", "Beschränkte Inkremente ⇒ exponentiell", "Tail", "Algorithmische Analyse."],
+        ["Wald-Identität", "E[S_τ] = E[X] E[τ]", "Summen", "Zufällige Stoppzeit."]
+      ]],
+      ["STOC", "Erneuerungstheorie & Warteschlangen", [
+        ["Erneuerungsprozess", "i.i.d. Zwischenankunftszeiten", "Wiederholung", "N(t) Zählprozess."],
+        ["Elementarer Erneuerungssatz", "E[N(t)] / t → 1 / μ", "Rate", "Asymptotische Intensität."],
+        ["Key Renewal Theorem", "Faltungsgleichung für Erneuerungen", "Analyse", "Stationäre Wartezeit."],
+        ["Little-Gesetz", "L = λ W", "Warteschlange", "Mittlere Anzahl = Rate × Verweilzeit."],
+        ["M/M/1-System", "Poisson-Ankunft, Exp-Bedienung, 1 Server", "Modell", "Auslastung ρ = λ/μ < 1."],
+        ["Ergodizitätsbedingung", "ρ < 1 für Stationarität", "Stabilität", "Verhindert Warteschlangen-Explosion."],
+        ["PASTA", "Poisson Arrivals See Time Averages", "Stichprobe", "Unverzerrte Beobachtung."],
+        ["Inspektionsparadoxon", "Längere Intervalle werden häufiger getroffen", "Bias", "Länge-biased Sampling."],
+        ["M/G/1 & Pollaczek-Khinchine", "Wartezeit bei allgemeiner Bedienung", "Formel", "Hängt von Varianz ab."],
+        ["Erlang-B / C", "Blockierungs- & Wahrscheinlichkeitsformeln", "Telekommunikation", "Kapazitätsplanung."]
+      ]],
+      ["STOC", "Zeitreihen & Spektralanalyse", [
+        ["Stationarität (schwach)", "Konstanter Mittelwert, Kovarianz nur von Lag h", "Zeitreihe", "Wide-Sense Stationary."],
+        ["Autokovarianz γ(h)", "Cov(X_t, X_{t+h})", "Struktur", "Symmetrisch, positiv semidefinit."],
+        ["White Noise", "Unkorreliert, Mittel 0, konstante Varianz", "Rauschen", "Baustein linearer Modelle."],
+        ["AR(p)-Modell", "Autoregression auf vergangene Werte", "Gedächtnis", "Charakteristisches Polynom."],
+        ["MA(q)-Modell", "Gleitender Durchschnitt von Schocks", "Glättung", "Stets stationär."],
+        ["ARIMA / SARIMA", "Differenzenbildung & Saisonalität", "Prognose", "Nicht-stationäre Trends."],
+        ["GARCH-Modell", "Zeitvariante bedingte Varianz", "Volatilität", "Volatility Clustering."],
+        ["Spektraldichte f(ω)", "Fourier-Transformierte der Autokovarianz", "Frequenz", "Wiener-Khinchin."],
+        ["Kointegration", "Stationäre Linearkombination nicht-stationärer Serien", "Ökonometrie", "Langfristiges Gleichgewicht."],
+        ["Kalman-Filter", "Optimaler linearer Zustandsestimator", "Tracking", "Gaußsche State-Space."]
+      ]],
+      ["STOC", "Lévy-Prozesse & Sprungprozesse", [
+        ["Lévy-Prozess", "Stationäre, unabhängige Inkremente, càdlàg", "Allgemein", "Verallgemeinert Brown & Poisson."],
+        ["Lévy-Khinchine-Formel", "Charakteristischer Exponent (Drift, Diff, Sprünge)", "Klassifikation", "Vollständige Beschreibung."],
+        ["Lévy-Maß ν", "Intensität der Sprünge verschiedener Größe", "Sprünge", "Integrierbarkeit bei 0."],
+        ["Compound Poisson", "Poisson-Anzahl × i.i.d. Sprunghöhen", "Versicherung", "Risikomodell."],
+        ["Subordinator", "Nicht-fallender Lévy-Prozess", "Zeitwechsel", "Gamma-, Inverse-Gauß-Prozess."],
+        ["Jump-Diffusion (Merton)", "Geometrische Brownsche Bewegung + Sprünge", "Finanzen", "Fat-Tail-Renditen."],
+        ["Finite vs. Infinite Activity", "Endliche vs. unendliche Sprungrate", "Feinstruktur", "Verhalten bei t → 0."],
+        ["Martingal-Kompensation", "X_t - t E[J] (bei Compound Poisson)", "Zentrierung", "Fairer Prozess."],
+        ["Temperierter Lévy", "Exponentielle Dämpfung großer Sprünge", "Modell", "CGMY / VG."],
+        ["Skorokhod-Raum D", "Raum der càdlàg-Pfade", "Topologie", "J1-Metrik."]
+      ]],
+      ["STOC", "Brownsche Bewegung & Itô-Kalkül", [
+        ["Wiener-Prozess (Brown)", "Stetige Pfade, N(0,t)-Inkremente, unabhängig", "Diffusion", "Nirgendwo differenzierbar."],
+        ["Quadratische Variation", "⟨W⟩_t = t", "Kalkül", "Nicht-verschwindend."],
+        ["Itô-Isometrie", "E[(∫ H dW)²] = E[∫ H² dt]", "Integral", "Definiert L²-Stochastikintegral."],
+        ["Itô-Lemma", "Kettenregel mit Term ½ f'' d⟨X⟩", "Differentiation", "Fundament der SDEs."],
+        ["Stochastische DGL (SDE)", "dX_t = μ(t,X_t) dt + σ(t,X_t) dW_t", "Dynamik", "Existenz & Eindeutigkeit."],
+        ["Ornstein-Uhlenbeck", "Mean-Reverting SDE", "Physik", "Stationäre Gaußverteilung."],
+        ["Geometrische Brownsche Bew.", "dS = μS dt + σS dW", "Black-Scholes", "Log-normal."],
+        ["Girsanov-Theorem", "Maßwechsel verschiebt Drift", "Risikoneutral", "Äquivalente Maße."],
+        ["Feynman-Kac-Formel", "Verbindet PDEs und Erwartungswerte", "Numerik", "Parabolische Gleichungen."],
+        ["Stratonovich-Integral", "Klassische Kettenregel, antizipativ", "Physik", "Rauschen mit Korrelation."]
+      ]],
+      ["STOC", "Gaußsche Prozesse & Räume", [
+        ["Kernel / Kovarianzfunktion k", "Positiv semidefinit", "Struktur", "RBF, Matérn, Periodisch."],
+        ["RKHS", "Reproducing Kernel Hilbert Space", "Funktional", "Norm der Mittelwertfunktion."],
+        ["GP-Regression", "Exakte Bayes-Inferenz bei Gauß-Rauschen", "ML", "Analytische Posterior-Mean/Cov."],
+        ["Karhunen-Loève-Entwicklung", "Orthogonale Eigenfunktions-Zerlegung", "Spektrum", "Mercer-Theorem."],
+        ["Fractional Brownian Motion", "Hurst-Parameter H ∈ (0,1)", "Gedächtnis", "Langreichweitige Korrelation."],
+        ["Stationärer Kernel", "Hängt nur von x - x' ab", "Bochner", "Spektraldarstellung."],
+        ["Matérn-Klasse", "Steuert Pfad-Differenzierbarkeit ν", "Räumlich", "Flexibler als RBF."],
+        ["Sparse GPs / Inducing", "Approximation für große N", "Skalierung", "Variational GP."],
+        ["Acquisition Function", "EI, UCB in Bayesian Optimization", "Optimierung", "Exploration vs. Exploitation."],
+        ["Bedingte Entropie (GP)", "Informationsgewinn bei Messpunkten", "Design", "Active Learning."]
+      ]],
+      ["STOC", "Stochastische Kontrolle & MDPs", [
+        ["Markov Decision Process", "(S, A, P, R, γ)", "Steuerung", "Entscheidungen mit Folgen."],
+        ["Bellman-Gleichung", "Rekursive Optimalitätsbedingung", "DP", "Value & Policy Iteration."],
+        ["POMDP", "Partiell beobachtbarer MDP", "Belief", "Belief-State ist Markow."],
+        ["Optimal Stopping", "Wann aussteigen / verkaufen?", "Freie Grenze", "Snell-Envelope."],
+        ["HJB-Gleichung", "Hamilton-Jacobi-Bellman in stetiger Zeit", "PDE", "Stochastische Kontrolle."],
+        ["Multi-Armed Bandit", "Online-Trade-off Exploration vs. Exploitation", "Regret", "UCB, Thompson Sampling."],
+        ["Thompson Sampling", "Zieht Policy aus Posterior", "Bayes-RL", "Starkes empirisches Regret."],
+        ["Regret", "Kumulative Differenz zum Optimum", "Lernen", "O(√T) oder O(log T)."],
+        ["Policy Gradient", "Direkte Optimierung der Politik", "RL", "Score-Function-Trick."],
+        ["Discount Factor γ", "Gewichtet zukünftige Belohnungen", "Konvergenz", "Kontraktion."]
+      ]],
+      ["STOC", "Stochastische Optimierung & SGD", [
+        ["Stochastic Gradient Descent", "θ_{t+1} = θ_t - η_t g_t mit E[g_t] = ∇f", "Lernen", "Skaliert auf große Daten."],
+        ["Robbins-Monro", "Schrittweiten ∑ η_t = ∞, ∑ η_t² < ∞", "Konvergenz", "Stochastische Approximation."],
+        ["Variance Reduction", "SVRG, SAGA für endliche Summen", "Beschleunigung", "Schnellere Konvergenz."],
+        ["Polyak-Averaging", "Mittelung der Iterationen", "Asymptotik", "Optimale Kovarianz."],
+        ["Momentum / Adam", "Trägheit & adaptive Skalen", "Praxis", "Vorkonditionierung."],
+        ["Sample Average Approximation", "Optimiert empirisches Risiko", "2-Stage", "Konsistenz."],
+        ["Chance Constraints", "P(g(x,ξ) ≤ 0) ≥ 1 - α", "Zuverlässigkeit", "Risikobeschränkung."],
+        ["CVaR-Optimierung", "Konvexe Risiko-Minimierung", "Robust", "Rockafellar-Uryasev."],
+        ["Noisy Gradient Escape", "Rauschen hilft gegen Sattelpunkte", "Geometrie", "Non-Konvex."],
+        ["Convergence Rate", "O(1/√T) konvex, O(1/T) stark konvex", "Komplexität", "Untere Schranken."]
+      ]],
+      ["STOC", "Statistische Physik & Gibbs-Maße", [
+        ["Gibbs-/Boltzmann-Maß", "p(x) ∝ exp(-E(x)/T)", "Energie", "Zustandswahrscheinlichkeit."],
+        ["Zustandssumme Z", "∑ exp(-E(x)/T)", "Normalisierung", "Freie Energie F = -T log Z."],
+        ["Ising-Modell", "Spins ±1 auf Gitter mit Nachbar-Kopplung", "Phasen", "Magnetisierung."],
+        ["Phasenübergang", "Nicht-Analytizität der freien Energie", "Kritikalität", "Spontane Symmetriebrechung."],
+        ["Mean-Field-Approximation", "Faktorisiert gemeinsame Verteilung", "Variational", "Curie-Weiss."],
+        ["Belief Propagation", "Message Passing auf Faktorgraphen", "Inferenz", "Exakt auf Bäumen."],
+        ["Simulated Annealing", "Abkühlen in MCMC für globale Minima", "Optimierung", "Langsame Schedules."],
+        ["Replica-Methode", "Disordered Systems / Spin Glasses", "Komplexität", "Parisi."],
+        ["Fluktuations-Dissipation", "Verbindet Antwort & Gleichgewichtsrauschen", "Dynamik", "Kubo."],
+        ["Ergodizitätsbruch", "Metastabile Zustände", "Langzeit", "Barrieren."]
+      ]],
+      ["STOC", "Abschlusstest: Gesamtbild Stochastik", [
+        ["Maß & Wahrscheinlichkeit", "Kolmogorow, Bayes, Entropie", "Fundament", "Unabhängigkeit."],
+        ["Verteilungen & Grenzwerte", "LLN, CLT, Extremwerte", "Asymptotik", "Konvergenzmodi."],
+        ["Schätztheorie", "MLE, Fisher, Suffizienz", "Inferenz", "Cramér-Rao."],
+        ["Testtheorie", "Neyman-Pearson, LRT, Multiplizität", "Entscheidung", "Power."],
+        ["Regression & Kausalität", "GLM, DAGs, IV", "Modellierung", "Identifikation."],
+        ["Bayes & MCMC", "Priors, HMC, VI", "Posterior", "Skalierung."],
+        ["Markow-Ketten", "Stationarität, Mixing, CTMC", "Dynamik", "Ergodizität."],
+        ["Martingale", "Stoppzeiten, Optional Stopping", "Filtrierung", "Konvergenz."],
+        ["Zeitreihen", "ARIMA, GARCH, Kalman", "Temporal", "Spektrum."],
+        ["Itô & Kontrolle", "SDEs, MDPs, SGD", "Stetig & RL", "Optimierung."]
+      ]]
+    ];
+
+    const LESSONS = RAW_TOPICS.map(([area, title, rows], idx) => ({
+      id: idx + 1,
+      area,
+      title,
+      items: rows.map(([term, def, hint, exp]) => ({ term, def, hint, exp }))
+    }));
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items.map(it => ({ ...it, area: l.area })));
+    const DEF_POOL_BY_AREA = {};
+    const TERM_POOL_BY_AREA = {};
+    for (const it of ALL_ITEMS) {
+      if (!DEF_POOL_BY_AREA[it.area]) DEF_POOL_BY_AREA[it.area] = new Set();
+      if (!TERM_POOL_BY_AREA[it.area]) TERM_POOL_BY_AREA[it.area] = new Set();
+      DEF_POOL_BY_AREA[it.area].add(it.def);
+      TERM_POOL_BY_AREA[it.area].add(it.term);
+    }
+    const DEF_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.def)));
+    const TERM_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.term)));
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+    function stopSpeaking() {
+      if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus("Lese vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildLessonSession(lesson) {
+      const picked = shuffleArray(lesson.items).slice(0, LESSON_SIZE);
+      const areaDefs = Array.from(DEF_POOL_BY_AREA[lesson.area] || DEF_POOL_ALL);
+      const areaTerms = Array.from(TERM_POOL_BY_AREA[lesson.area] || TERM_POOL_ALL);
+      return picked.map(item => {
+        const termToDef = Math.random() < 0.5;
+        const prompt = termToDef ? `Was beschreibt '${item.term}'?` : `Welcher Begriff passt zu: '${item.def}'?`;
+        const directionLabel = termToDef ? "Begriff → Definition" : "Definition → Begriff";
+        const correctAnswer = termToDef ? item.def : item.term;
+        const pool = termToDef ? areaDefs : areaTerms;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { term: item.term, def: item.def, q: prompt, directionLabel, hint: item.hint, exp: item.exp, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+
+    const STORAGE_KEY = "stochastik_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) { if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== LESSON_SIZE) state.sessionQuestions = buildLessonSession(lesson); }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.area === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.area}</span><span>${isCompleted ? `✓ ${best ?? ""}/${LESSON_SIZE}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, area) { el.className = `level-badge lvl-${area}`; el.textContent = area; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentAreaBadge"), lesson.area);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryAreaBadge"), lesson.area);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        document.getElementById("summaryMessage").textContent = state.currentSessionScore === totalQ
+          ? `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`
+          : "Gut gemacht! Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.area} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => speakSingleText(`${qObj.q} ${qObj.opts.join(". ")}`, "de-DE", speakQBtn);
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1;
+        feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      document.getElementById("feedbackExplain").textContent = `${qObj.term}: ${qObj.def} · ${qObj.exp}`;
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      speakFeedbackBtn.onclick = () => speakSingleText(`${qObj.term}. ${qObj.exp}`, "de-DE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false; state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#areaFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.area;
+          ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.area === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate && window.google.translate.TranslateElement) {
+        new window.google.translate.TranslateElement({ pageLanguage: "de", includedLanguages: "de,en,tr,fr,es,it,ar", layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE }, "google_translate_element");
+      }
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
+
