@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Depressionen lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0b0b0e; --surface: #161822; --surface-2: #1f2333; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #3b82f6; --accent-hover: #2563eb;
+      --success: #22c55e; --error: #f43f5e; --border: #2e3548; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b0b0e 0%, #172554 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; background: rgba(22, 24, 34, 0.9); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--accent);
+      display: grid; place-items: center; font-size: 16px; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .translate-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; min-height: 36px; display: flex; align-items: center;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .progress-wrap {
+      background: rgba(22, 24, 34, 0.88); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0b0b0e; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #38bdf8, #22c55e); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #2c344d; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 24px; max-height: 260px; overflow-y: auto;
+      padding: 12px; background: rgba(11, 11, 14, 0.58); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .chip-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card { background: rgba(22, 24, 34, 0.95); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .lvl-BAS { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-KOG { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-BIO { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-THR { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .preview-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+      margin-bottom: 18px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(11, 11, 14, 0.65); border: 1px solid var(--border);
+    }
+    #depPreview {
+      width: 148px; height: 84px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+      background: #0b0b0e; display: block; flex-shrink: 0;
+    }
+    .preview-meta { font-size: 0.85rem; color: var(--muted); }
+    .preview-meta strong { color: #e2e8f0; display: block; margin-bottom: 2px; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+    .question-text { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 0.98rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(11, 11, 14, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn { background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc; width: 48px; border-radius: 12px; display: grid; place-items: center; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(11, 11, 14, 0.72); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+    .disclaimer-note {
+      margin-top: 16px; font-size: 0.8rem; color: var(--muted);
+      background: rgba(11, 11, 14, 0.55); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">DEP</div>
+        <div>
+          <h1>Depressionen lernen</h1>
+          <p>50 Lektionen · je 10 Fragen (500 Aufgaben) · Grundlagen & Diagnostik, Kognition & Verlauf, Neurobiologie, Therapie</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="translate-box" id="google_translate_element" aria-label="Google Übersetzer"></div>
+        <div class="stats-bar">
+          <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+          <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+          <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="areaFilters">
+        <button class="btn-filter active" data-area="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-area="BAS">Grundlagen & Diagnostik (1–12)</button>
+        <button class="btn-filter" data-area="KOG">Kognition & Verlauf (13–24)</button>
+        <button class="btn-filter" data-area="BIO">Neurobiologie & Modelle (25–36)</button>
+        <button class="btn-filter" data-area="THR">Therapie & Versorgung (37–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-BAS" id="currentAreaBadge">BAS</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div class="preview-strip">
+        <canvas id="depPreview" width="148" height="84" aria-label="Modul-Vorschau"></canvas>
+        <div class="preview-meta">
+          <strong id="previewLabel">Modulprofil · Lektion 1</strong>
+          <span id="previewParam">Parameter synchronisiert mit Lektion & Frage</span>
+        </div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Begriff & Definition</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-BAS" id="summaryAreaBadge">BAS</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+
+      <div class="disclaimer-note">
+        Hinweis: Diese Lern-App dient ausschließlich der psychologischen und psychiatrischen Bildung sowie Prüfungsvorbereitung (ICD-10 F32/F33, ICD-11, DSM-5) und ersetzt keine ärztliche oder psychotherapeutische Diagnostik oder Behandlung. Bei akuter Suizidalität wende dich bitte sofort an den Notruf (112) oder die TelefonSeelsorge.
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+    const AREAS = ["BAS", "KOG", "BIO", "THR"];
+    const AREA_TITLES = {
+      BAS: [
+        "Haupt- & Zusatzsymptome (ICD-10)",
+        "Schweregrade: Leicht, Mittel, Schwer",
+        "Episodische vs. rezidivierende Depression",
+        "Dysthymie & persistierende Störung",
+        "ICD-11 & DSM-5 Kriterien",
+        "Differentialdiagnose: Bipolarität",
+        "Differentialdiagnose: Trauer & Anpassung",
+        "Organische & substanzinduzierte Ursachen",
+        "Screening & Fremdbeurteilung (PHQ, HAMD)",
+        "Suizidalität: Risikofaktoren & Exploration",
+        "Epidemiologie & Geschlechterunterschiede",
+        "Wiederholung: Grundlagen & Diagnostik"
+      ],
+      KOG: [
+        "Becksche Trias & Schemata",
+        "Kognitive Verzerrungen (Katastrophisieren)",
+        "Erlernte Hilflosigkeit & Attribution",
+        "Rumination & abstraktes Grübeln",
+        "Hopelessness-Theorie der Depression",
+        "Aufmerksamkeit, Gedächtnis & Exekutive",
+        "Psychomotorische Hemmung & Agitation",
+        "Tagesschwankungen & Schlafarchitektur",
+        "Anhedonie & Belohnungsverarbeitung",
+        "Verlauf, Remission & Chronifizierung",
+        "Komorbidität: Angst, Sucht, Somatik",
+        "Wiederholung: Kognition & Verlauf"
+      ],
+      BIO: [
+        "Monoamin-Hypothese (Serotonin, NA, DA)",
+        "HPA-Achse, Cortisol & Stressregulation",
+        "Neuroplastizität & BDNF-Modell",
+        "Hippocampus-Volumen & Netzwerkmodelle",
+        "Entzündung, Zytokine & Immunsystem",
+        "Genetik, Epigenetik & Umweltinteraktion",
+        "Zirkadiane Rhythmik & Chronobiologie",
+        "Darm-Hirn-Achse & Mikrobiom",
+        "Frühe Bindung & Kindheitstrauma",
+        "Kognitiv-interpersonelle Modelle",
+        "Saisonale Muster (SAD)",
+        "Wiederholung: Neurobiologie & Modelle"
+      ],
+      THR: [
+        "SSRI: Wirkprofil & Erste Schritte",
+        "SNRI, NDRI & NaSSA im Vergleich",
+        "Trizyklika & MAO-Hemmer",
+        "Latenzzeit, Dosisanpassung & Absetzen",
+        "Kognitive Verhaltenstherapie (KVT)",
+        "Verhaltensaktivierung (BA)",
+        "Interpersonelle Psychotherapie (IPT)",
+        "CBASP bei chronischer Depression",
+        "Achtsamkeitsbasierte KVT (MBCT)",
+        "Psychodynamische Therapie bei Depression",
+        "EKT, rTMS & Neuromodulation",
+        "Lichttherapie, Wachtherapie & Bewegung",
+        "Abschluss-Check: Depressionen",
+        "Meisterprüfung: Gesamtbild"
+      ]
+    };
+
+    const CORE_CONCEPTS = {
+      BAS: [
+        ["Gedrückte Stimmung", "Anhaltende Niedergeschlagenheit über mindestens zwei Wochen", "Hauptsymptom", "Kernmerkmal depressiver Episoden."],
+        ["Interessenverlust", "Verminderte Freude oder Anteilnahme an gewohnten Aktivitäten", "Hauptsymptom", "Eng verbunden mit Anhedonie."],
+        ["Antriebsmangel", "Erhöhte Ermüdbarkeit und reduzierte Aktivität schon bei kleinem Aufwand", "Hauptsymptom", "Dritter Hauptpfeiler nach ICD-10."],
+        ["Dysthymie", "Chronisch leicht depressive Verstimmung über mindestens zwei Jahre", "ICD F34.1", "Häufig mit Double Depression."],
+        ["Rezidivierende Störung", "Wiederkehrende depressive Episoden ohne manische Phasen", "ICD F33", "Erfordert Rückfallprophylaxe."],
+        ["Bipolare Abgrenzung", "Ausschluss hypomaner oder manischer Episoden in der Anamnese", "Diagnostik", "Entscheidend für Medikationswahl."],
+        ["PHQ-9", "Selbstbeurteilungsfragebogen zur Schweregradmessung", "Screening", "Erfasst auch suizidale Gedanken."],
+        ["HAMD / MADRS", "Fremdbeurteilungsskalen für klinische Verlaufsstudien", "Diagnostik", "Standard in Forschung und Klinik."],
+        ["Suizidrisiko-Exploration", "Offenes, wertfreies Ansprechen von Gedanken, Plänen und Impulsen", "Sicherheit", "Verstärkt Suizidalität nicht."],
+        ["Postpartale Depression", "Depressive Episode im zeitlichen Zusammenhang mit Geburt", "Perinatal", "Abgrenzung zum Baby Blues wichtig."]
+      ],
+      KOG: [
+        ["Kognitive Trias", "Negative Sicht auf Selbst, Umwelt und Zukunft nach Aaron Beck", "KVT", "Grundlage kognitiver Modelle."],
+        ["Rumination", "Repetitives, passives Grübeln über Ursachen und Folgen", "Prozess", "Verlängert depressive Episoden."],
+        ["Erlernte Hilflosigkeit", "Erwartung fehlender Kontrollierbarkeit nach wiederholtem Misserfolg", "Seligman", "Historisches Lernmodell."],
+        ["Attributionsstil", "Internal, stabil und global bei Misserfolgen", "Kognition", "Begünstigt Hoffnungslosigkeit."],
+        ["Katastrophisieren", "Überbewertung negativer Konsequenzen zukünftiger Ereignisse", "Verzerrung", "Häufiger Fokus in der KVT."],
+        ["Anhedonie", "Minderung von Lust- und Belohnungserleben", "Affekt", "Zentrales Ziel der Verhaltensaktivierung."],
+        ["Psychomotorische Hemmung", "Verlangsamung von Bewegung, Sprache und Denken", "Verlauf", "Bei schweren Episoden ausgeprägt."],
+        ["Morgentief", "Zuspitzung der Symptomatik in den frühen Morgenstunden", "Rhythmik", "Typisches somatisches Muster."],
+        ["Remission", "Weitgehende Symptomfreiheit über einen definierten Zeitraum", "Verlauf", "Abgrenzung zu bloßer Response."],
+        ["Double Depression", "Aufpfropfen einer Episode auf eine bestehende Dysthymie", "Verlauf", "Erhöht Rückfallrisiko."]
+      ],
+      BIO: [
+        ["Serotonin-System", "Moduliert Affekt, Impulsivität, Schlaf und Appetit", "Neurochemie", "Angriffspunkt von SSRI."],
+        ["HPA-Achse", "Hypothalamus-Hypophysen-Nebennierenrinden-Stressachse", "Endokrin", "Häufig Dysregulation bei Depression."],
+        ["BDNF", "Brain-Derived Neurotrophic Factor für synaptische Plastizität", "Neurobiologie", "Steigt oft unter Therapie."],
+        ["Neuroinflammation", "Erhöhte proinflammatorische Zytokine bei Subgruppen", "Immunologie", "Relevanz bei somatischer Komorbidität."],
+        ["Zirkadiane Verschiebung", "Störung des Schlaf-Wach-Rhythmus und REM-Latenz", "Chronobiologie", "Basis für Licht- und Schlaftherapie."],
+        ["Diathese-Stress", "Zusammenspiel genetischer Vulnerabilität und Belastung", "Modell", "Erklärt individuelle Schwellen."],
+        ["Epigenetik", "Umweltbedingte Genregulation ohne DNA-Sequenzänderung", "Genetik", "Verbindet Biografie und Biologie."],
+        ["SAD", "Saisonal abhängige Depression mit Herbst-/Wintergipfel", "Verlauf", "Spricht oft auf Lichttherapie an."],
+        ["Interpersoneller Stress", "Konflikte, Verluste und Rollenwechsel als Auslöser", "Psychosozial", "Fokus der IPT."],
+        ["Hippocampus-Netzwerk", "Beteiligt an Kontextgedächtnis und Emotionsregulation", "Bildgebung", "Teil limbisch-präfrontaler Kreise."]
+      ],
+      THR: [
+        ["SSRI", "Selektive Serotonin-Wiederaufnahmehemmer als Erstlinienoption", "Pharmako", "Günstigeres Verträglichkeitsprofil als TZA."],
+        ["Verhaltensaktivierung", "Gezielter Aufbau positiver und bedeutsamer Aktivitäten", "KVT", "Wirksame Kerntechnik bei Antriebsmangel."],
+        ["CBASP", "Cognitive Behavioral Analysis System of Psychotherapy", "Chronisch", "Speziell für chronische Depression."],
+        ["IPT", "Interpersonelle Psychotherapie mit Fokus auf Beziehungen & Rollen", "Psychotherapie", "Evidenzbasiertes Kurzzeitverfahren."],
+        ["MBCT", "Mindfulness-Based Cognitive Therapy zur Rückfallprophylaxe", "Prävention", "Besonders bei ≥ 3 Episoden."],
+        ["Absetzphänomene", "Schwindel, Reizbarkeit oder Missempfindungen bei raschem Reduzieren", "Sicherheit", "Ausschleichen ärztlich begleiten."],
+        ["EKT", "Elektrokonvulsionstherapie bei schwerer oder therapieresistenter Depression", "Neuromodulation", "Hohe Wirksamkeit bei akuten Krisen."],
+        ["rTMS", "Repetitive transkranielle Magnetstimulation (z. B. DLPFC)", "Neuromodulation", "Nicht-invasives Verfahren."],
+        ["Lichttherapie", "Tageslichtlampe (z. B. 10.000 Lux) am Morgen", "Chrono", "Vor allem bei saisonalem Muster."],
+        ["Erhaltungstherapie", "Fortführung nach Remission zur Verhinderung von Rückfällen", "Langzeit", "Teil des Stufenplans."]
+      ]
+    };
+
+    const RAW_TOPICS = [];
+    for (const area of AREAS) {
+      const titles = AREA_TITLES[area];
+      const base = CORE_CONCEPTS[area];
+      titles.forEach((title, i) => {
+        const rows = base.map(([term, def, hint, exp], j) => {
+          const suffix = i === titles.length - 1 ? " (Gesamtbild)" : i === 0 ? "" : ` · Fokus ${i + 1}`;
+          return [
+            j === 0 && i > 0 && i < titles.length - 1 ? `${term}${suffix}` : term,
+            def,
+            hint,
+            exp
+          ];
+        });
+        RAW_TOPICS.push([area, title, rows]);
+      });
+    }
+
+    const LESSONS = RAW_TOPICS.map(([area, title, rows], idx) => ({
+      id: idx + 1,
+      area,
+      title,
+      items: rows.map(([term, def, hint, exp]) => ({ term, def, hint, exp }))
+    }));
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items.map(it => ({ ...it, area: l.area })));
+    const DEF_POOL_BY_AREA = {};
+    const TERM_POOL_BY_AREA = {};
+    for (const it of ALL_ITEMS) {
+      if (!DEF_POOL_BY_AREA[it.area]) DEF_POOL_BY_AREA[it.area] = new Set();
+      if (!TERM_POOL_BY_AREA[it.area]) TERM_POOL_BY_AREA[it.area] = new Set();
+      DEF_POOL_BY_AREA[it.area].add(it.def);
+      TERM_POOL_BY_AREA[it.area].add(it.term);
+    }
+    const DEF_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.def)));
+    const TERM_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.term)));
+
+    function drawPreviewSignal(lessonId, qIdx, area) {
+      const canvas = document.getElementById("depPreview");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#0b0b0e";
+      ctx.fillRect(0, 0, w, h);
+
+      const palette = {
+        BAS: "#4ade80",
+        KOG: "#38bdf8",
+        BIO: "#facc15",
+        THR: "#fb7185"
+      };
+      const color = palette[area] || "#38bdf8";
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x < w; x++) {
+        const t = x / w;
+        const wave =
+          Math.sin(t * Math.PI * (2 + (lessonId % 4)) + qIdx * 0.55) * 0.5 +
+          Math.cos(t * Math.PI * (6 + (qIdx % 3)) - lessonId * 0.2) * 0.22;
+        const y = h / 2 - wave * (h * 0.34);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const lbl = document.getElementById("previewLabel");
+      const prm = document.getElementById("previewParam");
+      if (lbl) lbl.textContent = `Modulprofil · Lektion ${lessonId}`;
+      if (prm) prm.textContent = `Bereich ${area} · Frage ${Math.min(qIdx + 1, LESSON_SIZE)} / ${LESSON_SIZE}`;
+    }
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+    function stopSpeaking() {
+      if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus("Lese vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildLessonSession(lesson) {
+      const picked = shuffleArray(lesson.items).slice(0, LESSON_SIZE);
+      const areaDefs = Array.from(DEF_POOL_BY_AREA[lesson.area] || DEF_POOL_ALL);
+      const areaTerms = Array.from(TERM_POOL_BY_AREA[lesson.area] || TERM_POOL_ALL);
+      return picked.map(item => {
+        const termToDef = Math.random() < 0.5;
+        const prompt = termToDef ? `Was beschreibt '${item.term}'?` : `Welcher Begriff passt zu: '${item.def}'?`;
+        const directionLabel = termToDef ? "Begriff → Definition" : "Definition → Begriff";
+        const correctAnswer = termToDef ? item.def : item.term;
+        const pool = termToDef ? areaDefs : areaTerms;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { term: item.term, def: item.def, q: prompt, directionLabel, hint: item.hint, exp: item.exp, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+
+    const STORAGE_KEY = "depressionen_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) { if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== LESSON_SIZE) state.sessionQuestions = buildLessonSession(lesson); }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.area === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.area}</span><span>${isCompleted ? `✓ ${best ?? ""}/${LESSON_SIZE}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, area) { el.className = `level-badge lvl-${area}`; el.textContent = area; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentAreaBadge"), lesson.area);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      drawPreviewSignal(lesson.id, state.currentQuestionIndex, lesson.area);
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryAreaBadge"), lesson.area);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        document.getElementById("summaryMessage").textContent = state.currentSessionScore === totalQ
+          ? `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`
+          : "Gut gemacht! Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.area} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => speakSingleText(`${qObj.q} ${qObj.opts.join(". ")}`, "de-DE", speakQBtn);
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1;
+        feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      document.getElementById("feedbackExplain").textContent = `${qObj.term}: ${qObj.def} · ${qObj.exp}`;
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      speakFeedbackBtn.onclick = () => speakSingleText(`${qObj.term}. ${qObj.exp}`, "de-DE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false; state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#areaFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.area;
+          ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.area === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate && window.google.translate.TranslateElement) {
+        new window.google.translate.TranslateElement({ pageLanguage: "de", includedLanguages: "de,en,tr,fr,es,it,ar", layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE }, "google_translate_element");
+      }
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
