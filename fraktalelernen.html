@@ -1,0 +1,3842 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fraktale lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0b0b0e; --surface: #161822; --surface-2: #1f2333; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #3b82f6; --accent-hover: #2563eb;
+      --success: #22c55e; --error: #f43f5e; --border: #2e3548; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b0b0e 0%, #172554 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; background: rgba(22, 24, 34, 0.9); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--accent);
+      display: grid; place-items: center; font-size: 16px; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .translate-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; min-height: 36px; display: flex; align-items: center;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .progress-wrap {
+      background: rgba(22, 24, 34, 0.88); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0b0b0e; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #38bdf8, #22c55e); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #2c344d; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 24px; max-height: 260px; overflow-y: auto;
+      padding: 12px; background: rgba(11, 11, 14, 0.58); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .chip-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card { background: rgba(22, 24, 34, 0.95); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .lvl-BAS { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-COM { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-DIM { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-GEN { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .preview-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+      margin-bottom: 18px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(11, 11, 14, 0.65); border: 1px solid var(--border);
+    }
+    #fractalPreview {
+      width: 148px; height: 84px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+      background: #0b0b0e; display: block; flex-shrink: 0;
+    }
+    .preview-meta { font-size: 0.85rem; color: var(--muted); }
+    .preview-meta strong { color: #e2e8f0; display: block; margin-bottom: 2px; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+    .question-text { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 0.98rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(11, 11, 14, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn { background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc; width: 48px; border-radius: 12px; display: grid; place-items: center; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(11, 11, 14, 0.72); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">FRK</div>
+        <div>
+          <h1>Fraktale lernen</h1>
+          <p>50 Lektionen · je 10 Fragen (500 Aufgaben) · Selbstähnlichkeit, Komplexe Dynamik, Dimension & Generatoren</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="translate-box" id="google_translate_element" aria-label="Google Übersetzer"></div>
+        <div class="stats-bar">
+          <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+          <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+          <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="areaFilters">
+        <button class="btn-filter active" data-area="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-area="BAS">Grundlagen & IFS (1–12)</button>
+        <button class="btn-filter" data-area="COM">Komplexe Dynamik (13–24)</button>
+        <button class="btn-filter" data-area="DIM">Dimension & Maß (25–36)</button>
+        <button class="btn-filter" data-area="GEN">Generatoren & Praxis (37–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-BAS" id="currentAreaBadge">BAS</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div class="preview-strip">
+        <canvas id="fractalPreview" width="148" height="84" aria-label="Fraktal-Vorschau"></canvas>
+        <div class="preview-meta">
+          <strong id="previewLabel">Live-Vorschau (Julia / Mandelbrot)</strong>
+          <span id="previewParam">Parameter synchronisiert mit Lektion & Frage</span>
+        </div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Begriff & Definition</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-BAS" id="summaryAreaBadge">BAS</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+    const RAW_TOPICS = [
+  [
+    "BAS",
+    "Was ist ein Fraktal?",
+    [
+      [
+        "Fraktal",
+        "Geometrische Struktur mit Selbstähnlichkeit über Skalen",
+        "Mandelbrot",
+        "Geprägt von Benoît Mandelbrot."
+      ],
+      [
+        "Selbstähnlichkeit",
+        "Teile ähneln dem Ganzen bei Vergrößerung",
+        "Rekursion",
+        "Exakt oder statistisch."
+      ],
+      [
+        "Skaleninvarianz",
+        "Struktur bleibt unter Zoom erhalten",
+        "Potenzgesetz",
+        "Keine feste Längenskala."
+      ],
+      [
+        "Euklidische Geometrie",
+        "Glatte Formen mit ganzzahliger Dimension",
+        "Linie/Ebene",
+        "Kontrast zu Fraktalen."
+      ],
+      [
+        "Präfraktal",
+        "Endliche Approximationsstufe eines Fraktals",
+        "Iteration",
+        "Konvergiert im Limes."
+      ],
+      [
+        "Attraktor",
+        "Grenzmenge, der Trajektorien zustreben",
+        "Dynamik",
+        "Kann fraktal sein (seltsamer Attraktor)."
+      ],
+      [
+        "Iteriertes Funktionensystem (IFS)",
+        "Menge kontraktiver Abbildungen",
+        "Barnsley",
+        "Erzeugt Fraktale durch Zufallsspiel."
+      ],
+      [
+        "Chaosspiel",
+        "Zufällige Iteration von IFS-Transformationen",
+        "Monte Carlo",
+        "Füllt den Attraktor aus."
+      ],
+      [
+        "Monstermenge",
+        "Historisch pathologisch genannte Kurve",
+        "19. Jh.",
+        "Weierstraß, Peano, Koch."
+      ],
+      [
+        "Skalierungsfaktor",
+        "Verhältnis zwischen Teil- und Gesamtlänge",
+        "Ähnlichkeit",
+        "Basis für D = log(N)/log(1/r)."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Koch-Kurve & Schneeflocke",
+    [
+      [
+        "Koch-Kurve",
+        "Rekursive Kurve mit unendlicher Länge",
+        "Drittelung",
+        "Ersetzt mittleres Drittel durch Dreieck."
+      ],
+      [
+        "Koch-Schneeflocke",
+        "Geschlossene Schleife aus drei Koch-Kurven",
+        "Rand",
+        "Endliche Fläche, unendlicher Umfang."
+      ],
+      [
+        "Umfangswachstum",
+        "Faktor 4/3 pro Iterationsschritt",
+        "Divergenz",
+        "L_n = L_0 (4/3)^n."
+      ],
+      [
+        "Flächengrenzwert",
+        "Konvergiert gegen 8/5 der Startfläche",
+        "Konvergenz",
+        "Geometrische Reihe."
+      ],
+      [
+        "Koch-Dimension",
+        "log(4)/log(3) ≈ 1,2619",
+        "Fraktal",
+        "Zwischen 1D und 2D."
+      ],
+      [
+        "Anti-Koch-Flocke",
+        "Dreiecke zeigen nach innen",
+        "Variante",
+        "Gleiche Dimension, andere Topologie."
+      ],
+      [
+        "Cesàro-Fraktal",
+        "Koch-Variante mit variablem Winkel",
+        "Winkel",
+        "Verallgemeinerung."
+      ],
+      [
+        "Flächenfüllung",
+        "Kein Peano, aber stark zerklüftet",
+        "Rand",
+        "Nirgends differenzierbar."
+      ],
+      [
+        "Initiator",
+        "Ausgangsform der Rekursion",
+        "Start",
+        "Strecke oder gleichseitiges Dreieck."
+      ],
+      [
+        "Generator",
+        "Ersetzungsregel für Segmente",
+        "Regel",
+        "Vier Teilstrecken."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Cantor-Mengen & Staub",
+    [
+      [
+        "Cantor-Menge",
+        "Überabzählbare Nullmenge ohne Intervalle",
+        "Mittleres Drittel",
+        "Lebesgue-Maß 0."
+      ],
+      [
+        "Cantor-Dimension",
+        "log(2)/log(3) ≈ 0,6309",
+        "Unter 1D",
+        "Dünner als eine Kurve."
+      ],
+      [
+        "Cantor-Staub",
+        "Kartesisches Produkt zweier Cantor-Mengen",
+        "2D",
+        "Punktmenge mit Maß 0."
+      ],
+      [
+        "Smith-Volterra-Cantor",
+        "Fette Cantor-Menge mit positivem Maß",
+        "Ausnahme",
+        "Nirgends dicht, aber Maß > 0."
+      ],
+      [
+        "Teufelstreppe",
+        "Stetige, fast überall konstante Funktion",
+        "Cantor",
+        "Monoton steigend."
+      ],
+      [
+        "Ternäre Darstellung",
+        "Zahlen ohne Ziffer 1 in Basis 3",
+        "Zahlentheorie",
+        "Charakterisierung der Cantor-Menge."
+      ],
+      [
+        "Perfekte Menge",
+        "Abgeschlossen und ohne isolierte Punkte",
+        "Topologie",
+        "Eigenschaft der Cantor-Menge."
+      ],
+      [
+        "Total unzusammenhängend",
+        "Zusammenhangskomponenten sind Punkte",
+        "Topologie",
+        "Kein Intervall enthalten."
+      ],
+      [
+        "Menger-Schwamm (1D-Schnitt)",
+        "3D-Verallgemeinerung der Cantor-Idee",
+        "Volumen 0",
+        "Unendliche Oberfläche."
+      ],
+      [
+        "Fatou-Staub",
+        "Unzusammenhängende Julia-Menge",
+        "Komplex",
+        "Bei großem c."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Sierpiński-Familie",
+    [
+      [
+        "Sierpiński-Dreieck",
+        "Rekursives Dreieck mit zentralen Löchern",
+        "Pascal",
+        "Dimension log(3)/log(2) ≈ 1,585."
+      ],
+      [
+        "Pascalsches Dreieck mod 2",
+        "Ungerade Zahlen bilden Sierpiński-Muster",
+        "Zahlentheorie",
+        "Diskrete Selbstähnlichkeit."
+      ],
+      [
+        "Sierpiński-Teppich",
+        "2D-Quadrat mit entferntem Mittelquadrat",
+        "Fläche 0",
+        "Dimension log(8)/log(3) ≈ 1,893."
+      ],
+      [
+        "Sierpiński-Tetraeder",
+        "3D-Gasket aus vier Tetraedern",
+        "Raum",
+        "Dimension log(4)/log(2) = 2."
+      ],
+      [
+        "Turm von Hanoi",
+        "Zustandsgraph hat Sierpiński-Struktur",
+        "Graphen",
+        "Rekursive Kombinatorik."
+      ],
+      [
+        "Chaosspiel Dreieck",
+        "3 Eckpunkte, Faktor 1/2, kein Wiederholen",
+        "IFS",
+        "Schnelle Erzeugung."
+      ],
+      [
+        "Universelle Kurve",
+        "Sierpiński-Kurve füllt Quadrate",
+        "Raumfüllend",
+        "Topologische Eigenschaft."
+      ],
+      [
+        "Löcheranzahl",
+        "Unendlich viele disjunkte Öffnungen",
+        "Maß",
+        "Flächeninhalt geht gegen 0."
+      ],
+      [
+        "Apollonische Dichtung",
+        "Kreispackung mit fraktalem Rand",
+        "Geometrie",
+        "Kreis-Inversionen."
+      ],
+      [
+        "Gasket-Graph",
+        "Diskrete Approximation des Dreiecks",
+        "Netzwerke",
+        "Skalierbare Diffusion."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Raumfüllende Kurven",
+    [
+      [
+        "Peano-Kurve",
+        "Stetige Surjektion [0,1] → [0,1]²",
+        "1890",
+        "Widerlegte naive Dimensionsbegriffe."
+      ],
+      [
+        "Hilbert-Kurve",
+        "Lokalitätsbewahrende raumfüllende Kurve",
+        "Lokalität",
+        "Z-Order-Alternative in GIS/GPU."
+      ],
+      [
+        "Z-Order / Morton-Code",
+        "Bit-Interleaving für 2D-Indizes",
+        "Speicher",
+        "Quadtree & Cache-Lokalität."
+      ],
+      [
+        "Gosper-Kurve",
+        "Flowsnake aus Hexagonschritten",
+        "Hexagon",
+        "Fraktaler Rand."
+      ],
+      [
+        "Dragon-Kurve",
+        "Faltkurve eines Papierstreifens",
+        "Faltung",
+        "Parkettierungsfähig."
+      ],
+      [
+        "Lévy-C-Kurve",
+        "45°-Rekursion mit Selbstüberschneidung",
+        "Winkel",
+        "Dimension ≈ 1,934."
+      ],
+      [
+        "Moore-Kurve",
+        "Geschlossene Hilbert-Variante",
+        "Schleife",
+        "Quadratische Kachelung."
+      ],
+      [
+        "H-Kurve",
+        "Baumbasierte Raumfüllung",
+        "Layout",
+        "VLSI-Routing."
+      ],
+      [
+        "Jordan-Kurve",
+        "Einfache geschlossene Kurve",
+        "Abgrenzung",
+        "Raumfüllende sind nicht einfach."
+      ],
+      [
+        "Surjektivität",
+        "Jeder Punkt des Quadrats wird getroffen",
+        "Analysis",
+        "Grenzwert gleichmäßiger Konvergenz."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Bäume, Büsche & L-Systeme",
+    [
+      [
+        "L-System",
+        "Lindenmayer-System mit parallelen Regeln",
+        "Biologie",
+        "Grammatik für Wachstum."
+      ],
+      [
+        "Axiom",
+        "Startzeichenkette eines L-Systems",
+        "Syntax",
+        "z. B. F."
+      ],
+      [
+        "Produktionsregel",
+        "Ersetzungsvorschrift wie F → F+F-F",
+        "Grammatik",
+        "Deterministisch oder stochastisch."
+      ],
+      [
+        "Turtle-Grafik",
+        "Zustandsmaschine (Position, Winkel)",
+        "Zeichnen",
+        "+/- dreht, [ ] speichert Stack."
+      ],
+      [
+        "Barnsley-Farn",
+        "4 affine Abbildungen im IFS",
+        "Botanik",
+        "Realistischer Blattaufbau."
+      ],
+      [
+        "Pythagoras-Baum",
+        "Quadrate mit rechtwinkligen Dreiecken",
+        "Geometrie",
+        "Winkel bestimmt Neigung."
+      ],
+      [
+        "H-Baum",
+        "Symmetrischer Verzweigungsbaum",
+        "Netzwerk",
+        "Gleich lange Pfade."
+      ],
+      [
+        "Stochastisches L-System",
+        "Wahrscheinlichkeitsgewichtete Regeln",
+        "Variation",
+        "Natürliche Unregelmäßigkeit."
+      ],
+      [
+        "Tropismus",
+        "Schwerkraft-/Lichteinfluss auf Äste",
+        "Simulation",
+        "Krümmung der Segmente."
+      ],
+      [
+        "Fraktale Verzweigung",
+        "Murrays Gesetz bei Gefäßen/Lunge",
+        "Physiologie",
+        "Optimierter Transport."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Naturfraktale & Morphologie",
+    [
+      [
+        "Küstengeometrie",
+        "Länge hängt von Messlatte ab",
+        "Richardson",
+        "Potenzgesetz L(ε) ~ ε^{1-D}."
+      ],
+      [
+        "Bronchialbaum",
+        "Verzweigungsnetzwerk der Lunge",
+        "Anatomie",
+        "Maximiert Austauschfläche."
+      ],
+      [
+        "Blumenkohl / Romanesco",
+        "Sichtbare Selbstähnlichkeit an Röschen",
+        "Botanik",
+        "Fibonacci-Spiralen."
+      ],
+      [
+        "Blitzentladung",
+        "Dielektrischer Durchschlag",
+        "Physik",
+        "DLA-ähnliche Pfade."
+      ],
+      [
+        "Flusseinzugsgebiete",
+        "Horton-Strahler-Ordnung",
+        "Geomorphologie",
+        "Skalierte Netzwerke."
+      ],
+      [
+        "Wolkenränder",
+        "Turbulente Mischungszonen",
+        "Meteorologie",
+        "Perimeter-Fläche-Gesetz."
+      ],
+      [
+        "Fraktale Patina",
+        "Korrosion und Rissnetzwerke",
+        "Material",
+        "Spannungsrelaxation."
+      ],
+      [
+        "Dendriten",
+        "Kristallwachstum unter Unterkühlung",
+        "Festkörper",
+        "Verzweigte Spitzen."
+      ],
+      [
+        "Seismische Brüche",
+        "Gutenberg-Richter-Skalierung",
+        "Geophysik",
+        "Kein charakteristischer Maßstab."
+      ],
+      [
+        "Rauschlandschaften",
+        "Fraktale Höhenfelder",
+        "Computergrafik",
+        "Diamond-Square / fBm."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Fraktale Rauschprozesse",
+    [
+      [
+        "fBm",
+        "Fraktale Brownsche Bewegung",
+        "Hurst",
+        "Korrelierte Zuwächse."
+      ],
+      [
+        "Hurst-Exponent H",
+        "Parameter in (0,1) für Persistenz",
+        "Zeitreihen",
+        "H > 0,5 persistent, H < 0,5 antipersistent."
+      ],
+      [
+        "Diamond-Square",
+        "Midpoint-Displacement für Terrain",
+        "Höhenkarte",
+        "2^n+1 Gitter."
+      ],
+      [
+        "Perlin / Simplex Noise",
+        "Glattes Gradientenrauschen",
+        "Shader",
+        "Basis für Oktaven."
+      ],
+      [
+        "fBM-Oktaven",
+        "Überlagerung skalierter Rauschschichten",
+        "Lakunarität",
+        "Detailtiefe."
+      ],
+      [
+        "Ridged Multifractal",
+        "Betrag/Invertierung für Gebirgsgrate",
+        "Terrain",
+        "Scharfe Kämme."
+      ],
+      [
+        "1/f-Rauschen",
+        "Rosa Rauschen mit Potenzspektrum",
+        "Akustik",
+        "Zwischen Weiß und Braun."
+      ],
+      [
+        "Lakunarität",
+        "Maß für Lücken und Texturklumpen",
+        "Morphologie",
+        "Ergänzt Dimension D."
+      ],
+      [
+        "Domain Warping",
+        "Verzerrung von Koordinaten durch Noise",
+        "Shader",
+        "Marmor- & Strömungsmuster."
+      ],
+      [
+        "Lacunarity-Drift",
+        "Änderung der Körnigkeit über Raum",
+        "Analyse",
+        "Multifraktales Merkmal."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Parkettierung & Rep-Tiles",
+    [
+      [
+        "Rep-Tile",
+        "Form, die sich in kleinere Kopien zerlegt",
+        "Geometrie",
+        "Selbstreplizierende Kachel."
+      ],
+      [
+        "Pinwheel-Fraktal",
+        "Irrationale Rotationen bei Kachelung",
+        "Aperiodisch",
+        "Unendlich viele Orientierungen."
+      ],
+      [
+        "Penrose-Parkettierung",
+        "Aperiodische Kachelung mit Drachen/Pfeilen",
+        "Quasikristall",
+        "5-zählige Symmetrie."
+      ],
+      [
+        "Sphinx-Kachel",
+        "Rep-Tile aus Sechseck-Varianten",
+        "Kombination",
+        "Exakte Zerlegung."
+      ],
+      [
+        "Fraktale Kachelung",
+        "Zufällige oder rekursive Raumteilung",
+        "Quadtree",
+        "Adaptive Gitter."
+      ],
+      [
+        "Substitutionstiling",
+        "Ersetzungsregel auf Polygonen",
+        "Dynamik",
+        "Spektrale Eigenschaften."
+      ],
+      [
+        "Grenzkachel",
+        "Rand mit fraktaler Struktur",
+        "Topologie",
+        "Nicht-polygonale Kanten."
+      ],
+      [
+        "Selbstaffine Kachel",
+        "Anisotrope Skalierung in x und y",
+        "Matrix",
+        "Determinante der Expansion."
+      ],
+      [
+        "Quasikristall",
+        "Geordnet, aber nicht periodisch",
+        "Physik",
+        "Diffraktionsmuster mit Peaks."
+      ],
+      [
+        "Voronoi-Rekursion",
+        "Hierarchische Zellteilung",
+        "Geometrie",
+        "Organische Muster."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Fraktale in Kunst & Musik",
+    [
+      [
+        "1/f-Musik",
+        "Statistische Verteilung von Tonhöhen/Rhythmen",
+        "Voss",
+        "Zwischen Monotonie und Zufall."
+      ],
+      [
+        "Fraktale Komposition",
+        "Iteration von Motiven über Skalen",
+        "Algorithmik",
+        "Selbstähnliche Phrasen."
+      ],
+      [
+        "Op-Art & Fraktale",
+        "Optische Interferenz durch Muster",
+        "Wahrnehmung",
+        "Moiré und Tiefe."
+      ],
+      [
+        "Fraktale Flammen",
+        "Nichtlineare IFS mit Log-Density-Farbe",
+        "Draves",
+        "Weiche Lichtfelder."
+      ],
+      [
+        "Shader-Fraktale",
+        "Distance-Estimators im Fragment-Shader",
+        "Echtzeit",
+        "Raymarching."
+      ],
+      [
+        "Palette-Cycling",
+        "Phasenverschiebung von Farbtafeln",
+        "Animation",
+        "Scheinbare Bewegung."
+      ],
+      [
+        "Histogramm-Mapping",
+        "Gleichverteilung von Iterationscounts",
+        "Kontrast",
+        "Verhindert Banding."
+      ],
+      [
+        "Klangsynthese",
+        "Fraktale Spektren und Formanten",
+        "Audio",
+        "Komplexe Obertöne."
+      ],
+      [
+        "ASCII/Vector-Fraktale",
+        "Skalierbare Darstellung ohne Pixelraster",
+        "Typografie",
+        "Unendliche Schärfe."
+      ],
+      [
+        "Generative Morphs",
+        "Interpolation im Parameterraum",
+        "fractal.html",
+        "Sanfte Übergänge."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Geschichte & Pioniere",
+    [
+      [
+        "Benoît Mandelbrot",
+        "Begründer der fraktalen Geometrie",
+        "1975/1982",
+        "Die fraktale Geometrie der Natur."
+      ],
+      [
+        "Gaston Julia",
+        "Iteration rationaler Funktionen",
+        "1918",
+        "Julia-Mengen."
+      ],
+      [
+        "Pierre Fatou",
+        "Komplexe Dynamik & Fatou-Mengen",
+        "Pariser Schule",
+        "Stabilitätsgebiete."
+      ],
+      [
+        "Helge von Koch",
+        "Koch-Kurve als Gegenbeispiel",
+        "1904",
+        "Stetig, nirgends glatt."
+      ],
+      [
+        "Wacław Sierpiński",
+        "Dreieck, Teppich, Kurve",
+        "Polen",
+        "Topologische Fraktale."
+      ],
+      [
+        "Georg Cantor",
+        "Mengenlehre & Cantor-Menge",
+        "1883",
+        "Transfinite Kardinalität."
+      ],
+      [
+        "Felix Hausdorff",
+        "Hausdorff-Maß und -Dimension",
+        "1919",
+        "Exakte Maßtheorie."
+      ],
+      [
+        "Abram Besicovitch",
+        "Geometrische Maßtheorie",
+        "Dimension",
+        "Irreguläre Mengen."
+      ],
+      [
+        "Michael Barnsley",
+        "IFS und Collage-Theorem",
+        "1988",
+        "Fraktale Kompression."
+      ],
+      [
+        "Lewis Fry Richardson",
+        "Küstendimension & Turbulenz",
+        "1961",
+        "Empirische Skalen."
+      ]
+    ]
+  ],
+  [
+    "BAS",
+    "Wiederholung: Grundlagen",
+    [
+      [
+        "Selbstähnlichkeit",
+        "Skaleninvarianz & Rekursion",
+        "Kern",
+        "Exakt vs. statistisch."
+      ],
+      [
+        "Koch & Cantor",
+        "Unendlicher Rand, Nullmengen",
+        "Klassiker",
+        "Grenzwerte."
+      ],
+      [
+        "Sierpiński",
+        "Löcher, Pascal, Teppich",
+        "Diskret",
+        "Dimensionen."
+      ],
+      [
+        "Raumfüllung",
+        "Peano, Hilbert, Morton",
+        "Abbildungen",
+        "Lokalität."
+      ],
+      [
+        "L-Systeme",
+        "Axiom, Regeln, Turtle",
+        "Grammatik",
+        "Wachstum."
+      ],
+      [
+        "Natur & Rauschen",
+        "fBm, Hurst, Lakunarität",
+        "Empirie",
+        "Textur."
+      ],
+      [
+        "Kachelung",
+        "Rep-Tiles, Penrose",
+        "Geometrie",
+        "Aperiodizität."
+      ],
+      [
+        "Pioniere",
+        "Mandelbrot, Julia, Hausdorff",
+        "Geschichte",
+        "Fundamente."
+      ],
+      [
+        "IFS",
+        "Kontraktion & Chaosspiel",
+        "Dynamik",
+        "Attraktoren."
+      ],
+      [
+        "Visualisierung",
+        "Shader, Morphing, Histogramm",
+        "Praxis",
+        "Echtzeit."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Komplexe Zahlen & Ebene",
+    [
+      [
+        "Imaginäre Einheit i / j",
+        "i² = −1",
+        "Algebra",
+        "Erweitert reelle Zahlen."
+      ],
+      [
+        "Polarform",
+        "z = r · e^{iφ}",
+        "Geometrie",
+        "Multiplikation dreht und skaliert."
+      ],
+      [
+        "Betrag |z|",
+        "√(Re(z)² + Im(z)²)",
+        "Abstand",
+        "Radius zum Ursprung."
+      ],
+      [
+        "Argument arg(z)",
+        "Winkel φ zur positiven reellen Achse",
+        "Phase",
+        "atan2(Im, Re)."
+      ],
+      [
+        "Konjugation z*",
+        "Spiegelung an der reellen Achse",
+        "Symmetrie",
+        "Erzeugt symmetrische Fraktale."
+      ],
+      [
+        "Komplexe Addition",
+        "Vektoraddition in der Ebene",
+        "Translation",
+        "Verschiebung um c."
+      ],
+      [
+        "Komplexe Multiplikation",
+        "Addition der Winkel, Produkt der Radien",
+        "Rotation",
+        "Spiralbildung."
+      ],
+      [
+        "Komplexe Division",
+        "Multiplikation mit z*/|z|²",
+        "Inversion",
+        "Erzeugt Netzwerke."
+      ],
+      [
+        "Euler-Identität",
+        "e^{iπ} + 1 = 0",
+        "Analysis",
+        "Verbindet exp und trig."
+      ],
+      [
+        "Riemannsche Zahlenkugel",
+        "Komplexe Ebene plus ∞",
+        "Topologie",
+        "Kompaktifizierung."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Die Mandelbrot-Menge",
+    [
+      [
+        "Mandelbrot-Iteration",
+        "z_{n+1} = z_n² + c, z_0 = 0",
+        "Quadratisch",
+        "Parameterraum in c."
+      ],
+      [
+        "Bedingung für M",
+        "Folge bleibt beschränkt (|z_n| ≤ 2)",
+        "Konvergenz",
+        "Escape-Time-Kriterium."
+      ],
+      [
+        "Kardioide",
+        "Hauptkörper der Mandelbrot-Menge",
+        "Periode 1",
+        "Attrahierender Fixpunkt."
+      ],
+      [
+        "Perioden-Glühbirnen",
+        "Kreisförmige Knospen an der Kardioide",
+        "Zyklen",
+        "Attrahierende Perioden p."
+      ],
+      [
+        "Seepferdchen-Tal",
+        "Spiralen zwischen Kardioide und Knospe",
+        "Grenzbereich",
+        "Hohe Iterationsdichte."
+      ],
+      [
+        "Tal der Elefanten",
+        "Rüsselartige Filamente bei c ≈ 0,25",
+        "Struktur",
+        "Feine Verästelungen."
+      ],
+      [
+        "Antennen & Misiurewicz",
+        "Verästelte Fäden außerhalb des Körpers",
+        "Nicht-lokal",
+        "Präperiodische Punkte."
+      ],
+      [
+        "Zusammenhangssatz",
+        "Mandelbrot-Menge ist zusammenhängend",
+        "Douady-Hubbard",
+        "Klassisches Theorem."
+      ],
+      [
+        "MLC-Vermutung",
+        "Lokaler Zusammenhang von M",
+        "Offen",
+        "Eines der großen Probleme."
+      ],
+      [
+        "Symmetrie um Re(c)",
+        "Spiegelung wegen reeller Koeffizienten",
+        "Optimierung",
+        "Halbiert Rechenaufwand."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Julia-Mengen",
+    [
+      [
+        "Gefüllte Julia-Menge K_c",
+        "Startpunkte z_0 mit beschränkter Bahn",
+        "Dynamik",
+        "Abhängig von festem c."
+      ],
+      [
+        "Julia-Rand J_c",
+        "Topologischer Rand von K_c",
+        "Repeller",
+        "Dicht an chaotischen Bahnen."
+      ],
+      [
+        "Zusammenhangskriterium",
+        "J_c zusammenhängend ⇔ c ∈ M",
+        "Brücke",
+        "Fundamentaler Zusammenhang."
+      ],
+      [
+        "Kaninchen-Julia",
+        "3-blättrige Struktur bei Periode 3",
+        "Attraktor",
+        "Superattraktiver Zyklus."
+      ],
+      [
+        "Dendrit-Julia",
+        "Verästelte Null-Volumen-Menge",
+        "Misiurewicz",
+        "Kein Inneres."
+      ],
+      [
+        "San-Marco-Fraktal",
+        "Julia-Menge mit Basilika-Struktur",
+        "Topologie",
+        "Zwei Komponenten."
+      ],
+      [
+        "Douady-Kaninchen",
+        "Spezifischer Parameter im Mandelbrot-Set",
+        "Zyklen",
+        "Charakteristische Form."
+      ],
+      [
+        "Rückwärts-Iteration",
+        "Inverse Abbildung z = ±√(w − c)",
+        "Algorithmus",
+        "MIIM / Rand-Sampling."
+      ],
+      [
+        "Fatou-Komponenten",
+        "Stabilitätsgebiete im Komplement",
+        "Klassifikation",
+        "Anziehungsbecken."
+      ],
+      [
+        "Siegel-Scheiben",
+        "Irrationale Rotation ohne Attraktor",
+        "Neutral",
+        "Quasiperiodische Bahnen."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Fluchtzeit & Glättung",
+    [
+      [
+        "Escape-Time-Algorithmus",
+        "Zählt Schritte bis |z| > R",
+        "Raster",
+        "Grundlage für Farbgebung."
+      ],
+      [
+        "Bailout-Radius",
+        "Fluchtschwelle, meist R = 2 (R² = 4)",
+        "Theorie",
+        "In fractal.html: R² = 64."
+      ],
+      [
+        "Smooth Coloring",
+        "Kontinuierliche Iterationszahl μ",
+        "Anti-Banding",
+        "n + 1 − log₂(log₂|z|)."
+      ],
+      [
+        "Orbit Trap",
+        "Färbung nach minimalem Abstand zu Form",
+        "Ästhetik",
+        "Kreise, Linien, Kreuze."
+      ],
+      [
+        "Distance Estimator",
+        "Schätzt Abstand zum Fraktalrand",
+        "Raymarching",
+        "Glatte Umrisse."
+      ],
+      [
+        "Potentialfunktion",
+        "Harmonisches Potenzial außerhalb M",
+        "Physik",
+        "Feldlinien & Äquipotential."
+      ],
+      [
+        "Histogramm-Färbung",
+        "Gleichverteilung der Farbstufen",
+        "Kontrast",
+        "Verhindert flache Bereiche."
+      ],
+      [
+        "Stripe Average Coloring",
+        "Winkelabhängige Streifenfärbung",
+        "Textur",
+        "Feine Filamente."
+      ],
+      [
+        "Interior Coloring",
+        "Färbung nicht entkommener Punkte",
+        "Innenraum",
+        "Im fractal.html via maxR2."
+      ],
+      [
+        "Farb-Banding",
+        "Sichtbare Stufen bei diskretem Iter-Count",
+        "Artefakt",
+        "Durch Smooth Coloring gelöst."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Verallgemeinerte Polynome & Potenzen",
+    [
+      [
+        "Multibrot-Mengen",
+        "z_{n+1} = z_n^d + c mit d ≠ 2",
+        "Symmetrie",
+        "d-zählige Rotationssymmetrie."
+      ],
+      [
+        "Komplexer Exponent",
+        "z^w mit w ∈ ℂ (wie in fractal.html)",
+        "Exp/Log",
+        "Branch-Cuts beachten."
+      ],
+      [
+        "Burning Ship",
+        "Verwendet |Re(z)| und |Im(z)|",
+        "Absolutbetrag",
+        "Nicht holomorph, scharfe Kanten."
+      ],
+      [
+        "Tricorn / Mandelbar",
+        "Nutzt konjugiertes z* statt z",
+        "Anti-holomorph",
+        "3-zählige Spitzen."
+      ],
+      [
+        "Phoenix-Fraktal",
+        "Gedächtnisterm z_{n-1}",
+        "Rekursion",
+        "Höhere Ordnung."
+      ],
+      [
+        "Newton-Fraktal",
+        "Nullstellensuche via z − f(z)/f'(z)",
+        "Numerik",
+        "Beckenränder sind fraktal."
+      ],
+      [
+        "Nova-Fraktal",
+        "Newton-Iteration mit Parameter c",
+        "Hybride",
+        "Mandelbrot-ähnliche Knospen."
+      ],
+      [
+        "Rationales Fraktal",
+        "Zähler- und Nennerpolynome",
+        "Division",
+        "In fractal.html via complexDiv."
+      ],
+      [
+        "Verzweigungs-Cut",
+        "Sprunglinie des komplexen Logarithmus",
+        "Topologie",
+        "Sichtbare Nähte bei Potenzen."
+      ],
+      [
+        "Kritischer Punkt",
+        "f'(z) = 0 steuert Haupt-Mandelbrot",
+        "Dynamik",
+        "Bei z²+c ist z_0 = 0."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Verzweigungsbäume & Morphing",
+    [
+      [
+        "AST-Formelgenerator",
+        "Aufbau von Ausdrücken aus Add/Mul/Div/Pow",
+        "fractal.html",
+        "Begrenzte Tiefe & Ops-Budget."
+      ],
+      [
+        "Parameter-Morphing",
+        "Lineare Interpolation lerp(A, B, t)",
+        "Übergang",
+        "Glatte Deformation von Fraktalen."
+      ],
+      [
+        "Segment-Kette",
+        "A → B → C → D … als Folge",
+        "Animation",
+        "Vermeidet abrupte Sprünge."
+      ],
+      [
+        "Pfad-Scoring",
+        "Bewertung von Zwischenschritten",
+        "Heuristik",
+        "Sucht farbreiche Übergänge."
+      ],
+      [
+        "Histogramm-Diversity",
+        "Anzahl aktiver Bins & Distinct Iters",
+        "Qualität",
+        "Filtert langweilige Formeln."
+      ],
+      [
+        "Divergenz-Clamping",
+        "Begrenzung von exp/div auf [-20, 20]",
+        "Stabilität",
+        "Verhindert NaN/Inf auf GPU."
+      ],
+      [
+        "Snapshot-Export",
+        "Speichern von Formel + Parametern",
+        "Reproduzierbar",
+        "JS + PNG in fractal.html."
+      ],
+      [
+        "Warmup & FPS-Guard",
+        "Automatischer Wechsel bei < 10 FPS",
+        "Performance",
+        "Schützt Browser vor Hängern."
+      ],
+      [
+        "Color-Walker",
+        "Random Walk für RGB-Frequenzen",
+        "Farbdynamik",
+        "Gedämpfte Drift."
+      ],
+      [
+        "Luma-Soft-Clip",
+        "Begrenzung der Helligkeit",
+        "HDR/SDR",
+        "Verhindert Ausbrennen."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "GPU- & Shader-Implementierung",
+    [
+      [
+        "Fragment-Shader",
+        "Parallele Berechnung pro Pixel auf GPU",
+        "WebGL",
+        "Extrem hoher Durchsatz."
+      ],
+      [
+        "GPU.js Kernel",
+        "JS-ähnliche Kernel auf WebGL/CPU",
+        "fractal.html",
+        "setGraphical(true)."
+      ],
+      [
+        "Perturbation Theory",
+        "Hochpräzise Referenzorbit + Delta",
+        "Deep Zoom",
+        "Überwindet Float32-Grenze."
+      ],
+      [
+        "Series Approximation",
+        "Überspringen früher Iterationen",
+        "Beschleunigung",
+        "Für tiefe Zooms."
+      ],
+      [
+        "Float32-Limit",
+        "Präzisionsverlust ab ~10⁻⁷ Zoom",
+        "Numerik",
+        "Führt zu Blockartefakten."
+      ],
+      [
+        "Aspect-Korrektur",
+        "Seitenverhältnis-Skalierung der Ebene",
+        "Viewport",
+        "Verhindert Verzerrung."
+      ],
+      [
+        "Render-Scale",
+        "Subsampling für konstante Framerate",
+        "FPS",
+        "0,85 auf GPU, 0,35 auf CPU."
+      ],
+      [
+        "Branch Divergence",
+        "Unterschiedliche Loop-Längen je Thread",
+        "SIMT",
+        "Warp-Effizienz."
+      ],
+      [
+        "Canvas-Readback",
+        "toBlob / toDataURL für PNG-Export",
+        "IO",
+        "CORS & PreserveDrawingBuffer."
+      ],
+      [
+        "Resource Cleanup",
+        "kernel.destroy() bei Resize/Neuformel",
+        "Speicher",
+        "Verhindert WebGL-Leaks."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Bifurkation & Feigenbaum",
+    [
+      [
+        "Logistische Abbildung",
+        "x_{n+1} = r x_n (1 − x_n)",
+        "1D-Chaos",
+        "Einfaches Modell für Populationen."
+      ],
+      [
+        "Periodenverdopplung",
+        "2 → 4 → 8 → 16 → ∞ Zyklen",
+        "Route ins Chaos",
+        "Typisch für unimodale Karten."
+      ],
+      [
+        "Feigenbaum-Konstante δ",
+        "≈ 4,6692016",
+        "Universalität",
+        "Verhältnis aufeinanderfolgender r."
+      ],
+      [
+        "Feigenbaum-α",
+        "≈ 2,5029078",
+        "Skalierung",
+        "Verhältnis der Gabelbreiten."
+      ],
+      [
+        "Bifurkationsdiagramm",
+        "Attraktoren über Kontrollparameter r",
+        "Grafik",
+        "Zeigt Chaos-Fenster."
+      ],
+      [
+        "Periodische Fenster",
+        "Stabile Inseln im Chaos (z. B. Periode 3)",
+        "Sarkovskii",
+        "Kurzzeitige Ordnung."
+      ],
+      [
+        "Mandelbrot-Verbindung",
+        "Hauptantenne entspricht logistischer Karte",
+        "Äquivalenz",
+        "Universelle Dynamik."
+      ],
+      [
+        "Lyapunov-Exponent λ",
+        "Wachstumsrate benachbarter Bahnen",
+        "Chaos-Test",
+        "λ > 0 deutet auf Chaos."
+      ],
+      [
+        "Sensitivität",
+        "Schmetterlingseffekt",
+        "Anfangswert",
+        "Exponentielle Trennung."
+      ],
+      [
+        "Superattraktor",
+        "Kritischer Punkt liegt selbst im Zyklus",
+        "Stabilität",
+        "Maximale Anziehungskraft."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Kleinianische & Inversionfraktale",
+    [
+      [
+        "Möbius-Transformation",
+        "(az+b)/(cz+d)",
+        "Konform",
+        "Erhält Kreise und Winkel."
+      ],
+      [
+        "Kreis-Inversion",
+        "Spiegelung an Kreislinie",
+        "Geometrie",
+        "Innen ↔ Außen."
+      ],
+      [
+        "Schottky-Gruppe",
+        "Erzeugt durch disjunkte Kreise",
+        "Gruppentheorie",
+        "Cantor-artiger Limes."
+      ],
+      [
+        "Apollonisches Netz",
+        "Tangentielle Kreispackung",
+        "Fraktal",
+        "Dimension ≈ 1,3057."
+      ],
+      [
+        "Indra's Pearls",
+        "Algorithmische kleinianische Fraktale",
+        "Mumford",
+        "Spitzen und Ketten."
+      ],
+      [
+        "Mandelbox",
+        "Faltung + Kugel-/Box-Inversion",
+        "3D-Fraktal",
+        "Architektonische Strukturen."
+      ],
+      [
+        "Folding-Operation",
+        "Spiegelung an [-1, 1]",
+        "Nichtlinear",
+        "Erzeugt Kanten und Kammern."
+      ],
+      [
+        "Limesmenge",
+        "Häufungspunkte der Gruppenbahn",
+        "Topologie",
+        "Oft fraktal."
+      ],
+      [
+        "Hyperbolische Geometrie",
+        "Poincaré-Scheibe als Modell",
+        "Rand",
+        "Fraktaler Unendlichkeitsrand."
+      ],
+      [
+        "Kaleidoskop-IFS",
+        "Spiegelebenen erzeugen Symmetrien",
+        "Grafik",
+        "Echtzeit-tauglich."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Deep Zoom & Numerik",
+    [
+      [
+        "Arbitrary Precision",
+        "BigFloat / Multi-Precision-Arithmetik",
+        "Zoom > 10¹⁴",
+        "Verhindert Pixelzerfall."
+      ],
+      [
+        "Kahan-Summation",
+        "Fehlerkompensation bei Gleitkomma",
+        "Genauigkeit",
+        "Reduziert Rundungsdrift."
+      ],
+      [
+        "Bilinear-Interpolation",
+        "Glättung beim Hineinzoomen",
+        "Filter",
+        "Verhindert Treppen."
+      ],
+      [
+        "Adaptive Subdivision",
+        "Mariani-Silver-Algorithmus",
+        "Beschleunigung",
+        "Nutzt Zusammenhang."
+      ],
+      [
+        "Boundary Tracing",
+        "Nur Randpunkte genau berechnen",
+        "Optimierung",
+        "Füllt Inneres per Flood-Fill."
+      ],
+      [
+        "Underflow / Overflow",
+        "Extrema bei hohen Potenzen",
+        "Stabilität",
+        "Clamping nötig."
+      ],
+      [
+        "Subpixel-Supersampling",
+        "Mehrere Samples pro Pixel (MSAA)",
+        "Anti-Aliasing",
+        "Saubere Filamente."
+      ],
+      [
+        "Cache-Tiling",
+        "Kachelung für parallele Worker",
+        "Architektur",
+        "Web Workers / Compute."
+      ],
+      [
+        "Reference Orbit",
+        "Zentraler Pfad für Perturbation",
+        "Deep Zoom",
+        "Spart Multi-Precision."
+      ],
+      [
+        "Glitch-Detektion",
+        "Erkennung von Referenz-Abweichungen",
+        "Korrektur",
+        "Nachberechnung lokaler Orbits."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Quaternions & Hyperkomplexe",
+    [
+      [
+        "Quaternionen ℍ",
+        "4D-Zahlen (1, i, j, k)",
+        "Nichtkommutativ",
+        "i·j = k, aber j·i = −k."
+      ],
+      [
+        "3D-Julia-Quaternionen",
+        "q_{n+1} = q_n² + c in ℍ",
+        "Volumen",
+        "Klassische 3D-Fraktale."
+      ],
+      [
+        "Mandelbulb",
+        "Sphärische Koordinaten-Potenzierung",
+        "3D",
+        "Keine echte Algebra, aber ikonisch."
+      ],
+      [
+        "Bikomplexe Zahlen",
+        "Kommutative 4D-Erweiterung",
+        "Algebra",
+        "Erlaubt 4D-Mandelbrot."
+      ],
+      [
+        "Slice-Darstellung",
+        "2D-Schnitt durch 3D/4D-Fraktal",
+        "Visualisierung",
+        "Interaktive Schnittebenen."
+      ],
+      [
+        "Raymarching-SDF",
+        "Signed Distance Fields für 3D",
+        "Rendering",
+        "Schatten & AO."
+      ],
+      [
+        "Ambient Occlusion",
+        "Schattierung in Spalten",
+        "Tiefe",
+        "Betont fraktale Hohlräume."
+      ],
+      [
+        "Normalenschätzung",
+        "Zentraler Differenzenquotient",
+        "Beleuchtung",
+        "Phong / PBR."
+      ],
+      [
+        "Mesh-Extraktion",
+        "Marching Cubes aus Dichte",
+        "Export",
+        "3D-Druck-Vorbereitung."
+      ],
+      [
+        "Clip-Planes",
+        "Aufschneiden von 3D-Fraktalen",
+        "Inspektion",
+        "Blick ins Innere."
+      ]
+    ]
+  ],
+  [
+    "COM",
+    "Wiederholung: Komplexe Dynamik",
+    [
+      [
+        "Komplexe Ebene",
+        "Polarform, Konjugation, Möbius",
+        "Algebra",
+        "Rotation."
+      ],
+      [
+        "Mandelbrot",
+        "z²+c, Kardioide, Knospen",
+        "Parameterraum",
+        "Zusammenhang."
+      ],
+      [
+        "Julia-Mengen",
+        "Festes c, Fatou & Siegel",
+        "Zustandsraum",
+        "Brücke zu M."
+      ],
+      [
+        "Färbung",
+        "Smooth, Orbit Trap, Histogramm",
+        "Rendering",
+        "Anti-Banding."
+      ],
+      [
+        "Varianten",
+        "Burning Ship, Newton, Pow",
+        "Iteration",
+        "Branch-Cuts."
+      ],
+      [
+        "Morphing",
+        "AST, lerp, Snapshot",
+        "fractal.html",
+        "Übergänge."
+      ],
+      [
+        "GPU-Praxis",
+        "Perturbation, Float32, Cleanup",
+        "Performance",
+        "Echtzeit."
+      ],
+      [
+        "Bifurkation",
+        "Feigenbaum, Lyapunov",
+        "Chaos",
+        "Universalität."
+      ],
+      [
+        "Inversion",
+        "Kleinianisch, Mandelbox",
+        "Geometrie",
+        "Spiegelung."
+      ],
+      [
+        "Hyperkomplex",
+        "Quaternionen, Mandelbulb",
+        "3D",
+        "Raymarching."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Topologische Dimension",
+    [
+      [
+        "Lebesgue-Überdeckungsdim.",
+        "Immer eine ganze Zahl",
+        "Topologie",
+        "Punkt 0, Kurve 1, Fläche 2."
+      ],
+      [
+        "Invarianz",
+        "Unverändert unter Homöomorphismen",
+        "Starr",
+        "Unterscheidet Fraktale nicht."
+      ],
+      [
+        "Induktive Dimension",
+        "Rekursive Randdefinition",
+        "Menger-Urysohn",
+        "Für metrische Räume."
+      ],
+      [
+        "Kurven-Paradoxon",
+        "Peano hat top. Dim. 1, füllt 2D",
+        "Grenze",
+        "Zeigt Bedarf an Maß-Dimension."
+      ],
+      [
+        "Einbettungssatz",
+        "Menger-Nöbeling für endliche Dim.",
+        "Raum",
+        "Untergrenze des Umgebungsraums."
+      ],
+      [
+        "Null-Dimension",
+        "Total unzusammenhängend",
+        "Cantor",
+        "Keine Kontinua."
+      ],
+      [
+        "Mannigfaltigkeit",
+        "Lokal wie ℝ^n",
+        "Differential",
+        "Fraktale sind meist keine."
+      ],
+      [
+        "Randdimension",
+        "Dimension des topologischen Rands",
+        "Analyse",
+        "Oft > 1 bei Fraktalen."
+      ],
+      [
+        "Bogen-Eigenschaft",
+        "Zusammenhang ohne Verzweigung",
+        "1D",
+        "Nicht bei Dendriten."
+      ],
+      [
+        "Topologischer Typ",
+        "Klassifikation bis auf Homöomorphie",
+        "Abstrakt",
+        "Unabhängig von Metrik."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Ähnlichkeits- & Box-Counting-Dim.",
+    [
+      [
+        "Ähnlichkeitsdimension",
+        "D_s = log(N) / log(1/r)",
+        "Exakt",
+        "Für strikt selbstähnliche Mengen."
+      ],
+      [
+        "Box-Counting-Dimension",
+        "N(ε) ~ ε^{-D_b}",
+        "Numerisch",
+        "Minkowski-Bouligand-Dimension."
+      ],
+      [
+        "Gitter-Überdeckung",
+        "Zählen nicht-leerer Boxen der Größe ε",
+        "Algorithmus",
+        "Steigung im Log-Log-Plot."
+      ],
+      [
+        "Log-Log-Regression",
+        "Schätzung von D aus Skalierungsbereich",
+        "Statistik",
+        "Auf Plateaus achten."
+      ],
+      [
+        "Kapazitätsdimension",
+        "Grenzwert log N(ε) / log(1/ε)",
+        "Dynamik",
+        "Entspricht Box-Dimension."
+      ],
+      [
+        "Rand-Effekte",
+        "Endliche Auflösung begrenzt Skalen",
+        "Praxis",
+        "Unter-/Obergrenze."
+      ],
+      [
+        "Überdeckungs-Optimierung",
+        "Minimale Anzahl Kugeln/Boxen",
+        "Theorie",
+        "Vitali / Besicovitch."
+      ],
+      [
+        "Fehlende Konvergenz",
+        "Oszillationen bei Box-Counting",
+        "Fallstrick",
+        "Unteres vs. oberes Limit."
+      ],
+      [
+        "Skalenfenster",
+        "Bereich linearer Skalierung",
+        "Messung",
+        "Außerhalb Rauschen."
+      ],
+      [
+        "Vergleich mit D_H",
+        "D_H ≤ liminf D_b ≤ limsup D_b",
+        "Ungleichung",
+        "Fundamentale Schranke."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Hausdorff-Maß & Dimension",
+    [
+      [
+        "Hausdorff-Maß H^s",
+        "Verallgemeinerung von Länge/Fläche",
+        "Maßtheorie",
+        "Parametrisiert durch s ≥ 0."
+      ],
+      [
+        "Hausdorff-Dimension D_H",
+        "Sprungstelle von H^s von ∞ auf 0",
+        "Exakt",
+        "Feinste fraktale Dimension."
+      ],
+      [
+        "Äußeres Maß",
+        "Infimum über δ-Überdeckungen",
+        "Definition",
+        "δ → 0."
+      ],
+      [
+        "Monotonie",
+        "A ⊂ B ⇒ D_H(A) ≤ D_H(B)",
+        "Stabilität",
+        "Abzählbare Mengen haben D_H = 0."
+      ],
+      [
+        "Frostman-Lemma",
+        "Verbindung zu Energien & Maßen",
+        "Potential",
+        "Untere Schranken."
+      ],
+      [
+        "Massendichte-Prinzip",
+        "Lokale Skalierung von Maßen",
+        "Analyse",
+        "Rogers-Taylor."
+      ],
+      [
+        "Besicovitch-Mengen",
+        "Kleine Dimension, große Projektion",
+        "Geometrie",
+        "Kakeya-Problem."
+      ],
+      [
+        "Graph-gerichtete Mengen",
+        "Mauldin-Williams-Theorie",
+        "IFS",
+        "Exakte D_H-Formeln."
+      ],
+      [
+        "Berechenbarkeit",
+        "Schwer numerisch direkt zu bestimmen",
+        "Grenze",
+        "Box-Counting als Proxy."
+      ],
+      [
+        "Optimale Überdeckung",
+        "Flexible Radien statt fixer Boxen",
+        "Vorteil",
+        "Genaue Schranke."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Multifraktale & Rényi-Spektren",
+    [
+      [
+        "Verallgemeinerte Dim. D_q",
+        "Rényi-Dimension für Moment q",
+        "Spektrum",
+        "q=0 Box, q=1 Info, q=2 Korrel."
+      ],
+      [
+        "Informationsdimension D_1",
+        "Skalierung der Shannon-Entropie",
+        "Entropie",
+        "Gewichtet nach Häufigkeit."
+      ],
+      [
+        "Korrelationsdimension D_2",
+        "Skalierung von Paar-Abständen",
+        "Grassberger",
+        "Effizient in hohen Dim."
+      ],
+      [
+        "Singuläritätsexponent α",
+        "Lokale Skalierung μ(B_r) ~ r^α",
+        "Multifraktal",
+        "Hölder-Exponent."
+      ],
+      [
+        "Singuläritätsspektrum f(α)",
+        "Dimension der Menge mit Exponent α",
+        "Legende",
+        "Bogenförmige Kurve."
+      ],
+      [
+        "Legendre-Transformation",
+        "Verbindet τ(q) und f(α)",
+        "Thermodynamik",
+        "Konvexität."
+      ],
+      [
+        "Partition-Funktion",
+        "Z(q, ε) = ∑ p_i^q",
+        "Statistik",
+        "Skalierungsexponent τ(q)."
+      ],
+      [
+        "Monofraktal",
+        "Konstantes α, lineares τ(q)",
+        "Spezialfall",
+        "Ein Exponent genügt."
+      ],
+      [
+        "Diffusion-Limited Agg.",
+        "Multifraktales Wachstumsfeld",
+        "Physik",
+        "Abschirmung an Spitzen."
+      ],
+      [
+        "Turbulenz-Intermittenz",
+        "Abweichung von Kolmogorov K41",
+        "Strömung",
+        "Multifraktale Kaskaden."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Maßtheorie & Nullmengen",
+    [
+      [
+        "Lebesgue-Maß",
+        "Standard-Volumenmaß im ℝ^n",
+        "Analysis",
+        "Fraktale oft 0."
+      ],
+      [
+        "Singuläres Maß",
+        "Konzentriert auf Nullmenge",
+        "Zerlegung",
+        "Lebesgue-Zerlegung."
+      ],
+      [
+        "Open-Set-Condition (OSC)",
+        "Nicht-Überlappen der IFS-Bilder",
+        "Bedingung",
+        "Garantiert exakte D_s."
+      ],
+      [
+        "Moran-Gleichung",
+        "∑ r_i^D = 1 bei disjunkter Ähnlichkeit",
+        "Fixpunkt",
+        "Bestimmt Dimension."
+      ],
+      [
+        "Packing-Dimension",
+        "Dual zur Hausdorff-Dimension",
+        "Maß",
+        "Basiert auf Packungen."
+      ],
+      [
+        "Assouad-Dimension",
+        "Lokale Worst-Case-Skalierung",
+        "Geometrie",
+        "Empfindlich auf Spitzen."
+      ],
+      [
+        "Projektionssätze",
+        "Marstrand-Theorem",
+        "Projektion",
+        "Fast alle Richtungen."
+      ],
+      [
+        "Vitali-Überdeckung",
+        "Auswahl disjunkter Kugeln",
+        "Beweistechnik",
+        "Maßtheorie."
+      ],
+      [
+        "Fubini-Ausnahmen",
+        "Schnitt-Dimensionen",
+        "Integration",
+        "Nichttrivial."
+      ],
+      [
+        "Fraktale Integration",
+        "Staircase- & Maß-Integrale",
+        "Calculus",
+        "Skalierte Ableitungen."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Dynamische Dimensionen",
+    [
+      [
+        "Lyapunov-Dimension",
+        "Kaplan-Yorke-Vermutung",
+        "Attraktoren",
+        "Aus Lyapunov-Exponenten."
+      ],
+      [
+        "Information-Dimension",
+        "Gewichtete Phasenraum-Dichte",
+        "Ergodik",
+        "SRB-Maß."
+      ],
+      [
+        "Korrelationsintegral",
+        "C(r) ~ r^{D_2}",
+        "Zeitreihen",
+        "Takens-Einbettung."
+      ],
+      [
+        "Takens-Theorem",
+        "Rekonstruktion aus 1 Messreihe",
+        "Delay",
+        "Phasenraum-Einbettung."
+      ],
+      [
+        "Seltsamer Attraktor",
+        "Fraktale Grenzmenge chaotischer Flüsse",
+        "Lorenz",
+        "Sensitiv & begrenzt."
+      ],
+      [
+        "Hénon-Attraktor",
+        "2D-Diskrete Abbildung",
+        "Klassiker",
+        "Lokal wie Cantor × Linie."
+      ],
+      [
+        "Rössler-Attraktor",
+        "3D-System mit Faltung",
+        "Dynamik",
+        "Einfache Spirale."
+      ],
+      [
+        "Dissipatives System",
+        "Phasenraumvolumen schrumpft",
+        "Divergenz",
+        "div(F) < 0."
+      ],
+      [
+        "Konservatives System",
+        "Liouville-Theorem, kein Attraktor",
+        "Hamilton",
+        "Flächenerhaltend."
+      ],
+      [
+        "Poincaré-Schnitt",
+        "Diskretisiert kontinuierlichen Fluss",
+        "Analyse",
+        "Reduziert Dimension um 1."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Fraktale Analysis & Operatoren",
+    [
+      [
+        "Fraktale Ableitung",
+        "Verallgemeinerung auf nicht-ganze Ordn.",
+        "Calculus",
+        "Caputo / Riemann-Liouville."
+      ],
+      [
+        "Spektraldimension d_s",
+        "Skalierung der Wärmeleitung",
+        "Laplace",
+        "Random Walk auf Fraktal."
+      ],
+      [
+        "Walk-Dimension d_w",
+        "⟨R²(t)⟩ ~ t^{2/d_w}",
+        "Diffusion",
+        "Anomale Subdiffusion."
+      ],
+      [
+        "Subdiffusion",
+        "Langsamere Ausbreitung als t^{1/2}",
+        "Transport",
+        "d_w > 2."
+      ],
+      [
+        "Fraktaler Laplace-Operator",
+        "Eigenwerte & Wärmekern",
+        "Analysis",
+        "Kigami-Theorie."
+      ],
+      [
+        "Widerstandsnetzwerk",
+        "Δ-Y-Transformation auf Fraktalen",
+        "Elektrik",
+        "Effektive Leitfähigkeit."
+      ],
+      [
+        "Geodätische Metrik",
+        "Kürzeste Pfade im Fraktal",
+        "Graph",
+        "Größer als Euklidisch."
+      ],
+      [
+        "Perkolation",
+        "Kritischer Cluster am Übergang",
+        "Statistik",
+        "Fraktale Rückgratstruktur."
+      ],
+      [
+        "DLA",
+        "Diffusion-Limited Aggregation",
+        "Wachstum",
+        "Verästelte Cluster."
+      ],
+      [
+        "Spektrallücke",
+        "Abstand der Eigenmoden",
+        "Schwingung",
+        "Akustik fraktaler Räume."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Datenkompression & Fraktale",
+    [
+      [
+        "Fraktale Kompression",
+        "Kodierung als IFS / PIFS",
+        "Jacquin",
+        "Auflösungsunabhängig."
+      ],
+      [
+        "Range-Blöcke",
+        "Nicht-überlappende Zielblöcke",
+        "Codec",
+        "Partition des Bildes."
+      ],
+      [
+        "Domain-Blöcke",
+        "Größere Quellblöcke, skaliert",
+        "Pool",
+        "Suche nach bester Passung."
+      ],
+      [
+        "Collage-Theorem",
+        "Schranke für Rekonstruktionsfehler",
+        "Barnsley",
+        "Kontraktionsfaktor s < 1."
+      ],
+      [
+        "Isometrien-Dihedral",
+        "8 Symmetrien (Drehung/Spiegelung)",
+        "Affine",
+        "Erhöht Trefferquote."
+      ],
+      [
+        "Iterative Dekodierung",
+        "Fixpunkt-Iteration des IFS",
+        "Decoder",
+        "Konvergiert unabhängig vom Start."
+      ],
+      [
+        "Vorteil / Nachteil",
+        "Schneller Decoder, langsamer Encoder",
+        "Asymmetrie",
+        "Heute meist Wavelets/AI."
+      ],
+      [
+        "Fraktale Textur-Synthese",
+        "Kompakte Parameter statt Bitmap",
+        "Shader",
+        "Endloser Zoom."
+      ],
+      [
+        "Skalierbares Streaming",
+        "Grobe Struktur zuerst",
+        "Netzwerk",
+        "Progressive Übertragung."
+      ],
+      [
+        "Artefakte",
+        "Blockigkeit bei zu großen Ranges",
+        "Qualität",
+        "Quadtree-Partition hilft."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Antennen & Elektrodynamik",
+    [
+      [
+        "Fraktale Antenne",
+        "Selbstähnliche Leiterstruktur",
+        "HF",
+        "Mehrband- & Breitbandbetrieb."
+      ],
+      [
+        "Miniaturisierung",
+        "Elektrische Länge in kleinem Raum",
+        "Mobilfunk",
+        "Sierpiński / Koch-Monopol."
+      ],
+      [
+        "Mehrband-Resonanz",
+        "Harmonische durch Skalen",
+        "RF",
+        "GSM/LTE/Wi-Fi."
+      ],
+      [
+        "Impedanzanpassung",
+        "Stehende Wellen minimieren",
+        "VSWR",
+        "S11-Parameter."
+      ],
+      [
+        "Beugung an Rändern",
+        "Fraktale Streukörper",
+        "Optik",
+        "Diffuses Streufeld."
+      ],
+      [
+        "Metamaterialien",
+        "Subwellenlängen-Strukturen",
+        "Elektrik",
+        "Negative Brechung."
+      ],
+      [
+        "Skin-Effekt",
+        "Stromdichte an Leiteroberfläche",
+        "Hochfrequenz",
+        "Rauheit erhöht Verluste."
+      ],
+      [
+        "Fraktale Kondensatoren",
+        "Vergrößerte Elektrodenfläche",
+        "Energiespeicher",
+        "Kapazitätsdichte."
+      ],
+      [
+        "EMV-Abschirmung",
+        "Löchrige Strukturen & Resonanzen",
+        "Normung",
+        "Schlitzlänge beachten."
+      ],
+      [
+        "Raytracing-Reflexion",
+        "Raue Oberflächen streuen diffus",
+        "Grafik",
+        "BRDF-Erweiterung."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Finanzmärkte & Zeitreihen",
+    [
+      [
+        "Fraktale Markthypothese",
+        "Mandelbrot / Peters",
+        "Ökonomie",
+        "Fat Tails & Volatilitätscluster."
+      ],
+      [
+        "R/S-Analyse",
+        "Rescaled-Range-Test für Hurst H",
+        "Statistik",
+        "Langzeitgedächtnis."
+      ],
+      [
+        "DFA",
+        "Detrended Fluctuation Analysis",
+        "Zeitreihen",
+        "Entfernt Trends vor Skalierung."
+      ],
+      [
+        "Fat-Tail-Verteilung",
+        "Lévy-stabile / Pareto-Schwänze",
+        "Risiko",
+        "Extreme Sprünge häufiger."
+      ],
+      [
+        "Volatilitäts-Clustering",
+        "Ruhige und stürmische Phasen",
+        "GARCH",
+        "Autokorrelation von |r|."
+      ],
+      [
+        "Skalen-Invarianz (FX)",
+        "Muster über Minuten bis Tage",
+        "Empirie",
+        "Grenzen durch Marktstruktur."
+      ],
+      [
+        "Fraktale Dimension Serie",
+        "Higuchi-Algorithmus",
+        "Signal",
+        "Komplexität von Kurven."
+      ],
+      [
+        "Drawdown-Skalierung",
+        "Verlustdauer und -tiefe",
+        "Risk",
+        "Stress-Tests."
+      ],
+      [
+        "Non-Stationarität",
+        "Regimewechsel in Märkten",
+        "Vorsicht",
+        "Kein ewiges Potenzgesetz."
+      ],
+      [
+        "Backtest-Falle",
+        "Overfitting auf Skalenartefakte",
+        "Methodik",
+        "Out-of-Sample prüfen."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Biomedizin & Bildanalyse",
+    [
+      [
+        "Retinale Gefäße",
+        "Fraktale Dimension als Biomarker",
+        "Ophthalmologie",
+        "Veränderungen bei Retinopathie."
+      ],
+      [
+        "Histopathologie",
+        "Zell-/Tumorrand-Komplexität",
+        "Pathologie",
+        "Quantitative Diagnostik."
+      ],
+      [
+        "EEG / EKG-Komplexität",
+        "Higuchi- & Korrelationsdimension",
+        "Neurologie",
+        "Schlafstadien, Anfälle."
+      ],
+      [
+        "Trabekulärer Knochen",
+        "Spongiosa-Struktur im CT",
+        "Radiologie",
+        "Osteoporose-Abschätzung."
+      ],
+      [
+        "Chromatin-Struktur",
+        "Packung der DNA im Zellkern",
+        "Genetik",
+        "Skalierte Zugänglichkeit."
+      ],
+      [
+        "Segmentierungs-QC",
+        "Vergleich fraktaler Randmaße",
+        "CV",
+        "Robust gegen Kontrast."
+      ],
+      [
+        "Lakunarität Gewebe",
+        "Heterogenität von Läsionen",
+        "Bildgebung",
+        "Ergänzt D."
+      ],
+      [
+        "Multifraktale MRI",
+        "Gewebeperfusion über Skalen",
+        "Medizin",
+        "Heterogene Flussfelder."
+      ],
+      [
+        "Artefakt-Warnung",
+        "Auflösung & Rauschen verzerren D",
+        "Validierung",
+        "Standardisierte Protokolle."
+      ],
+      [
+        "Phantome",
+        "Kalibrierte Testmuster",
+        "Qualität",
+        "Reproduzierbarkeit."
+      ]
+    ]
+  ],
+  [
+    "DIM",
+    "Wiederholung: Dimension & Maß",
+    [
+      [
+        "Topologie",
+        "Ganzzahlig, homöomorph",
+        "Basis",
+        "Grenzen."
+      ],
+      [
+        "Box-Counting",
+        "Gitter, Log-Log, Plateaus",
+        "Numerik",
+        "Schätzung."
+      ],
+      [
+        "Hausdorff",
+        "Äußeres Maß, Sprungstelle",
+        "Exakt",
+        "Theorie."
+      ],
+      [
+        "Multifraktale",
+        "D_q, f(α), Legendre",
+        "Spektren",
+        "Heterogenität."
+      ],
+      [
+        "Maß & IFS",
+        "OSC, Moran, Packing",
+        "Analyse",
+        "Bedingungen."
+      ],
+      [
+        "Dynamik",
+        "Takens, Lorenz, D_2",
+        "Chaos",
+        "Einbettung."
+      ],
+      [
+        "Fraktale Physik",
+        "d_s, Subdiffusion, DLA",
+        "Transport",
+        "Netzwerke."
+      ],
+      [
+        "Anwendungen",
+        "Antennen, Medizin, Finanzen",
+        "Praxis",
+        "Validierung."
+      ],
+      [
+        "Kompression",
+        "PIFS, Collage-Theorem",
+        "Codec",
+        "Fixpunkt."
+      ],
+      [
+        "Fallstricke",
+        "Skalenfenster, Rauschen",
+        "Methodik",
+        "Kritik."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Algorithmische Fraktal-Engines",
+    [
+      [
+        "Deterministische Rekursion",
+        "Feste Baumtiefe, exakte Pfade",
+        "CPU",
+        "Einfach, aber Stack-begrenzt."
+      ],
+      [
+        "Iterative Worklist",
+        "Expliziter Stack statt Call-Stack",
+        "Robust",
+        "Vermeidet Stack-Overflow."
+      ],
+      [
+        "Escape-Loop-Unrolling",
+        "Reduziert Loop-Overhead",
+        "SIMD/GPU",
+        "Vorsicht bei Codegröße."
+      ],
+      [
+        "Early-Exit-Masking",
+        "Threads pausieren nach Escape",
+        "GPU",
+        "Spart Rechenzeit bei Rändern."
+      ],
+      [
+        "Parametrische Verträge",
+        "Saubere Trennung Formel/Params",
+        "Architektur",
+        "Leichteres Testen."
+      ],
+      [
+        "Seed-Determinismus",
+        "Reproduzierbare Zufallsfolgen",
+        "Debugging",
+        "MD5/PRNG-Seeds."
+      ],
+      [
+        "Schema-Validierung",
+        "Prüfung auf NaN/Inf vor Render",
+        "Stabilität",
+        "Verhindert schwarze Frames."
+      ],
+      [
+        "Konfigurations-Konstanten",
+        "Zentrale Budgets für Ops & Iters",
+        "fractal.html",
+        "Steuert Last."
+      ],
+      [
+        "Hot-Swap-Kernel",
+        "Neucompilieren bei Formelwechsel",
+        "WebGL",
+        "Saubere Lifecycle-Hooks."
+      ],
+      [
+        "Telemetry / FPS",
+        "Laufzeitmessung & Fallback",
+        "UX",
+        "Verhindert Freeze."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Farbtheorie & Wahrnehmung",
+    [
+      [
+        "Perzeptuelle Farbräume",
+        "OKLCH, CIELAB, Perceptual Luminance",
+        "Wahrnehmung",
+        "Gleichmäßige Helligkeit."
+      ],
+      [
+        "Rec.709 Luma",
+        "0,2126 R + 0,7152 G + 0,0722 B",
+        "Video",
+        "In fractal.html genutzt."
+      ],
+      [
+        "Gamma-Korrektur",
+        "Nichtlineare Display-Kennlinie",
+        "Monitor",
+        "sRGB vs. Linear."
+      ],
+      [
+        "Phasenversetzte Sinus-RGB",
+        "Frequenz + Phase pro Kanal",
+        "Palette",
+        "Kontinuierliche Farbräder."
+      ],
+      [
+        "Sparkle / Highlights",
+        "Spitzenwerte auf Kanten",
+        "Akzent",
+        "Betont feine Filamente."
+      ],
+      [
+        "Kontrast-Erhalt",
+        "Vermeidung von Grau-Matsch",
+        "Dynamik",
+        "Min/Max-Spreizung."
+      ],
+      [
+        "Farbenblindheit-Check",
+        "Okabe-Ito & Kontrastpaare",
+        "Barrierefrei",
+        "Unterscheidbarkeit."
+      ],
+      [
+        "Temporal Coherence",
+        "Langsame Drift statt Flimmern",
+        "Animation",
+        "Angenehmes Sehen."
+      ],
+      [
+        "Zero-Saturation-Schutz",
+        "Verhindert Ausbleichen",
+        "Farbe",
+        "Stabile Sättigung."
+      ],
+      [
+        "Export-Farbprofil",
+        "sRGB-Konsistenz beim PNG",
+        "Archiv",
+        "Was man sieht = was man speichert."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Interaktive UI & UX für Fraktale",
+    [
+      [
+        "Morph-Slider",
+        "Manuelles Scrubbing von t ∈ [0,1]",
+        "Kontrolle",
+        "Pausiert Auto-Play."
+      ],
+      [
+        "Toggle Start/Stop",
+        "Sauberes Pausieren von rAF",
+        "Energie",
+        "Spart Akku/GPU."
+      ],
+      [
+        "Formel-Inspektor",
+        "Anzeige generierten Codes",
+        "Transparenz",
+        "Lern- & Debugging-Hilfe."
+      ],
+      [
+        "Clipboard-Copy",
+        "Ein-Klick-Kopieren mit Feedback",
+        "Workflow",
+        "Fallback auf execCommand."
+      ],
+      [
+        "HUD-Backdrop",
+        "Halbtransparente Glasfläche",
+        "Lesbarkeit",
+        "Bleibt über Vollbild-Canvas."
+      ],
+      [
+        "Debounced Resize",
+        "Verzögertes Neu-Anlegen des Canvas",
+        "Performance",
+        "Verhindert Thrashing."
+      ],
+      [
+        "Tastaturkürzel",
+        "Schnelle Navigation ohne Maus",
+        "Ergonomie",
+        "A-D, 1-4, Enter, S."
+      ],
+      [
+        "Lokaler Fortschritt",
+        "localStorage für Lektionen & Score",
+        "Persistenz",
+        "Kein Backend nötig."
+      ],
+      [
+        "Filter-Chips",
+        "Gruppierung nach Themengebieten",
+        "Orientierung",
+        "Schneller Sprung."
+      ],
+      [
+        "Reset-Bestätigung",
+        "Schutz vor versehentlichem Löschen",
+        "Sicherheit",
+        "Confirm-Dialog."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Web Speech API & Barrierefreiheit",
+    [
+      [
+        "SpeechSynthesis",
+        "Browser-TTS ohne Server",
+        "Audio",
+        "Lokale Stimmen."
+      ],
+      [
+        "Voice-Auswahl",
+        "Matching über lang-Prefix (de-DE)",
+        "Qualität",
+        "Fallback auf Standardstimme."
+      ],
+      [
+        "Cancel-on-Switch",
+        "Stoppt alte Ausgabe bei Wechsel",
+        "UX",
+        "Verhindert Überlappung."
+      ],
+      [
+        "ARIA-Labels",
+        "Semantische Beschriftung von Widgets",
+        "Screenreader",
+        "Bessere Zugänglichkeit."
+      ],
+      [
+        "Fokus-Sichtbarkeit",
+        "Tastaturfokus nicht verstecken",
+        "Navigation",
+        "WCAG-Grundlage."
+      ],
+      [
+        "Kontrastverhältnis",
+        "Heller Text auf dunklem Surface",
+        "Lesbarkeit",
+        "Reduziert Ermüdung."
+      ],
+      [
+        "Responsive Grid",
+        "auto-fill / auto-fit Layouts",
+        "Mobil",
+        "Desktop & Smartphone."
+      ],
+      [
+        "Fehler-Resilienz",
+        "Try/Catch um TTS & Storage",
+        "Stabilität",
+        "Kein Crash im Sandbox-Modus."
+      ],
+      [
+        "Toggle-Verhalten",
+        "Erneuter Klick stoppt Vorlesen",
+        "Intuitiv",
+        "Klarer Active-State."
+      ],
+      [
+        "Sprach-Umschaltung",
+        "Ergänzung durch Übersetzung",
+        "International",
+        "Mehrsprachiges Lernen."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Google Translate Widget Integration",
+    [
+      [
+        "InlineLayout.SIMPLE",
+        "Kompaktes Dropdown im Header",
+        "Widget",
+        "Spart Platz."
+      ],
+      [
+        "pageLanguage",
+        "Ausgangssprache 'de' deklarieren",
+        "Konfiguration",
+        "Hilft Erkennung."
+      ],
+      [
+        "includedLanguages",
+        "Eingeschränkte Zielsprachenliste",
+        "Steuerung",
+        "de,en,tr,fr,es,it,ar."
+      ],
+      [
+        "Callback-Init",
+        "googleTranslateElementInit",
+        "Lifecycle",
+        "Synchron mit Script-Load."
+      ],
+      [
+        "DOM-Mutation-Vorsicht",
+        "Übersetzer wrappt Textknoten",
+        "JS-Interop",
+        "InnerHTML-Updates beachten."
+      ],
+      [
+        "HTTPS / Netzwerk",
+        "Lädt externes Skript von Google",
+        "Abhängigkeit",
+        "Offline-Fallback einplanen."
+      ],
+      [
+        "Layout-Stabilität",
+        "Feste Mindesthöhe der Box",
+        "CLS",
+        "Verhindert Header-Sprünge."
+      ],
+      [
+        "Formeln & Code",
+        "Fachbegriffe ggf. schützen",
+        "Genauigkeit",
+        "Maschinenübersetzung prüfen."
+      ],
+      [
+        "RTL-Sprachen",
+        "Arabisch (ar) im Sprachmix",
+        "Typografie",
+        "Leserichtung beachten."
+      ],
+      [
+        "CSP-Header",
+        "script-src & style-src prüfen",
+        "Sicherheit",
+        "Hosting auf GitHub Pages."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Static Site & GitHub Pages",
+    [
+      [
+        "Single-File-HTML",
+        "HTML, CSS & JS in einer Datei",
+        "Portabilität",
+        "Einfaches Deployment."
+      ],
+      [
+        "Zero-Build-Pipeline",
+        "Direkt im Browser ausführbar",
+        "Workflow",
+        "Kein Bundler nötig."
+      ],
+      [
+        "Relative Pfade",
+        "gpu-browser.min.js lokal/relativ",
+        "Hosting",
+        "Funktioniert unter Subpaths."
+      ],
+      [
+        "Cache-Busting",
+        "Versionsschlüssel in localStorage",
+        "Migration",
+        "Saubere Schema-Updates."
+      ],
+      [
+        "Lazy/Graceful Media",
+        "Kein Blockieren bei fehlendem Netz",
+        "Resilienz",
+        "Lernmodus bleibt nutzbar."
+      ],
+      [
+        "Semantisches Markup",
+        "header, main, section, button",
+        "Struktur",
+        "Wartbarer Code."
+      ],
+      [
+        "CSS-Variablen",
+        "Zentrale Tokens für Themes",
+        "Design",
+        "Konsistente Farben."
+      ],
+      [
+        "Memory-Hygiene",
+        "Event-Listener & Timer aufräumen",
+        "Langzeit",
+        "Keine Leaks."
+      ],
+      [
+        "Cross-Browser-Test",
+        "Firefox, Chromium, Mobile",
+        "Kompatibilität",
+        "WebGL & TTS prüfen."
+      ],
+      [
+        "Versionierung",
+        "Nachvollziehbare Commits",
+        "Git",
+        "Saubere Historie."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Testen & Qualitätssicherung",
+    [
+      [
+        "Smoke-Test",
+        "Initiales Laden ohne Console-Errors",
+        "QA",
+        "Erster Check."
+      ],
+      [
+        "Pool-Vollständigkeit",
+        "Genug Distraktoren pro Kategorie",
+        "Quiz-Logik",
+        "Vermeidet leere Optionen."
+      ],
+      [
+        "Shuffle-Integrität",
+        "Fisher-Yates ohne Duplikate",
+        "Mathematik",
+        "Faire Zufallsauswahl."
+      ],
+      [
+        "Edge-Case-Morph",
+        "t = 0 und t = 1 Randwerte",
+        "Numerik",
+        "Exakte Endpunkte."
+      ],
+      [
+        "NaN-Injektionstest",
+        "Verhalten bei ungültigen Werten",
+        "Robustheit",
+        "Fallback-Pfade."
+      ],
+      [
+        "FPS-Benchmark",
+        "Vergleich GPU vs. CPU-Fallback",
+        "Performance",
+        "Engpass finden."
+      ],
+      [
+        "Snapshot-Roundtrip",
+        "Exportierter Code erneut lauffähig",
+        "Reproduzierbar",
+        "Syntax prüfen."
+      ],
+      [
+        "Storage-Quota",
+        "Fehler bei vollem/blockiertem Storage",
+        "Browser",
+        "Inkognito-Modus."
+      ],
+      [
+        "Keyboard-Matrix",
+        "A-D, 1-4, Enter, S testen",
+        "Bedienung",
+        "Keine Konflikte."
+      ],
+      [
+        "Visuelle Regression",
+        "Vergleich Screenshots",
+        "Ästhetik",
+        "HUD & Canvas."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Didaktik & Quiz-Design",
+    [
+      [
+        "Bidirektionales Abfragen",
+        "Begriff → Def & Def → Begriff",
+        "Lernpsychologie",
+        "Aktiver Abruf."
+      ],
+      [
+        "Kontextnahe Distraktoren",
+        "Falsche Optionen aus derselben Area",
+        "Schwierigkeit",
+        "Verhindert Raten."
+      ],
+      [
+        "Sofortiges Feedback",
+        "Erklärung direkt nach Antwort",
+        "Metakognition",
+        "Korrigiert Fehlvorstellungen."
+      ],
+      [
+        "Spaced / Repeatable",
+        "Neue Zufallsrunde bei Wiederholung",
+        "Langzeitgedächtnis",
+        "Verhindert Auswendiglernen."
+      ],
+      [
+        "Mikro-Lektionen",
+        "10 Fragen pro Einheit",
+        "Motivation",
+        "Klare Etappenziele."
+      ],
+      [
+        "Fortschrittsvisualisierung",
+        "Balken, Punkte, Serie",
+        "Gamification",
+        "Sichtbarer Erfolg."
+      ],
+      [
+        "Themenfilter",
+        "Gezieltes Üben von Schwächen",
+        "Selbststeuerung",
+        "Effiziente Prüfungsvorbereitung."
+      ],
+      [
+        "Formel-Intuition",
+        "Verbindung zu Code & Visuals",
+        "Transfer",
+        "Theorie meets Praxis."
+      ],
+      [
+        "Fehleranalyse",
+        "Fokus auf Begründung, nicht nur Label",
+        "Tiefe",
+        "Nachhaltiges Verständnis."
+      ],
+      [
+        "Kurze Hinweise",
+        "Stichwortartige Hints ohne Spoiler",
+        "Scaffolding",
+        "Unterstützt Denken."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Fraktale Audioprozesse",
+    [
+      [
+        "Spektrale Fraktale",
+        "Obertöne nach Skalenregel",
+        "Synthese",
+        "Komplexe Klangfarben."
+      ],
+      [
+        "Granular-Skalierung",
+        "Kornlängen über Potenzgesetze",
+        "Textur",
+        "Schwebende Flächen."
+      ],
+      [
+        "Feedback-Delays",
+        "Rekursive Echos im Raum",
+        "DSP",
+        "Fraktale Impulsantworten."
+      ],
+      [
+        "Chaotische LFOs",
+        "Logistische/Lorenz-Modulation",
+        "Bewegung",
+        "Unvorhersehbare Filterfahrten."
+      ],
+      [
+        "Fraktales Rauschen",
+        "1/f-Modulation von Parameter",
+        "Natürlichkeit",
+        "Verhindert Sterilität."
+      ],
+      [
+        "WAV-Export",
+        "Offline-Rendering von Loops",
+        "Produktion",
+        "Saubere Loop-Punkte."
+      ],
+      [
+        "Phase-Locking",
+        "Vermeidung von Klicks beim Morph",
+        "Audio",
+        "Zero-Crossings."
+      ],
+      [
+        "Multiband-Splits",
+        "Getrennte Dynamik pro Band",
+        "Mastering",
+        "Ausgewogener Mix."
+      ],
+      [
+        "Transient-Erhalt",
+        "Schutz kurzer Impulse",
+        "Rhythmik",
+        "Kein Verschmieren."
+      ],
+      [
+        "CPU-Budget",
+        "Audio-Thread strikt entkoppeln",
+        "Echtzeit",
+        "Keine Dropouts."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Fraktale & KI / Generatives ML",
+    [
+      [
+        "Implicit Neural Rep.",
+        "SIREN / Fourier-Features für Details",
+        "ML",
+        "Überwindet Spektralbias."
+      ],
+      [
+        "Fourier-Embeddings",
+        "Sin/Cos-Features für Koordinaten",
+        "Architektur",
+        "Schärfere Kanten."
+      ],
+      [
+        "Diffusion & Skalen",
+        "Multi-Scale-Generierung",
+        "Bild",
+        "Kohärente Details."
+      ],
+      [
+        "Synthetische Daten",
+        "Fraktale als Pretraining-Korpus",
+        "Forschung",
+        "Lizenzfrei & strukturiert."
+      ],
+      [
+        "Latent-Space-Walks",
+        "Interpolation in Embedding-Räumen",
+        "Analogie",
+        "Verwandt mit Morphing."
+      ],
+      [
+        "Attention & Hierarchie",
+        "Selbstähnliche Rechenmuster",
+        "Transformer",
+        "Skalenübergreifend."
+      ],
+      [
+        "Evaluations-Metriken",
+        "FID, Diversität, Edge-Density",
+        "Qualität",
+        "Automatisierte Checks."
+      ],
+      [
+        "Halluzinations-Risiko",
+        "Unphysikalische Artefakte",
+        "Kritik",
+        "Mathematik verifizieren."
+      ],
+      [
+        "Edge-Deployment",
+        "Quantisierte Modelle im Browser",
+        "WebGPU",
+        "Lokale Inferenz."
+      ],
+      [
+        "Hybrid-Pipelines",
+        "Klassische Math + Lernkomponente",
+        "Praxis",
+        "Kontrollierbarkeit."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Sicherheit & Ethik bei Generatoren",
+    [
+      [
+        "Sandboxing",
+        "Kein eval() auf ungeteiltem Input",
+        "Sicherheit",
+        "XSS-Schutz."
+      ],
+      [
+        "Resource-Limits",
+        "Max-Ops & Max-Iters erzwingen",
+        "DoS-Schutz",
+        "Verhindert Endlosschleifen."
+      ],
+      [
+        "Urheberrecht",
+        "Eigenständige Algorithmen & Lizenzen",
+        "Recht",
+        "Saubere Attribution."
+      ],
+      [
+        "Transparenz",
+        "Kennzeichnung generierter Inhalte",
+        "Vertrauen",
+        "Klare Metadaten."
+      ],
+      [
+        "Datensparsamkeit",
+        "Lokale Speicherung ohne Tracking",
+        "Privacy",
+        "DSGVO-freundlich."
+      ],
+      [
+        "Energiebewusstsein",
+        "FPS-Limits & Pause-Funktion",
+        "Nachhaltigkeit",
+        "Kein unnötiger GPU-Verbrauch."
+      ],
+      [
+        "Reproduzierbarkeit",
+        "Seeds & Parameter mitliefern",
+        "Wissenschaft",
+        "Nachprüfbarkeit."
+      ],
+      [
+        "Fehlermeldungen",
+        "Verständliche Rückgaben statt Crash",
+        "Stabilität",
+        "Graceful Degradation."
+      ],
+      [
+        "Abhängigkeits-Audit",
+        "Minimale externe Skripte",
+        "Supply-Chain",
+        "Weniger Angriffsfläche."
+      ],
+      [
+        "Dokumentation",
+        "Kommentare zu Heuristiken",
+        "Wartung",
+        "Langfristige Nutzbarkeit."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Fortgeschrittene Themen & Ausblick",
+    [
+      [
+        "WebGPU Compute",
+        "Moderne GPU-Pipelines im Browser",
+        "Zukunft",
+        "Storage-Buffer & Subgroups."
+      ],
+      [
+        "Tropische Geometrie",
+        "Max-Plus-Algebra & Fraktale",
+        "Mathematik",
+        "Stückweise lineare Räume."
+      ],
+      [
+        "Quanten-Chaos",
+        "Semiklassische Fraktale",
+        "Physik",
+        "Wellenfunktionen."
+      ],
+      [
+        "Fraktale Netzwerke",
+        "Skalenfreie Topologien",
+        "Graphen",
+        "Hubs & Robustheit."
+      ],
+      [
+        "Topologische Datenanalyse",
+        "Persistente Homologie",
+        "TDA",
+        "Mehrskalige Formen."
+      ],
+      [
+        "Algorithmische Info.",
+        "Kolmogorov-Komplexität",
+        "Informatik",
+        "Kurze Programme, reiche Bilder."
+      ],
+      [
+        "Kollaborative Galerien",
+        "Teilen von Parameter-URLs",
+        "Community",
+        "Direktes Remixen."
+      ],
+      [
+        "Echtzeit-Raytracing",
+        "BVH & Fraktale Instanzen",
+        "Grafik",
+        "Hybride Szenen."
+      ],
+      [
+        "Biomimetik",
+        "Fraktale Wärmetauscher",
+        "Ingenieurwesen",
+        "Effiziente Kühlung."
+      ],
+      [
+        "Lebenslanges Lernen",
+        "Kombination aus Theorie & Code",
+        "Fazit",
+        "Experimentieren bleibt Kern."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Abschluss-Check: Fraktale",
+    [
+      [
+        "Grundlagen",
+        "Selbstähnlichkeit, IFS, L-Systeme",
+        "Basis",
+        "Skalen."
+      ],
+      [
+        "Komplexe Dynamik",
+        "Mandelbrot, Julia, Smooth Color",
+        "Iteration",
+        "Ränder."
+      ],
+      [
+        "Dimensionen",
+        "Box, Hausdorff, Multifraktale",
+        "Maß",
+        "Spektren."
+      ],
+      [
+        "Shader & GPU",
+        "Perturbation, Morph, Snapshot",
+        "Praxis",
+        "Echtzeit."
+      ],
+      [
+        "UI & TTS",
+        "Shortcuts, localStorage, Speech",
+        "UX",
+        "Barrierefrei."
+      ],
+      [
+        "Übersetzung",
+        "Google Translate Inline-Widget",
+        "Sprachen",
+        "Mehrsprachig."
+      ],
+      [
+        "Audio & ML",
+        "1/f, Feedback, Fourier-Features",
+        "Transfer",
+        "Generativ."
+      ],
+      [
+        "Sicherheit",
+        "Budgets, Limits, Sandboxing",
+        "Stabilität",
+        "Verlässlichkeit."
+      ],
+      [
+        "Didaktik",
+        "50 Lektionen, 500 Konzepte",
+        "Lernen",
+        "Aktiver Abruf."
+      ],
+      [
+        "Ausblick",
+        "WebGPU, TDA, Tropisch",
+        "Forschung",
+        "Nächste Schritte."
+      ]
+    ]
+  ],
+  [
+    "GEN",
+    "Meisterprüfung: Gesamtbild Fraktale",
+    [
+      [
+        "Mandelbrot vs. Julia",
+        "Parameterraum vs. Zustandsraum",
+        "Vergleich",
+        "Zusammenhang über c ∈ M."
+      ],
+      [
+        "Hausdorff vs. Topologisch",
+        "Bruchzahl vs. Ganzzahl",
+        "Dimension",
+        "Maßtheorie."
+      ],
+      [
+        "IFS vs. Escape-Time",
+        "Kontraktion vs. Divergenz",
+        "Algorithmen",
+        "Attraktoren."
+      ],
+      [
+        "Smooth Coloring",
+        "Log-Log-Korrektur der Iteration",
+        "Shader",
+        "Anti-Banding."
+      ],
+      [
+        "Feigenbaum-Universalität",
+        "δ ≈ 4,6692 bei Periodenverdopplung",
+        "Chaos",
+        "Logistische Karte."
+      ],
+      [
+        "Collage-Theorem",
+        "Schranke für fraktale Kompression",
+        "Codec",
+        "Fixpunkt."
+      ],
+      [
+        "Subdiffusion",
+        "d_w > 2 auf fraktalen Netzen",
+        "Physik",
+        "Spektraldimension."
+      ],
+      [
+        "Hurst-Exponent",
+        "Persistenz vs. Antipersistenz",
+        "Zeitreihen",
+        "fBm."
+      ],
+      [
+        "Morph-Architektur",
+        "lerp + Histogramm + FPS-Guard",
+        "fractal.html",
+        "Robuste Visuals."
+      ],
+      [
+        "Transfer-Kompetenz",
+        "Verbindung Math, Code & UX",
+        "Synthese",
+        "Bereit für eigene Projekte."
+      ]
+    ]
+  ]
+];
+
+    const LESSONS = RAW_TOPICS.map(([area, title, rows], idx) => ({
+      id: idx + 1,
+      area,
+      title,
+      items: rows.map(([term, def, hint, exp]) => ({ term, def, hint, exp }))
+    }));
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items.map(it => ({ ...it, area: l.area })));
+    const DEF_POOL_BY_AREA = {};
+    const TERM_POOL_BY_AREA = {};
+    for (const it of ALL_ITEMS) {
+      if (!DEF_POOL_BY_AREA[it.area]) DEF_POOL_BY_AREA[it.area] = new Set();
+      if (!TERM_POOL_BY_AREA[it.area]) TERM_POOL_BY_AREA[it.area] = new Set();
+      DEF_POOL_BY_AREA[it.area].add(it.def);
+      TERM_POOL_BY_AREA[it.area].add(it.term);
+    }
+    const DEF_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.def)));
+    const TERM_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.term)));
+
+    function drawPreviewFractal(lessonId, qIdx) {
+      const canvas = document.getElementById("fractalPreview");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width, h = canvas.height;
+      const img = ctx.createImageData(w, h);
+      const data = img.data;
+      const angle = (lessonId * 0.37 + qIdx * 0.19) % (Math.PI * 2);
+      const cr = -0.745 + 0.16 * Math.cos(angle);
+      const ci = 0.188 + 0.16 * Math.sin(angle);
+      const maxIter = 28;
+      for (let py = 0; py < h; py++) {
+        const y0 = (py / h - 0.5) * 2.4;
+        for (let px = 0; px < w; px++) {
+          const x0 = (px / w - 0.5) * 2.4 * (w / h);
+          let zx = x0, zy = y0, iter = 0;
+          while (zx * zx + zy * zy <= 4.0 && iter < maxIter) {
+            const nx = zx * zx - zy * zy + cr;
+            zy = 2 * zx * zy + ci;
+            zx = nx;
+            iter++;
+          }
+          const idx = (py * w + px) * 4;
+          if (iter === maxIter) {
+            data[idx] = 12; data[idx + 1] = 16; data[idx + 2] = 28; data[idx + 3] = 255;
+          } else {
+            const t = iter / maxIter;
+            data[idx] = Math.min(255, Math.floor(40 + 215 * Math.sin(t * 6.28 + lessonId * 0.4) ** 2));
+            data[idx + 1] = Math.min(255, Math.floor(60 + 180 * Math.sin(t * 6.28 + 2.0) ** 2));
+            data[idx + 2] = Math.min(255, Math.floor(110 + 145 * Math.sin(t * 6.28 + 4.0) ** 2));
+            data[idx + 3] = 255;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      const lbl = document.getElementById("previewLabel");
+      const prm = document.getElementById("previewParam");
+      if (lbl) lbl.textContent = `Julia-Vorschau · Lektion ${lessonId}`;
+      if (prm) prm.textContent = `c = ${cr.toFixed(3)} ${ci >= 0 ? "+" : "-"} ${Math.abs(ci).toFixed(3)}i`;
+    }
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+    function stopSpeaking() {
+      if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus("Lese vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildLessonSession(lesson) {
+      const picked = shuffleArray(lesson.items).slice(0, LESSON_SIZE);
+      const areaDefs = Array.from(DEF_POOL_BY_AREA[lesson.area] || DEF_POOL_ALL);
+      const areaTerms = Array.from(TERM_POOL_BY_AREA[lesson.area] || TERM_POOL_ALL);
+      return picked.map(item => {
+        const termToDef = Math.random() < 0.5;
+        const prompt = termToDef ? `Was beschreibt '${item.term}'?` : `Welcher Begriff passt zu: '${item.def}'?`;
+        const directionLabel = termToDef ? "Begriff → Definition" : "Definition → Begriff";
+        const correctAnswer = termToDef ? item.def : item.term;
+        const pool = termToDef ? areaDefs : areaTerms;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { term: item.term, def: item.def, q: prompt, directionLabel, hint: item.hint, exp: item.exp, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+
+    const STORAGE_KEY = "fraktale_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) { if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== LESSON_SIZE) state.sessionQuestions = buildLessonSession(lesson); }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.area === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.area}</span><span>${isCompleted ? `✓ ${best ?? ""}/${LESSON_SIZE}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, area) { el.className = `level-badge lvl-${area}`; el.textContent = area; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentAreaBadge"), lesson.area);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      drawPreviewFractal(lesson.id, state.currentQuestionIndex);
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryAreaBadge"), lesson.area);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        document.getElementById("summaryMessage").textContent = state.currentSessionScore === totalQ
+          ? `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`
+          : "Gut gemacht! Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.area} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => speakSingleText(`${qObj.q} ${qObj.opts.join(". ")}`, "de-DE", speakQBtn);
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1;
+        feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      document.getElementById("feedbackExplain").textContent = `${qObj.term}: ${qObj.def} · ${qObj.exp}`;
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      speakFeedbackBtn.onclick = () => speakSingleText(`${qObj.term}. ${qObj.exp}`, "de-DE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false; state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#areaFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.area;
+          ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.area === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate && window.google.translate.TranslateElement) {
+        new window.google.translate.TranslateElement({ pageLanguage: "de", includedLanguages: "de,en,tr,fr,es,it,ar", layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE }, "google_translate_element");
+      }
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
