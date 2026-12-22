@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analysis 2 Lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #2563eb; --accent-hover: #1d4ed8;
+      --success: #22c55e; --error: #f43f5e; --border: #334155; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #172554 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; background: rgba(30, 41, 59, 0.88); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--accent);
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .translate-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; min-height: 36px; display: flex; align-items: center;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #38bdf8, #22c55e); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 24px; max-height: 260px; overflow-y: auto;
+      padding: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .chip-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card { background: rgba(30, 41, 59, 0.94); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .lvl-VEKT { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-DIFF2 { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-INT2 { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-DGL { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+    .question-text { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 0.98rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn { background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc; width: 48px; border-radius: 12px; display: grid; place-items: center; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">A2</div>
+        <div>
+          <h1>Analysis 2 Lernen</h1>
+          <p>50 Lektionen · je 10 Fragen (500 Aufgaben) · Topologie, Mehrdimensionale Diff., Integrale, DGL & Analysis</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="translate-box" id="google_translate_element" aria-label="Google Übersetzer"></div>
+        <div class="stats-bar">
+          <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+          <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+          <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="areaFilters">
+        <button class="btn-filter active" data-area="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-area="VEKT">Räume & Topologie (1–12)</button>
+        <button class="btn-filter" data-area="DIFF2">Diff. in ℝⁿ & Mannigf. (13–24)</button>
+        <button class="btn-filter" data-area="INT2">Gebiets-, Kurven- & Maßint. (25–36)</button>
+        <button class="btn-filter" data-area="DGL">DGL, Fourier & Komplexe (37–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-VEKT" id="currentAreaBadge">VEKT</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Begriff & Definition</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-VEKT" id="summaryAreaBadge">VEKT</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+    const RAW_TOPICS = [
+      ["VEKT", "Normierte Räume & Skalarprodukte", [
+        ["Norm", "Positiv definite, absolut homogene, subadditive Funktion", "Länge", "Induziert Metrik d(x,y) = ‖x-y‖."],
+        ["Euklidische Norm (ℓ²)", "√(∑ x_i²)", "Standard", "Entspricht geometrischer Länge."],
+        ["p-Norm", "(∑ |x_i|^p)^{1/p} für p ≥ 1", "Familie", "Für p=1 Manhattan, p=∞ Maximumsnorm."],
+        ["Äquivalenz von Normen", "c ‖x‖_1 ≤ ‖x‖_2 ≤ C ‖x‖_1", "Endlichdim.", "Auf ℝⁿ sind alle Normen äquivalent."],
+        ["Skalarprodukt", "Biliear, symmetrisch, positiv definit", "Winkel", "Definiert Orthogonalität."],
+        ["Cauchy-Schwarz", "|⟨x,y⟩| ≤ ‖x‖ · ‖y‖", "Ungleichung", "Basis für Winkeldefinition."],
+        ["Parallelogrammgleichung", "‖x+y‖² + ‖x-y‖² = 2(‖x‖² + ‖y‖²)", "Charakteristik", "Kennzeichnet Hilberträume."],
+        ["Orthogonale Projektion", "Minimaler Abstand auf Unterraum", "Approximation", "Grundlage für Methode der kleinsten Quadrate."],
+        ["Orthonormalbasis (ONB)", "Paarweise orthogonale Einheitsvektoren", "Koordinaten", "Fourier-Koeffizienten direkt ablesbar."],
+        ["Gram-Schmidt", "Orthogonalisierung linear unabhängiger Vektoren", "Algorithmus", "Erzeugt ONB."]
+      ]],
+      ["VEKT", "Metrische Räume & Konvergenz", [
+        ["Metrik d(x,y)", "Distanzfunktion mit Positivität, Symmetrie, Δ-Ungleichung", "Raum", "Verallgemeinert den Betrag."],
+        ["Offener Ball B_r(x)", "{y : d(x,y) < r}", "Umgebung", "Basis der metrischen Topologie."],
+        ["Konvergenz in (X,d)", "d(x_n, x) → 0", "Grenzwert", "Eindeutig in metrischen Räumen."],
+        ["Vollständigkeit", "Jede Cauchy-Folge konvergiert", "Banach/Hilbert", "ℝⁿ ist vollständig."],
+        ["Metrische Äquivalenz", "Gleiche Topologie (offene Mengen)", "Struktur", "Erhält Konvergenz."],
+        ["Beschränkte Menge", "Endlicher Durchmesser sup d(x,y)", "Größe", "In unendlichen Räumen nicht kompakt."],
+        ["Abstand Punkt–Menge", "inf_{y∈A} d(x,y)", "Geometrie", "0 genau dann, wenn x ∈ Ā."],
+        ["Hausdorff-Eigenschaft", "Getrennte Punkte haben disjunkte Umgebungen", "Trennung", "Gilt in allen metrischen Räumen."],
+        ["Diskrete Metrik", "d(x,y) = 1 für x ≠ y, sonst 0", "Extremfall", "Alle Mengen sind offen und abgeschlossen."],
+        ["Produktmetrik", "Metrik auf X × Y", "Kombination", "Komponentenweise Konvergenz."]
+      ]],
+      ["VEKT", "Topologie in ℝⁿ & Kompaktheit", [
+        ["Offene Menge", "Jeder Punkt besitzt offenen Ball in M", "Topologie", "Beliebige Vereinigungen offen."],
+        ["Abgeschlossene Menge", "Komplement offen / enthält Grenzwerte", "Folgen", "Beliebige Schnitte abgeschlossen."],
+        ["Abschluss Ā", "Kleinste abgeschlossene Obermenge", "Hülle", "M ∪ ∂M."],
+        ["Rand ∂M", "Ā \\ M°", "Grenze", "Enthält Randpunkte."],
+        ["Heine-Borel", "In ℝⁿ: kompakt ⇔ abgeschlossen & beschränkt", "Kompaktheit", "Schlüsselsatz der Analysis 2."],
+        ["Folgenkompaktheit", "Jede Folge hat konvergente Teilfolge", "Bolzano-Weierstraß", "In metrischen Räumen äquivalent zu kompakt."],
+        ["Überdeckungskompaktheit", "Jede offene Überdeckung hat endliche Teilüberdeckung", "Definition", "Allgemeinster Kompaktbegriff."],
+        ["Zusammenhang", "Nicht in zwei disjunkte offene Mengen zerlegbar", "Gebiet", "Wegzusammenhang ist stärker."],
+        ["Gebiet", "Zusammenhängende offene Menge", "Analysis", "Standardbereich für PDEs und Potentiale."],
+        ["Sternförmige Menge", "Verbindungsstrecke zu Zentrum liegt ganz drin", "Homotopie", "Wichtig für Poincaré-Lemma."]
+      ]],
+      ["VEKT", "Folgen & Reihen in ℝⁿ / Banachräumen", [
+        ["Komponentenweise Konvergenz", "x_n → x in ℝⁿ ⇔ jede Koordinate konvergiert", "Äquivalenz", "Nutzt Normäquivalenz."],
+        ["Banachraum", "Vollständiger normierter Vektorraum", "Funktionalanalysis", "z. B. C([a,b], ‖·‖_∞)."],
+        ["Hilbertraum", "Vollständiger Prähilbertraum (Skalarprodukt)", "Geometrie", "z. B. L²."],
+        ["Absolute Konvergenz in Norm", "∑ ‖x_n‖ < ∞ ⇒ ∑ x_n konvergiert in Banachraum", "Vollständigkeit", "Charakterisiert Vollständigkeit."],
+        ["Fixpunktsatz von Banach", "Kontraktion auf vollständigem Raum → eindeutiger Fixpunkt", "Existenz", "Basis für Picard-Lindelöf (DGL)."],
+        ["Kontraktionsabbildung", "d(T(x),T(y)) ≤ q·d(x,y) mit q < 1", "Iteration", "Liefert a-priori-Fehlerabschätzung."],
+        ["Schwache Konvergenz", "f(x_n) → f(x) für alle Dualelemente", "Unendlichdim.", "Wichtig in Variationsrechnung."],
+        ["Separabilität", "Abzählbare dichte Teilmenge", "Struktur", "ℝⁿ und C([a,b]) sind separabel."],
+        ["Kompakte Einbettung", "Beschränkte Folgen haben stark konvergente Teilfolge", "Rellich", "Zentral für PDEs."],
+        ["Cauchy-Produkt in ℝⁿ", "Mit Bilinearform statt Skalarmultiplikation", "Algebra", "Erfordert absolute Konvergenz."]
+      ]],
+      ["VEKT", "Stetigkeit mehrdimensionaler Funktionen", [
+        ["ε-δ-Stetigkeit", "Mit Vektornorm ‖x-x_0‖ und ‖f(x)-f(x_0)‖", "Definition", "Unabhängig von gewählter Norm."],
+        ["Folgenstetigkeit", "x_n → x_0 ⇒ f(x_n) → f(x_0)", "Äquivalenz", "In metrischen Räumen."],
+        ["Richtungsabhängigkeit", "Grenzwerte entlang aller Pfade müssen stimmen", "Falle", "Gleiche Grenzwerte auf Koordinatenachsen reichen nicht."],
+        ["Komponentenstetigkeit", "f = (f_1,...,f_m) stetig ⇔ alle f_i stetig", "Vektorwertig", "Erleichtert Nachweise."],
+        ["Urbild offener Mengen", "f stetig ⇔ f⁻¹(U) offen für alle offenen U", "Topologisch", "Sehr kompakte Charakterisierung."],
+        ["Kompaktheitserhalt", "Stetiges Bild kompakter Menge ist kompakt", "Weierstraß", "Skalarwertiges f nimmt Extrema an."],
+        ["Gleichmäßige Stetigkeit", "Auf Kompakta durch Satz von Heine gesichert", "Global", "Wichtig für Integration."],
+        ["Lipschitz-Stetigkeit", "‖f(x)-f(y)‖ ≤ L ‖x-y‖", "Regularität", "Sichert Eindeutigkeit bei DGL."],
+        ["Homöomorphismus", "Bijektiv, stetig mit stetiger Umkehrung", "Äquivalenz", "Topologische Isomorphie."],
+        ["Fortsetzbarkeit", "Gleichmäßig stetig auf dichter Menge", "Ergänzung", "Eindeutige Erweiterung."]
+      ]],
+      ["VEKT", "Parametrische Kurven & Flächen", [
+        ["Raumkurve γ(t)", "Abbildung I → ℝⁿ", "Kinematik", "t als Parameter (z. B. Zeit)."],
+        ["Tangentenvektor γ'(t)", "Geschwindigkeitsvektor der Kurve", "Differential", "Regulär falls γ'(t) ≠ 0."],
+        ["Bogenlänge s(t)", "∫_{t_0}^t ‖γ'(τ)‖ dτ", "Geometrie", "Umparametrisierung nach Bogenlänge."],
+        ["Krümmung κ", "Änderungsrate des Einheitstangentenvektors", "Frenet", "Beschreibt Verbiegung."],
+        ["Parametrisierte Fläche", "Φ(u,v) : U ⊂ ℝ² → ℝ³", "Oberfläche", "Koordinatenlinien u, v."],
+        ["Tangentialebene", "Aufgespannt von ∂_u Φ und ∂_v Φ", "Lokal", "Regulär falls Kreuzprodukt ≠ 0."],
+        ["Flächenelement dσ", "‖∂_u Φ × ∂_v Φ‖ du dv", "Integration", "Erste Fundamentalform."],
+        ["Normalenvektor", "Senkrecht zur Tangentialebene", "Orientierung", "Innen/Außen oder Auf/Ab."],
+        ["Polarkoordinaten (2D)", "x = r cos φ, y = r sin φ", "Symmetrie", "Jacobi-Determinante ist r."],
+        ["Kugelkoordinaten (3D)", "r, θ, φ mit r² sin θ", "Symmetrie", "Standard für Kugeln/Kegel."]
+      ]],
+      ["VEKT", "Koordinatensysteme & Transformationen", [
+        ["Zylinderkoordinaten", "(r, φ, z) in ℝ³", "Rotationssym.", "Volumenelement r dr dφ dz."],
+        ["Kugelkoordinaten", "(r, θ, φ) in ℝ³", "Kugelsym.", "Volumenelement r² sin θ dr dθ dφ."],
+        ["Affine Transformation", "Ax + b", "Linearität", "Erhält Geraden und Parallelität."],
+        ["Diffeomorphismus", "Bijektiv, C^k mit C^k-Inverser", "Koordinatenwechsel", "Erhält glatte Struktur."],
+        ["Orientierungserhaltend", "det(J_Φ) > 0", "Vorzeichen", "Wichtig für Integralsätze."],
+        ["Singuläre Punkte", "det(J_Φ) = 0 (z. B. Ursprung bei Polarkoordinaten)", "Randfälle", "Nullmenge stört Integration nicht."],
+        ["Kurvilineare Netze", "Orthogonale Koordinaten", "Physik", "Vereinfacht Gradient/Divergenz."],
+        ["Skalierungsfaktoren", "h_i = ‖∂_{q_i} r‖", "Metrik", "Bestimmen Bogenelemente."],
+        ["Volumenverzerrung", "|det(J_Φ)|", "Maß", "Lokaler Skalierungsfaktor."],
+        ["Rücktransformation", "Grenzen und Integrand konsistent ersetzen", "Klausur", "Typische Fehlerquelle."]
+      ]],
+      ["VEKT", "Konvexe Mengen & Funktionen", [
+        ["Konvexe Menge", "Verbindungsstrecke zweier Punkte liegt ganz drin", "Geometrie", "Schnitte konvexer Mengen sind konvex."],
+        ["Konvexe Funktion", "f(λx + (1-λ)y) ≤ λ f(x) + (1-λ) f(y)", "Jensen", "Epigraph ist konvex."],
+        ["Jensensche Ungleichung", "f(𝔼[X]) ≤ 𝔼[f(X)] für konvexes f", "Stochastik/Analysis", "Verallgemeinert Mittelwerte."],
+        ["Subdifferential", "Menge aller Stützsteigungen", "Nichtglatt", "Ersetzt Gradient bei Knicken."],
+        ["Stützhyper Ebene", "Trennt konvexe Menge von Randpunkt", "Trennungssatz", "Grundlage der Optimierung."],
+        ["Lokales = Global", "Bei konvexem f auf konvexer Menge", "Optimierung", "Kein Fallstrick durch Nebenminima."],
+        ["Hesse-Matrix ≥ 0", "Charakterisiert C²-Konvexität", "2. Ordnung", "Positiv semidefinit."],
+        ["Legendre-Fenchel", "Konjugierte Funktion f*", "Thermodynamik", "Dualität."],
+        ["Quasikonvexität", "Sublevel-Sets sind konvex", "Ökonomie", "Schwächer als Konvexität."],
+        ["Projektion auf Konvex", "Eindeutig im Hilbertraum", "Variationen", "Minimiert Abstand."]
+      ]],
+      ["VEKT", "Differentialoperatoren (∇, div, rot)", [
+        ["Gradient (grad f / ∇f)", "Vektor der partiellen Ableitungen", "Skalarfeld", "Zeigt Richtung des steilsten Anstiegs."],
+        ["Divergenz (div F)", "∑ ∂_i F_i", "Vektorfeld", "Quell- und Senkendichte."],
+        ["Rotation (curl F)", "∇ × F in ℝ³", "Vektorfeld", "Lokale Wirbelstärke."],
+        ["Laplace-Operator (Δf)", "div(grad f) = ∑ ∂_i² f", "PDE", "Harmonische Funktionen erfüllen Δf = 0."],
+        ["rot(grad f) = 0", "Gradientenfelder sind wirbelfrei", "Identität", "Auf einfach zusammenhängenden Gebieten."],
+        ["div(rot F) = 0", "Rotationsfelder sind quellenfrei", "Identität", "Vektorpotenzial."],
+        ["Potenzialfunktion", "f mit ∇f = F", "Konservativ", "Wegunabhängige Kurvenintegrale."],
+        ["Konservatives Feld", "Arbeitsintegral hängt nur von Endpunkten ab", "Physik", "Lokal durch Rotationsfreiheit."],
+        ["Harmonische Funktion", "Δu = 0", "Potenzialtheorie", "Mittelwerteigenschaft."],
+        ["Nabla-Kalkül", "Produktregeln für div und rot", "Rechentechnik", "Vektoridentitäten nutzen."]
+      ]],
+      ["VEKT", "Funktionsräume & Normen", [
+        ["C(K)", "Stetige Funktionen auf Kompaktum K", "Supremumsnorm", "Banachraum."],
+        ["C^k(Ω)", "k-mal stetig differenzierbar", "Glattheit", "Mit C^k-Norm."],
+        ["L^p-Räume", "Lebesgue-integrierbare p-te Potenzen", "Maßtheorie", "Quotienten bzgl. f.ü. Gleichheit."],
+        ["ℓ^p-Folgenräume", "Summierbare p-te Potenzen", "Diskret", "ℓ² ist Hilbertraum."],
+        ["Arzelà-Ascoli", "Kompaktheitskriterium in C(K)", "Gleichgradig", "Beschränktheit + gleichgradige Stetigkeit."],
+        ["Dichtheit von C_c^∞", "Glatte Funktionen mit kompaktem Träger", "Approximation", "Wichtig für Distributionen."],
+        ["Dualraum X*", "Raum stetiger Linearformen", "Funktionalanalysis", "Riesz-Darstellung im Hilbertraum."],
+        ["Sobolev-Räume W^{k,p}", "Schwache Ableitungen in L^p", "PDE", "Natürlicher Raum für Variationslösungen."],
+        ["Gleichgradige Stetigkeit", "Gemeinsames δ(ε) für ganze Familie", "Kompaktheit", "Verhindert Oszillationen."],
+        ["Einbettungssätze", "Zusammenhang zwischen Glattheit und Integrabilität", "Sobolev", "Kontrolliert Regularität."]
+      ]],
+      ["VEKT", "Banach-Fixpunkt & Iteration", [
+        ["Kontraktionsbedingung", "‖Φ(x)-Φ(y)‖ ≤ q ‖x-y‖, q < 1", "Voraussetzung", "Sichert Konvergenz."],
+        ["A-priori-Schranke", "‖x_n - x*‖ ≤ q^n/(1-q) · ‖x_1 - x_0‖", "Fehler", "Vor der Rechnung bekannt."],
+        ["A-posteriori-Schranke", "‖x_n - x*‖ ≤ q/(1-q) · ‖x_n - x_{n-1}‖", "Praxis", "Nutzt letzten Schritt."],
+        ["Picard-Lindelöf", "Lokale Existenz & Eindeutigkeit bei DGL", "Anwendung", "Integraloperator als Kontraktion."],
+        ["Implizite Gleichungen", "Auflösen von F(x,y)=0 über Fixpunkt", "Analysis", "Verwandt mit Impliziter Funktion."],
+        ["Linearisierung", "Jacobi-Matrix als Maß für Kontraktion", "Lokal", "Spektralradius < 1."],
+        ["Abbruchkriterium", "Residuum und Schrittweite überwachen", "Numerik", "Verhindert Fehlschlüsse."],
+        ["Nicht-eindeutige Fälle", "Verletzung von Lipschitz (z. B. y' = √|y|)", "Warnung", "Peano liefert nur Existenz."],
+        ["Metrische Vervollständigung", "Vollständigkeit ist zwingend", "Voraussetzung", "Auf unvollständigen Räumen möglich kein Fixpunkt."],
+        ["Globaler Fixpunkt", "Auf gesamtem Raum bei globaler Kontraktion", "Stärke", "Banachsche Garantie."]
+      ]],
+      ["VEKT", "Wiederholung: Räume & Topologie", [
+        ["Norm vs. Skalarprodukt", "Winkel nur mit Skalarprodukt", "Struktur", "Parallelogrammtest."],
+        ["Kompaktheit in ℝⁿ", "Abgeschlossen + beschränkt", "Heine-Borel", "Extremwerte & gleichmäßige Stetigkeit."],
+        ["Pfade & Grenzwerte", "Alle Richtungen prüfen", "Stetigkeit", "Kein naiver Achsentest."],
+        ["Jacobi-Determinante", "Skaliert Volumina beim Wechsel", "Koordinaten", "Betrag im Integral."],
+        ["Nabla-Identitäten", "rot grad = 0, div rot = 0", "Vektorfeld", "Basis für Potenziale."],
+        ["Konvexität", "Globalität lokaler Minima", "Optimierung", "Jensen-Ungleichung."],
+        ["Vollständigkeit", "Sichert Grenzwerte von Reihen", "Banach", "Fixpunktsatz."],
+        ["Gebiete", "Offen & zusammenhängend", "PDE", "Eindeutigkeit von Stammfunktionen."],
+        ["Orthogonalität", "Projektionen & ONB", "Approximation", "Least Squares."],
+        ["Saubere Normwahl", "In ℝⁿ egal, unendlichdim. entscheidend", "Praxis", "Vorsicht bei Grenzwerten."]
+      ]],
+      ["DIFF2", "Partielle Ableitungen & Richtungsableitung", [
+        ["Partielle Ableitung ∂_i f", "Ableitung nach i-ter Koordinate bei festen anderen", "Lokal", "Existenz impliziert nicht Stetigkeit."],
+        ["Richtungsableitung D_v f", "lim_{t→0} (f(x+tv)-f(x))/t", "Richtung", "Für Einheitsvektor v: ⟨∇f, v⟩ bei Diff."],
+        ["Schwarzscher Satz", "∂_i ∂_j f = ∂_j ∂_i f bei stetigen 2. Abl.", "Symmetrie", "Vertauschbarkeit gemischter Ableitungen."],
+        ["Gradient ∇f", "Vektor aller partiellen Ableitungen", "Anstieg", "Senkrecht auf Niveaumengen."],
+        ["Niveaumenge", "{x : f(x) = c}", "Geometrie", "∇f steht normal darauf."],
+        ["Gegenbeispiel Existenz", "Partielle Abl. existieren, f nicht stetig", "Falle", "Typisch bei Ursprungssingularitäten."],
+        ["Höhere partielle Abl.", "Tensor / Multiindex-Notation", "Taylor", "Anzahl wächst mit Dimension."],
+        ["Schwache partielle Abl.", "Über Testfunktionen definiert", "Sobolev", "Verallgemeinert Klassik."],
+        ["Linearer Approximationsfehler", "Restterm o(‖h‖)", "Definition", "Trennt Fréchet von partiell."],
+        ["Kettenregel entlang Kurve", "d/dt f(γ(t)) = ⟨∇f(γ(t)), γ'(t)⟩", "Praxis", "Berechnet Änderungsraten."]
+      ]],
+      ["DIFF2", "Total differenzierbar & Jacobi-Matrix", [
+        ["Fréchet-Differenzierbarkeit", "f(x+h) = f(x) + A h + o(‖h‖)", "Total", "Lineare Abbildung A ist Jacobi-Matrix J_f."],
+        ["Jacobi-Matrix", "Matrix aller partiellen Ableitungen ∂_j f_i", "Matrix", "m × n bei f : ℝⁿ → ℝᵐ."],
+        ["Stetige partielle Abl. ⇒ Total diff.", "Hinreichendes Kriterium (C¹)", "Satz", "Sehr nützlich in Klausuren."],
+        ["Total diff. ⇒ Stetig", "Immer gültig", "Folgerung", "Stärker als partielle Existenz."],
+        ["Kettenregel (Matrixform)", "J_{g∘f}(x) = J_g(f(x)) · J_f(x)", "Verkettung", "Reihenfolge der Multiplikation beachten."],
+        ["Tangentialraum / -ebene", "Graph von x ↦ f(x_0) + J_f(x_0)(x-x_0)", "Approximation", "Beste lineare Näherung."],
+        ["Funktionaldeterminante", "det(J_f) für n = m", "Volumen", "Invertierbarkeit lokal."],
+        ["Gâteaux-Ableitung", "Richtungsableitung in alle Richtungen", "Schwächer", "Nicht notwendig linear/stetig."],
+        ["Skalarfall (m = 1)", "Jacobi-Matrix ist Zeilenvektor (∇f)^T", "Spezialfall", "Skalarprodukt mit h."],
+        ["Restglied-Test", "lim_{h→0} ‖f(x+h)-f(x)-Ah‖/‖h‖ = 0", "Prüfung", "Exakter Nachweis."]
+      ]],
+      ["DIFF2", "Mittelwertsatz & Schrankensatz in ℝⁿ", [
+        ["Schrankensatz", "‖f(y)-f(x)‖ ≤ sup_{ξ∈[x,y]} ‖J_f(ξ)‖ · ‖y-x‖", "Ersatz für MVW", "In ℝⁿ kein skalarer MVW für Vektorfelder."],
+        ["Skalarer MVW", "f(y)-f(x) = ⟨∇f(ξ), y-x⟩", "Skalarfeld", "Gilt auf konvexem Gebiet."],
+        ["Konstanzkriterium", "J_f ≡ 0 auf Gebiet ⇒ f konstant", "Folgerung", "Braucht Zusammenhang."],
+        ["Lipschitz-Schranke", "Beschränkte Ableitung ⇒ Lipschitz", "Regularität", "Wichtig für Existenzsätze."],
+        ["Wegintegral-Abschätzung", "‖f(b)-f(a)‖ ≤ ∫ ‖J_f(γ(t)) γ'(t)‖ dt", "Beweis", "Grundlage des Schrankensatzes."],
+        ["Konvexität & Gradient", "Monotonie von ∇f charakterisiert Konvexität", "Optimierung", "⟨∇f(y)-∇f(x), y-x⟩ ≥ 0."],
+        ["Fehlerfortpflanzung", "Δy ≈ J_f Δx", "Messtechnik", "Konditionszahl."],
+        ["Gegenbeispiel MVW", "Spiralkurve in ℝ²", "Warnung", "Kein gemeinsames ξ für alle Komponenten."],
+        ["Randverhalten", "Konvexe Hülle der Strecke prüfen", "Voraussetzung", "Definitionsbereich beachten."],
+        ["Stabilität", "Kleine Störungen bleiben kontrolliert", "Numerik", "Schrankensatz nutzen."]
+      ]],
+      ["DIFF2", "Taylor-Formel & Hesse-Matrix in ℝⁿ", [
+        ["Hesse-Matrix H_f", "Matrix der zweiten partiellen Ableitungen", "Krümmung", "Symmetrisch nach Schwarz."],
+        ["Taylor-Polynom 2. Ordnung", "f(a)+∇f(a)ᵀh + ½ hᵀ H_f(a) h", "Quadratisch", "Lokale Krümmung."],
+        ["Multiindex-Taylor", "Allgemeine Ordnung k in ℝⁿ", "Kompakt", "Mit Fakultäten α!."],
+        ["Definitheit von H_f", "Positiv definit ⇒ lokales Minimum", "Hinreichend", "Negativ definit ⇒ lokales Maximum."],
+        ["Indefinite Hesse-Matrix", "Sattelpunkt", "Kritisch", "Weder Min noch Max."],
+        ["Semidefinitheit", "Entscheidung offen (höhere Ordnungen)", "Grenzfall", "Kein automatisches Extremum."],
+        ["Sylvester-Kriterium", "Hauptminoren prüfen Definitheit", "Algebra", "Alternative zu Eigenwerten."],
+        ["Restglied Lagrange", "Über Richtungsableitung entlang Strecke", "Abschätzung", "Wie im 1D-Fall."],
+        ["Quadratic Form", "hᵀ A h bestimmt Krümmungsrichtung", "Geometrie", "Eigenvektoren als Hauptachsen."],
+        ["Numerische Optimierung", "Newton-Verfahren nutzt H_f", "Algorithmen", "Schnelle Konvergenz."]
+      ]],
+      ["DIFF2", "Unbeschränkte & Nebenbedingte Extrema", [
+        ["Kritischer Punkt", "∇f(x) = 0", "Notwendig", "Kandidat für lokales Extremum."],
+        ["Lagrange-Multiplikatoren", "∇f(x) = λ ∇g(x) bei g(x) = 0", "Nebenbedingung", "Gradienten sind kollinear."],
+        ["LICQ / Regularität", "Rang(J_g) maximal (∇g ≠ 0)", "Voraussetzung", "Sichert Existenz von λ."],
+        ["Lagrange-Funktion L(x,λ)", "f(x) - λ g(x)", "Formalismus", "Sattelpunkte/Extrema suchen."],
+        ["Geränderte Hesse-Matrix", "2. Ordnung bei Nebenbedingungen", "Test", "Auf Tangentialraum einschränken."],
+        ["Kompakte Mengen", "Globale Extrema durch Vergleich mit Rand", "Weierstraß", "Kritische Punkte + Rand."],
+        ["KKT-Bedingungen", "Verallgemeinerung für Ungleichungen", "Optimierung", "Komplementarität beachten."],
+        ["Mehrere Nebenbedingungen", "Linearkombination der Gradienten", "System", "Rangbedingung prüfen."],
+        ["Geometrische Deutung", "Niveaumenge berührt Höhenlinie", "Intuition", "Parallele Normalen."],
+        ["Dualität", "Schranken über Lagrange-Dualproblem", "Theorie", "Starke/schwache Dualität."]
+      ]],
+      ["DIFF2", "Satz über implizite Funktionen", [
+        ["Aussage", "F(x,y)=0 lokal nach y = φ(x) auflösbar", "Auflösung", "Falls ∂_y F(x_0,y_0) invertierbar."],
+        ["Voraussetzung C¹", "Stetig differenzierbar in Umgebung", "Glattheit", "Erbt Regularität auf φ."],
+        ["Ableitung von φ", "J_φ = -(∂_y F)^{-1} (∂_x F)", "Implizit", "Durch Ableiten von F(x, φ(x)) = 0."],
+        ["Nullstellenmenge als Mannigf.", "Lokale Graphenstruktur", "Geometrie", "Basis für Untermannigfaltigkeiten."],
+        ["Systeme von Gleichungen", "F : ℝⁿ × ℝᵐ → ℝᵐ", "Mehrdim.", "Invertierbarkeit der m×m-Blockmatrix."],
+        ["Nicht-Auflösbarkeit", "Bei singulärer Blockmatrix möglich", "Gegenbeispiel", "Etwa x² + y² = 0."],
+        ["Eindeutigkeit", "Lokal eindeutig in Umgebung", "Struktur", "Global evtl. mehrere Äste."],
+        ["Zusammenhang mit Umkehrsatz", "Spezialfall F(x,y) = f(y) - x", "Äquivalenz", "Beide Sätze sind äquivalent."],
+        ["Numerische Fortsetzung", "Predictor-Corrector-Verfahren", "Praxis", "Verfolgt Lösungskurven."],
+        ["Parameterabhängigkeit", "Sensitivitätsanalyse", "Anwendung", "Wie ändert sich Lösung bei Störung?"]
+      ]],
+      ["DIFF2", "Satz über Umkehrfunktionen", [
+        ["Lokale Invertierbarkeit", "det(J_f(x_0)) ≠ 0 ⇒ lokaler C¹-Diffeomorphismus", "Umkehrung", "Nur lokal garantiert, nicht global."],
+        ["Ableitung der Inversen", "J_{f⁻¹}(f(x)) = (J_f(x))⁻¹", "Kettenregel", "Direkte Matrixinversion."],
+        ["Voraussetzung C¹", "Stetig differenzierbar", "Glattheit", "Sichert stetige Umkehrung."],
+        ["Gegenbeispiel Globalität", "Polarabbildung ist lokal invertierbar, nicht global", "Warnung", "Periodizität verhindert Injektivität."],
+        ["Hadamard-Trap", "Lokale Bijektivität ≠ globale Bijektivität", "Topologie", "Zusätzliche Bedingungen nötig."],
+        ["Koordinatentausch", "Ersetzt kartesische durch krummlinige", "Geometrie", "Erhält Dimension."],
+        ["Beweisidee", "Banachscher Fixpunktsatz", "Technik", "Standardbeweis in Analysis 2."],
+        ["Offenes Bild", "f(U) ist offen für offenes U", "Offenheit", "Wichtige topologische Folge."],
+        ["Randverhalten", "Keine Aussage am Rand", "Einschränkung", "Immer im Inneren prüfen."],
+        ["Anwendung PDE", "Begradigung von Rändern", "Praxis", "Lokale Koordinaten."]
+      ]],
+      ["DIFF2", "Untermannigfaltigkeiten in ℝⁿ", [
+        ["Immersion", "Injektive Jacobi-Matrix (voller Spaltenrang)", "Einbettung", "Darf Selbstschnitte haben."],
+        ["Einbettung", "Immersion + Homöomorphismus auf Bild", "Sauber", "Keine Selbstschnitte."],
+        ["Submersion", "Surjektive Jacobi-Matrix (voller Zeilenrang)", "Projektion", "Urbilder sind Mannigfaltigkeiten."],
+        ["Tangentialraum T_p M", "Kern von dF_p bzw. Bild von dΦ", "Linearisierung", "Vektorraum der Dimension k."],
+        ["Normalraum", "Orthogonales Komplement zu T_p M", "Geometrie", "Für Flächenintegrale."],
+        ["Kartendarstellung", "Lokale Parametrisierung Φ : U → M", "Atlas", "Koordinatenwechsel glatt."],
+        ["Implizite Darstellung", "M = {x : g(x) = 0} mit vollem Rang", "Niveau", "Kodimension = m."],
+        ["Orientierbarkeit", "Konsistente Wahl von Normalen", "Vorzeichen", "Möbiusband ist nicht orientierbar."],
+        ["Rand einer Mannigfaltigkeit", "∂M hat Dimension k-1", "Stokes", "∂(∂M) = ∅."],
+        ["Geodäten", "Lokal kürzeste Kurven auf M", "Differentialgeom.", "Verschwinden der Tangentialbeschleunigung."]
+      ]],
+      ["DIFF2", "Variationsrechnung (Euler-Lagrange)", [
+        ["Funktional J[y]", "∫_a^b L(x, y(x), y'(x)) dx", "Abbildung", "Ordnet Funktion eine Zahl zu."],
+        ["Euler-Lagrange-Gleichung", "d/dx (∂L/∂y') - ∂L/∂y = 0", "Notwendig", "Bedingung für stationäre Kurven."],
+        ["Brachistochrone", "Kürzeste Fallzeit ist Zykloide", "Klassiker", "Historischer Auslöser."],
+        ["Geodätengleichung", "Kürzeste Verbindung auf Fläche", "Geometrie", "Geraden in Euklid."],
+        ["Randbedingungen", "Dirichlet (fest) oder Neumann (frei)", "Abschluss", "Transversalitätsbedingungen."],
+        ["Du Bois-Reymond", "Fundamentales Lemma der Variationsrechnung", "Beweis", "Schließt auf Nullheit des Integranden."],
+        ["Erhaltungsgröße (Beltrami)", "Bei expliziter x-Unabhängigkeit", "Symmetrie", "Noether-Verwandtschaft."],
+        ["2. Variation", "Krümmung des Funktionals", "Hinreichend", "Legendre-Bedingung."],
+        ["Direkte Methode", "Kompaktheit & untere Halbstetigkeit", "Moderne", "Existenz von Minimierern."],
+        ["Hamilton-Prinzip", "Wirkung als Funktional", "Physik", "Liefert Bewegungsgleichungen."]
+      ]],
+      ["DIFF2", "Harmonische Funktionen & Maximumprinzip", [
+        ["Laplace-Gleichung", "Δu = 0", "PDE", "Stationäre Wärmeleitung / Elektrostatik."],
+        ["Starkes Maximumprinzip", "Maximum auf Gebiet ⇒ u konstant", "Eindeutigkeit", "Extrema liegen auf dem Rand."],
+        ["Mittelwerteigenschaft", "u(x) = Mittelwert über Sphäre/Ball", "Charakteristik", "Erklärt Glattheit."],
+        ["Glattheit", "Harmonische Fkt. sind C^∞ (analytisch)", "Regularität", "Auch bei schwachen Voraussetzungen."],
+        ["Dirichlet-Problem", "Δu = 0 in Ω, u = g auf ∂Ω", "Randwert", "Eindeutig lösbar."],
+        ["Liouville-Satz", "Beschränkte harmonische Fkt. auf ℝⁿ konstant", "Global", "Wichtige Strukturaussage."],
+        ["Harnack-Ungleichung", "Kontrolliert positive Lösungen", "Analyse", "Kompaktheit von Lösungsfamilien."],
+        ["Greensche Funktion", "Fundamentallösung mit Randbedingung", "Darstellung", "Poisson-Integralformel."],
+        ["Subharmonische Fkt.", "Δu ≥ 0", "Ungleichung", "Maximalwert auf Rand."],
+        ["Stabilität", "Kleine Randänderungen → kleine Änderungen", "Korrektheit", "Hadamard-Wohl gestelltheit."]
+      ]],
+      ["DIFF2", "Wektoranalysis & Potenziale", [
+        ["Skalares Potenzial φ", "F = ∇φ", "Konservativ", "Wegunabhängiges Integral."],
+        ["Vektorpotenzial A", "F = rot A", "Quellenfrei", "div F = 0 notwendig."],
+        ["Poincaré-Lemma", "Geschlossen ⇒ lokal exakt auf sternförmig", "Integrabilität", "Topologische Voraussetzung prüfen."],
+        ["Helmholtz-Zerlegung", "Zerlegung in Gradient + Rotation", "Struktur", "Quellen- und Wirbelfelder."],
+        ["Einfach zusammenhängend", "Jede geschlossene Kurve zusammenziehbar", "Topologie", "Kein Loch im Gebiet."],
+        ["Arbeitsintegral", "∮ F · dr = 0 für konservatives F", "Physik", "Geschlossene Wege."],
+        ["Wirbelfreiheit", "rot F = 0", "Lokal", "Notwendig für Potenzial."],
+        ["Quellenfreiheit", "div F = 0", "Lokal", "Notwendig für Vektorpotenzial."],
+        ["Singularitäten (z. B. Vortex)", "Lokales Potenzial nicht global", "Falle", "Durchschnittsgebiet betrachten."],
+        ["Differentialformen", "Einheitliche Sprache für grad, div, rot", "Abstrakt", "d² = 0."]
+      ]],
+      ["DIFF2", "Wiederholung: Diff. in ℝⁿ", [
+        ["Fréchet vs. Partiell", "Restterm o(‖h‖) entscheidet", "Kern", "C¹ garantiert Differenzierbarkeit."],
+        ["Kettenregel", "Matrixprodukt der Jacobi-Matrizen", "Verkettung", "Reihenfolge beachten."],
+        ["Hesse-Matrix", "2. Ordnung & Definitheit", "Extrema", "Sattelpunkte erkennen."],
+        ["Lagrange", "Nebenbedingungen & Rangcheck", "Optimierung", "Gradienten kollinear."],
+        ["Implizit & Umkehr", "Invertierbare Blockmatrix", "Auflösung", "Lokal, nicht global."],
+        ["Mannigfaltigkeiten", "Karten & Tangentialräume", "Geometrie", "Basis für Integralsätze."],
+        ["Schrankensatz", "Ersatz für MVW in ℝⁿ", "Abschätzung", "Konvexität nutzen."],
+        ["Euler-Lagrange", "Stationarität von Funktionalen", "Variation", "Geodäten & Mechanik."],
+        ["Maximumprinzip", "Randwerte steuern Inneres", "Harmonisch", "Eindeutigkeit."],
+        ["Potenziale", "Topologie des Gebiets prüfen", "Vektorfeld", "Poincaré-Lemma."]
+      ]],
+      ["INT2", "Mehrfache Integrale & Fubini", [
+        ["Quaderintegral", "Integration über [a,b] × [c,d]", "Grundlage", "Iterierte Integrale."],
+        ["Satz von Fubini", "Vertauschung der Integrationsreihenfolge", "Rechnen", "Bei integrierbarem f (bzw. |f|)."],
+        ["Satz von Tonelli", "Für nicht-negative messbare Funktionen", "Ohne Betrag", "Vertauschung stets erlaubt."],
+        ["Normalbereiche", "x zwischen Funktionen von y (oder umgekehrt)", "Grenzen", "Aufspalten bei komplexen Rändern."],
+        ["Nullmengen", "Ändern Integralwert nicht", "Maß", "Ränder und Kurven in ℝ²."],
+        ["Mittelwertsatz", "∃ξ: ∫_Ω f = f(ξ) · Vol(Ω)", "Abschätzung", "Auf zusammenhängendem Ω."],
+        ["Symmetrie", "Gerade/ungerade bzgl. Achsen/Ebenen", "Abkürzung", "Spart Rechenzeit."],
+        ["Vertauschungsfehler", "Grenzen nicht aneinander anpassen", "Falle", "Skizze hilft."],
+        ["Iterierte Grenzen", "Äußere konstant, innere funktional", "Praxis", "Saubere Notation."],
+        ["Produktmaß", "Höherdimensionale Zerlegung", "Maßtheorie", "Basis für Fubini."]
+      ]],
+      ["INT2", "Substitutionsregel in ℝⁿ", [
+        ["Transformationssatz", "∫_{Φ(U)} f(y) dy = ∫_U f(Φ(x)) |det J_Φ(x)| dx", "Kernsatz", "Betrag der Jacobi-Determinante."],
+        ["Polarkoordinaten", "|det J| = r", "Kreis/Ring", "Winkel φ ∈ [0,2π)."],
+        ["Kugelkoordinaten", "|det J| = r² sin θ", "Kugel", "θ ∈ [0,π], φ ∈ [0,2π)."],
+        ["Zylinderkoordinaten", "|det J| = r", "Zylinder", "z frei."],
+        ["Voraussetzungen", "Diffeomorphismus auf offenem U", "Glattheit", "Nullmengen-Ausnahmen ok."],
+        ["Ellipsoid-Trick", "Skalierung auf Einheitskugel", "Eleganz", "Volumen = 4/3 π abc."],
+        ["Kein Minuszeichen", "Betrag statt Vorzeichen", "Typischer Fehler", "Orientierung steuert nicht Integral."],
+        ["Gebietsbild prüfen", "U und Φ(U) abgleichen", "Klausur", "Randpunkte testen."],
+        ["Affine Abbildung", "Konstante Determinante |det A|", "Spezialfall", "Lineare Verzerrung."],
+        ["Numerische Quadratur", "Parametrisierung vor Integration", "Praxis", "Verbessert Genauigkeit."]
+      ]],
+      ["INT2", "Kurvenintegrale 1. & 2. Art", [
+        ["Kurvenintegral 1. Art", "∫_γ f ds = ∫_a^b f(γ(t)) ‖γ'(t)‖ dt", "Skalar", "Unabhängig von Orientierung."],
+        ["Kurvenintegral 2. Art", "∫_γ F · dr = ∫_a^b ⟨F(γ(t)), γ'(t)⟩ dt", "Arbeit", "Vorzeichen wechselt bei Umkehrung."],
+        ["Umparametrisierungsinvarianz", "Wert bleibt gleich (bis Vorzeichen bei 2. Art)", "Wohldefiniert", "Monotone Parameterwechsel."],
+        ["Wegunabhängigkeit", "Nur von Start- und Endpunkt abhängig", "Konservativ", "Äquivalent zu Potenzial auf Gebiet."],
+        ["Geschlossene Kurve", "∮_γ F · dr", "Zirkulation", "0 bei konservativem Feld."],
+        ["Masse eines Drahtes", "∫_γ ρ ds", "Anwendung", "Dichte ρ."],
+        ["Stückweise glatte Kurven", "Summe über Teilbögen", "Praxis", "Ecken zulässig."],
+        ["Komplexes Kurvenintegral", "∫_γ f(z) dz", "Funktionentheorie", "Basis für Cauchy."],
+        ["Parametrisierungswahl", "Bogenlänge oder einfacher Parameter", "Effizienz", "Ableitung prüfen."],
+        ["Richtungsvektor", "γ'(t) ≠ 0", "Regularität", "Vermeidet Ausartungen."]
+      ]],
+      ["INT2", "Oberflächenintegrale 1. & 2. Art", [
+        ["Oberflächenintegral 1. Art", "∬_S f dσ", "Skalar", "Flächenelement ‖∂_u Φ × ∂_v Φ‖."],
+        ["Oberflächenintegral 2. Art", "∬_S F · dS = ∬_S ⟨F, n⟩ dσ", "Fluss", "Benötigt Orientierung (Normale n)."],
+        ["Graph einer Funktion", "z = f(x,y) ⇒ dσ = √(1 + f_x² + f_y²) dx dy", "Spezialfall", "Häufig in Aufgaben."],
+        ["Flächeninhalt", "∬_S 1 dσ", "Geometrie", "Parametrisierung nötig."],
+        ["Flussdichte", "Durchströmung pro Fläche und Zeit", "Physik", "Elektrodynamik / Strömung."],
+        ["Vorzeichenwechsel", "Umkehrung von n negiert Integral", "Orientierung", "Sauber festlegen."],
+        ["Geschlossene Fläche", "Außen-Normale als Konvention", "Gauß", "Sphäre, Würfel."],
+        ["Zerlegung in Stücke", "Kanten sind Nullmengen", "Praxis", "Zylinder = Mantel + Deckel + Boden."],
+        ["Sphärische Symmetrie", "Kugelkoordinaten nutzen", "Vereinfachung", "dσ = R² sin θ dθ dφ."],
+        ["Verifikation", "Einheiten- und Grenzfallcheck", "Qualität", "Vorzeichen prüfen."]
+      ]],
+      ["INT2", "Satz von Green (2D)", [
+        ["Greensche Formel", "∮_{∂Ω} (P dx + Q dy) = ∬_Ω (∂_x Q - ∂_y P) dx dy", "2D-Stokes", "Gegen den Uhrzeigersinn orientiert."],
+        ["Flächenberechnung", "½ ∮ (x dy - y dx)", "Geometrie", "Shoelace-Formel / Vermessung."],
+        ["Voraussetzung", "Stückweise glatter Rand, C¹-Felder", "Regularität", "Gebiet Ω."],
+        ["Konservativitätstest", "∂_x Q = ∂_y P auf einfach zus.hängend", "Kriterium", "Integrierbarkeitsbedingung."],
+        ["Mehrfach zusammenhängend", "Innere Ränder entgegengesetzt orientieren", "Löcher", "Gesamtrand beachten."],
+        ["Spezialfall von Stokes", "Einbettung in ℝ³ mit z = 0", "Vereinheitlichung", "Gleiche Struktur."],
+        ["Divergenzform (2D)", "∮ F · n ds = ∬ div F dA", "Gauß 2D", "Fluss durch Kurve."],
+        ["Orientierungskontrolle", "Rechte-Hand-Regel", "Vorzeichen", "Typische Fehlerquelle."],
+        ["Anwendung", "Wandelt Kurven- in Gebietsintegral", "Rechentrick", "Oft deutlich einfacher."],
+        ["Gültigkeitsbereich", "Keine Singularitäten im Inneren", "Vorsicht", "Sonst Residuen/Aussparung."]
+      ]],
+      ["INT2", "Satz von Gauß (Divergenzsatz)", [
+        ["Gaußscher Satz", "∭_V div F dV = ∬_{∂V} F · n dS", "Fluss = Quelle", "Außen-Normale n."],
+        ["Physikalische Deutung", "Gesamtquellstärke = Nettofluss", "Erhaltung", "Kontinuitätsgleichung."],
+        ["Volumenberechnung", "⅓ ∬ r · n dS", "Geometrie", "Aus Randfläche."],
+        ["Greensche Identitäten", "Aus Gauß für Skalarfelder", "PDE", "Eindeutigkeit von Laplace."],
+        ["Voraussetzungen", "Lipschitz-/stückweise glatter Rand, C¹", "Regularität", "Kompaktes V."],
+        ["Löcher in V", "Alle Randkomponenten nach außen", "Topologie", "Innere Schalen beachten."],
+        ["Elektrostatik", "Gausssches Gesetz für E-Feld", "Physik", "Ladung im Inneren."],
+        ["Strömungsmechanik", "Massenbilanz", "CFD", "Inkompressibilität: div v = 0."],
+        ["Numerische Prüfung", "Divergenzfreiheit testen", "Diagnose", "Plausibilität."],
+        ["Verallgemeinerung", "Stokes auf n-Dimensionen", "Abstrakt", "Allgemeiner Stokes."]
+      ]],
+      ["INT2", "Satz von Stokes (Rotation)", [
+        ["Stokes-Theorem", "∬_S (rot F) · n dS = ∮_{∂S} F · dr", "Wirbel & Rand", "Rechte-Hand-Regel verbindet n und ∂S."],
+        ["Flächenunabhängigkeit", "Für geschlossene Kurve bei rot F = 0", "Konservativ", "Auf einfach zus.hängend."],
+        ["Orientierungskonsistenz", "Daumen in Richtung n, Finger zeigen Umlauf", "Vorzeichen", "Entscheidend."],
+        ["Ampère-Maxwell", "Durchflutungsgesetz", "Physik", "Magnetfeld und Ströme."],
+        ["Faraday-Induktion", "Spannung = -dΦ/dt", "Elektrotechnik", "Wirbelndes E-Feld."],
+        ["Randlose Flächen", "∮ = 0 für Sphäre", "Topologie", "Kein Rand."],
+        ["Green als Spezialfall", "Fläche in xy-Ebene", "Vergleich", "Identische Formel."],
+        ["Stückweise glatt", "Kanten werden durchlaufen", "Praxis", "Richtungsvektoren."],
+        ["Singuläre Felder", "Vorsicht bei fehlender C¹-Glattheit", "Warnung", "Ausschlussgebiete."],
+        ["Allgemeiner Stokes", "∫_M dω = ∫_{∂M} ω", "Differentialformen", "Vereint alle Integralsätze."]
+      ]],
+      ["INT2", "Maßtheorie & Lebesgue-Integral", [
+        ["σ-Algebra", "Abgeschlossen unter Komplement & abzählbarer ∪", "Grundlage", "Messbare Mengen."],
+        ["Lebesgue-Maß λ", "Verallgemeinert Länge/Fläche/Volumen", "Maß", "Translationsinvariant."],
+        ["Nullmenge (Lebesgue)", "λ(N) = 0", "Vernachlässigbar", "ℚ hat Maß 0."],
+        ["Fast überall (f.ü.)", "Gilt außerhalb einer Nullmenge", "Äquivalenz", "L^p-Klassen."],
+        ["Monotone Konvergenz (Beppo Levi)", "0 ≤ f_n ↑ f ⇒ ∫ f_n → ∫ f", "Vertauschung", "Ohne Schranke, nur Monotonie."],
+        ["Lemma von Fatou", "∫ lim inf f_n ≤ lim inf ∫ f_n", "Ungleichung", "Stets gültig für f_n ≥ 0."],
+        ["Dominierte Konvergenz (Lebesgue)", "|f_n| ≤ g ∈ L¹ & f_n → f ⇒ ∫ f_n → ∫ f", "Hauptsatz", "Standard-Vertauschungssatz."],
+        ["Riemann vs. Lebesgue", "Lebesgue integriert mehr Funktionen (z. B. Dirichlet)", "Stärke", "Riemann-integrierbar ⇒ Lebesgue."],
+        ["Vitali-Kriterium", "Riemann-integrierbar ⇔ Unstetigkeitsmenge Nullmenge", "Charakterisierung", "Verbindet beide Theorien."],
+        ["Produktmaß & Fubini", "Erweitert auf ℝⁿ", "Integration", "Sauberer Rahmen."]
+      ]],
+      ["INT2", "Parameterintegrale & Leibniz-Regel", [
+        ["Parameterintegral", "F(t) = ∫_a^b f(x, t) dx", "Abhängigkeit", "In Physik und Statistik häufig."],
+        ["Differentiation unter Integral", "F'(t) = ∫_a^b ∂_t f(x,t) dx", "Leibniz", "Erfordert gleichmäßige/dominierte Kontrolle."],
+        ["Variable Grenzen", "Zusätzliche Randterme mit Grenzableitungen", "Kettenregel", "∫_{α(t)}^{β(t)}."],
+        ["Stetigkeit in t", "Dominiert durch integrierbare g(x)", "Voraussetzung", "Verhindert Sprünge."],
+        ["Vertauschung mit Limes", "Über dominierte Konvergenz", "Grenzwert", "Sichert Konsistenz."],
+        ["Feynman-Trick", "Berechnung schwieriger Integrale", "Praxis", "Parameter einführen."],
+        ["Laplace-Transformierte", "Spezialfall mit e^{-st}", "Systemtheorie", "Glatt für Re(s) > s_0."],
+        ["Uneigentliche Parameterint.", "Gleichmäßige Konvergenz prüfen", "Warnung", "Randverhalten."],
+        ["Glattheit", "Erzeugt oft C^∞-Funktionen", "Regularität", "Faltung."],
+        ["Restgliedkontrolle", "Abschätzung über sup |∂_t f|", "Numerik", "Fehlerbounds."]
+      ]],
+      ["INT2", "Faltung & Glättung (Mollifier)", [
+        ["Faltung (f * g)(x)", "∫ f(y) g(x-y) dy", "Operator", "Kommutativ und assoziativ."],
+        ["Young-Ungleichung", "‖f * g‖_r ≤ ‖f‖_p ‖g‖_q", "Abschätzung", "1/p + 1/q = 1 + 1/r."],
+        ["Mollifier (Glättungskern)", "η_ε glatt, kompakt getragen, ∫ η_ε = 1", "Regularisierung", "Approximiert Dirac-Delta."],
+        ["Glättungseffekt", "f * η_ε ∈ C^∞", "Regularität", "Erhöht Differenzierbarkeit."],
+        ["Approximation in L^p", "f * η_ε → f in L^p für ε → 0", "Dichtheit", "Zeigt Dichtheit glatter Fkt."],
+        ["Ableitung der Faltung", "D(f * g) = (Df) * g", "Rechenregel", "Schiebt Ableitung auf glatten Kern."],
+        ["Signalverarbeitung", "Lineare zeitinvariante Systeme (LTI)", "Technik", "Impulsantwort."],
+        ["Wahrscheinlichkeit", "Summe unabhängiger ZV = Faltung der Dichten", "Stochastik", "Zentraler Grenzwertsatz."],
+        ["Träger-Addition", "supp(f*g) ⊂ supp(f) + supp(g)", "Lokalität", "Kompakt bleibt kompakt."],
+        ["Fourier-Dualität", "Faltung ↔ Produkt", "Transformation", "Schnelle Berechnung."]
+      ]],
+      ["INT2", "Differentialformen & Äußere Ableitung", [
+        ["0-Form", "Skalare Funktion f", "Basis", "d⁰f = df."],
+        ["1-Form", "∑ a_i dx_i", "Pfaff", "Kurvenintegrale."],
+        ["2-Form", "∑ b_{ij} dx_i ∧ dx_j", "Fläche", "Oberflächenintegrale."],
+        ["Dachprodukt (∧)", "Alternierend, antikommutativ", "Algebra", "dx ∧ dy = -dy ∧ dx."],
+        ["Äußere Ableitung d", "Verallgemeinert grad, rot, div", "Operator", "d(dω) = 0."],
+        ["Pullback Φ*ω", "Rückzug unter glatter Abbildung", "Koordinaten", "Ersetzt Transformationssatz."],
+        ["Geschlossene Form", "dω = 0", "Lokal", "Notwendig für Exaktheit."],
+        ["Exakte Form", "ω = dη", "Global", "Stammform."],
+        ["Stokes auf Mannigfaltigkeiten", "∫_M dω = ∫_{∂M} ω", "Vereinheitlichung", "Elegante Endform."],
+        ["de Rham-Kohomologie", "Misst topologische Löcher", "Algebraische Top.", "exakt / geschlossen."]
+      ]],
+      ["INT2", "Wiederholung: Integrale & Maß", [
+        ["Fubini vs. Tonelli", "Vorzeichen bzw. Nicht-Negativität", "Reihenfolge", "Grenzen anpassen."],
+        ["Transformationssatz", "|det J_Φ| nicht vergessen", "Koordinaten", "Pol-, Zylinder-, Kugel."],
+        ["Kurven- & Flächenint.", "1. Art skalar, 2. Art orientiert", "Geometrie", "Parametrisierung."],
+        ["Green, Gauß, Stokes", "Rand ↔ Inneres", "Integralsätze", "Orientierung prüfen."],
+        ["Lebesgue-Konvergenz", "Dominierte Konvergenz als Standard", "Maß", "Nullmengen."],
+        ["Parameterintegrale", "Ableiten unter Integral", "Leibniz", "Gleichmäßigkeit."],
+        ["Faltung", "Glättung & LTI", "Operator", "Young-Ungleichung."],
+        ["Differentialformen", "d² = 0 und Pullback", "Struktur", "Einheitlicher Rahmen."],
+        ["Orientierung", "Rechte-Hand-Regel", "Vorzeichen", "Typische Fehlerquelle."],
+        ["Plausibilität", "Dimension & Grenzwerte prüfen", "Klausur", "Sichert Punkte."]
+      ]],
+      ["DGL", "Gewöhnliche DGL: Grundlagen & Existenz", [
+        ["Anfangswertproblem (AWP)", "y' = f(t,y), y(t_0) = y_0", "Modell", "Eindeutige Trajektorie lokal."],
+        ["Picard-Lindelöf", "Lipschitz in y ⇒ eindeutige Lösung", "Existenz", "Kontraktion im Funktionsraum."],
+        ["Peano-Satz", "Stetiges f ⇒ Existenz (nicht zwingend eindeutig)", "Schwächer", "Keine Eindeutigkeitsgarantie."],
+        ["Autonome DGL", "y' = f(y)", "Dynamik", "Zeittranslationsinvariant."],
+        ["Richtungsfeld", "Visualisierung der Steigungen", "Intuition", "Qualitatives Verhalten."],
+        ["Phasenraum", "Zustandsraum höherer Ordnung", "Systeme", "Gleichgewichtspunkte."],
+        ["Trennung der Variablen", "dy/g(y) = f(t) dt", "Lösungsmethode", "Singuläre Lösungen prüfen."],
+        ["Maximales Existenzintervall", "Explosion (Blow-up) möglich", "Globalität", "z. B. y' = y²."],
+        ["Lineare DGL 1. Ordnung", "Variation der Konstanten", "Explizit", "Integrierender Faktor."],
+        ["Gronwall-Lemma", "Abschätzung von Lösungen", "Stabilität", "Eindeutigkeit und Störung."]
+      ]],
+      ["DGL", "Lineare DGL-Systeme & Matrix-Exp", [
+        ["Lineares System", "x'(t) = A(t) x(t) + b(t)", "Superposition", "Lösungsraum ist affin."],
+        ["Fundamentalmatrix", "Spalten sind linear unabhängige Lösungen", "Basis", "Wronski-Determinante ≠ 0."],
+        ["Matrix-Exponential e^{tA}", "∑ (tA)^k / k!", "Konstante A", "Löst x' = Ax mit x(0)=x_0."],
+        ["Eigenwerte & Jordan", "Stabilität über Realteile", "Spektral", "Re(λ) < 0 ⇒ asymptotisch stabil."],
+        ["Variation der Konstanten", "Duhamel-Formel für Inhomogenität", "Partikulär", "∫ e^{(t-s)A} b(s) ds."],
+        ["Resonanz", "Inhomogenität im Eigenraum", "Physik", "Polynomielle Verstärkung."],
+        ["Phasenporträt", "Strudel, Knoten, Sattel", "2D-Systeme", "Spur & Determinante."],
+        ["Entkopplung", "Diagonalisierung falls möglich", "Rechnen", "Vereinfacht Systeme."],
+        ["Defektes System", "Jordanblöcke erzeugen t e^{λt}", "Algebra", "Nicht diagonalisierbar."],
+        ["Stabilität nach Liapunov", "Energiefunktionen", "Regelung", "Auch nichtlinear."]
+      ]],
+      ["DGL", "Randwertprobleme & Sturm-Liouville", [
+        ["Randwertproblem (RWP)", "DGL mit Bedingungen an ≥ 2 Punkten", "BVP", "Nicht immer eindeutige Lösung."],
+        ["Greensche Funktion", "Kern für inhomogene RWP", "Lösung", "Überlagert Punktquellen."],
+        ["Sturm-Liouville-Problem", "Eigenwertproblem selbstadjungierter Operator", "Spektrum", "Reelle Eigenwerte, orthogonale Eigenfkt."],
+        ["Dirichlet-Randbedingung", "Vorgabe des Funktionswerts", "Rand", "z. B. u(0)=u(L)=0."],
+        ["Neumann-Randbedingung", "Vorgabe der Ableitung (Fluss)", "Rand", "Isolierter Rand."],
+        ["Robin-Randbedingung", "Linearkombination Wert + Ableitung", "Wärmeübergang", "Konvektion."],
+        ["Fredholm-Alternative", "Lösbarkeit vs. Homogenlösung", "Existenz", "Orthogonalität zur Inhomogenität."],
+        ["Vollständigkeit der Eigenbasis", "Entwicklung nach Eigenfunktionen", "Fourier", "Verallgemeinerte Reihen."],
+        ["Minimalprinzip (Rayleigh)", "Kleinster Eigenwert als Minimum", "Variation", "Abschätzungen."],
+        ["Diskretisierung", "FDM / FEM führt auf Gleichungssystem", "Numerik", "Praxis."]
+      ]],
+      ["DGL", "Fourier-Reihen & Konvergenz", [
+        ["Fourier-Koeffizienten", "c_n = (1/T) ∫ f(t) e^{-inωt} dt", "Spektrum", "Projektion auf ONB."],
+        ["Parseval-Gleichung", "∑ |c_n|² = (1/T) ∫ |f(t)|² dt", "Energie", "Plancherel in L²."],
+        ["Dirichlet-Bedingungen", "Stückweise glatt ⇒ punktweise Konvergenz", "Mittelwert", "Sprungstellen → ½(f⁺+f⁻)."],
+        ["Gibbs-Phänomen", "Überschwingen (~9%) an Sprungstellen", "Approximation", "Verschwindet nicht bei N→∞."],
+        ["L²-Konvergenz", "Gilt für jedes f ∈ L²(-π,π)", "Vollständigkeit", "Trig. System ist vollständig."],
+        ["Besselsche Ungleichung", "∑ |c_n|² ≤ ‖f‖²", "Abschätzung", "Gilt in jedem Hilbertraum."],
+        ["Gerade / Ungerade Fkt.", "Nur Kosinus- bzw. Sinus-Terme", "Symmetrie", "Halbiert Koeffizienten."],
+        ["Glattheit & Abfall", "Schnellerer Abfall bei mehr Ableitungen", "Regularität", "Integration durch Teile."],
+        ["Faltungssatz", "Faltung ↔ Produkt der Koeffizienten", "Rechnen", "LTI-Antwort."],
+        ["Fejér-Mittel", "Cesàro-Mittel konvergieren gleichmäßig für stetiges f", "Summierbarkeit", "Glättet Gibbs."]
+      ]],
+      ["DGL", "Fourier- & Laplace-Transformation", [
+        ["Fourier-Transformierte", "f̂(ξ) = ∫ f(x) e^{-ixξ} dx", "Kontinuierlich", "Frequenzraum."],
+        ["Umkehrformel", "Rekonstruktion aus Spektrum", "Inversion", "Normierungskonstanten beachten."],
+        ["Plancherel-Satz", "Isometrie auf L²", "Energie", "Erhält L²-Norm."],
+        ["Laplace-Transformierte", "ℒ{f}(s) = ∫_0^∞ e^{-st} f(t) dt", "Regelung", "Wandelt DGL in Algebra."],
+        ["Konvergenzhalbebene", "Re(s) > σ_0", "Abszisse", "Wachstumsschranke."],
+        ["Verschiebungssatz", "e^{at} f(t) ↔ F(s-a)", "Rechenregel", "Pole verschieben."],
+        ["Zeitableitung", "ℒ{f'} = s F(s) - f(0)", "AWP", "Baut Anfangswerte direkt ein."],
+        ["Faltungssatz (Laplace)", "ℒ{f * g} = F(s) G(s)", "Systeme", "Übertragungsfunktion."],
+        ["Anfangs-/Endwertsatz", "Verbindet t=0/∞ mit s→∞/0", "Asymptotik", "Voraussetzungen prüfen."],
+        ["Partialbruch-Rücktrans.", "Standardtechnik für rationale F(s)", "Praxis", "Tabellen nutzen."]
+      ]],
+      ["DGL", "Partielle DGL: Klassifikation & Modellierung", [
+        ["Elliptische PDE", "z. B. Δu = 0 (Laplace, Poisson)", "Stationär", "Randwerte bestimmen Inneres."],
+        ["Parabolische PDE", "z. B. u_t = α Δu (Wärmeleitung)", "Diffusion", "Glättung, unendliche Ausbreitung."],
+        ["Hyperbolische PDE", "z. B. u_{tt} = c² Δu (Welle)", "Ausbreitung", "Endliche Signalgeschwindigkeit."],
+        ["Separationsansatz", "u(x,t) = X(x) T(t)", "Lösung", "Führt auf Sturm-Liouville."],
+        ["d'Alembert-Formel", "Lösung der 1D-Wellengleichung", "Charakteristiken", "Vor- und Rückwärtswelle."],
+        ["Anfangs- & Randwerte", "Wohl gestelltes Problem", "Hadamard", "Existenz, Eindeutigkeit, Stabilität."],
+        ["Schwache Formulierung", "Multiplikation mit Testfunktion + Teilint.", "FEM", "Senkt Regularitätsbedarf."],
+        ["Energieverfahren", "Multiplikation mit u / u_t", "Eindeutigkeit", "Zeigt Abklingen/Erhaltung."],
+        ["Fundamentallösung", "Antwort auf Dirac-Impuls", "Grün", "Faltungslösung."],
+        ["Stabilität (CFL)", "Zeitschrittbegrenzung bei expliziten Schemata", "Numerik", "Konvergenzbedingung."]
+      ]],
+      ["DGL", "Grundlagen der Funktionentheorie", [
+        ["Holomorphie", "Komplexe Differenzierbarkeit", "Streng", "Viel stärker als reell diff."],
+        ["Cauchy-Riemann-DGL", "u_x = v_y und u_y = -v_x", "Bedingung", "Verbindet Real- und Imaginärteil."],
+        ["Konformität", "Winkeltreu bei f'(z) ≠ 0", "Geometrie", "Lokale Drehung & Streckung."],
+        ["Cauchyscher Integralsatz", "∮_γ f(z) dz = 0 für holomorphes f", "Topologie", "Einfach zus.hängend."],
+        ["Cauchysche Integralformel", "Werte im Inneren aus Randwerten", "Darstellung", "Holomorph ⇒ C^∞ (analytisch)."],
+        ["Liouville-Satz (ℂ)", "Beschränkte ganze Funktion ist konstant", "Klassiker", "Beweis für Fundamentalsatz."],
+        ["Identitätssatz", "Nullstellen häufen sich ⇒ f ≡ 0", "Eindeutigkeit", "Analytische Fortsetzung."],
+        ["Laurent-Reihe", "Erweiterung mit negativen Potenzen", "Singularitäten", "Hebbar, Pol, wesentlich."],
+        ["Residuensatz", "∮ f(z) dz = 2πi ∑ Res", "Integrale", "Berechnet reelle Integrale."],
+        ["Maximumprinzip (ℂ)", "|f| nimmt Max auf Rand an", "Stabilität", "Für nicht-konstantes holomorphes f."]
+      ]],
+      ["DGL", "Funktionalanalysis: Grundsätze", [
+        ["Hahn-Banach", "Fortsetzung beschränkter Funktionale", "Existenz", "Trennungs- & Dualitätstheorie."],
+        ["Banach-Steinhaus", "Punktweise Beschränktheit ⇒ gleichmäßig", "Prinzip", "Verhindert Divergenz-Fallen."],
+        ["Offene Abbildung", "Surjektiver stetiger Operator ist offen", "Topologie", "Bild offener Mengen offen."],
+        ["Abgeschlossener Graph", "Graphen-Abgeschlossenheit ⇒ Stetigkeit", "Test", "Erleichtert Nachweise in Banachräumen."],
+        ["Riesz-Darstellung", "Dualraum von Hilbertraum ≅ Raum selbst", "Skalarprodukt", "Schwache Lösungen."],
+        ["Spektralsatz", "Zerlegung selbstadjungierter Operatoren", "Eigenwerte", "Verallgemeinert Diagonalisierung."],
+        ["Fredholm-Operator", "Endlicher Kern & Kokern", "Index", "Alternative für PDEs."],
+        ["Schwache Topologie", "Gröbste Topologie mit stetigen Funktionalen", "Kompaktheit", "Banach-Alaoglu."],
+        ["Kompakter Operator", "Bild der Einheitskugel präkompakt", "Spektrum", "Diskretes Spektrum außer 0."],
+        ["Dualität", "Primal- und Dualprobleme", "Optimierung", "Starke Dualität."]
+      ]],
+      ["DGL", "Numerische Analysis: DGL & Quadratur", [
+        ["Explizites Euler-Verfahren", "y_{n+1} = y_n + h f(t_n, y_n)", "Ordnung 1", "Einfach, aber Stabilitätsgrenzen."],
+        ["Implizites Euler-Verfahren", "Löst Gleichung für y_{n+1}", "A-stabil", "Geeignet für steife DGL."],
+        ["Runge-Kutta (RK4)", "Höhere Konsistenzordnung (4)", "Standard", "Gute Balance aus Aufwand/Genauigkeit."],
+        ["Konsistenz & Konvergenz", "Lokaler Fehler → 0 ⇒ globaler Fehler → 0", "Lax/Dahlquist", "Stabilität als Brücke."],
+        ["Steife DGL", "Stark unterschiedliche Zeitskalen", "Herausforderung", "Erzwingt kleine h bei explizit."],
+        ["Gauß-Quadratur", "Optimale Stützstellen für Polynomgrad", "Integration", "Hohe Genauigkeit."],
+        ["Composite Simpson", "Parabolische Approximation", "Quadratur", "Ordnung 4."],
+        ["Adaptive Schrittweite", "Fehlerschätzung über eingebettete Paare", "Effizienz", "Dormand-Prince."],
+        ["Erhaltungseigenschaften", "Symplektische Integratoren", "Langzeit", "Energieerhaltung."],
+        ["Konditionierung", "Sensitivität gegenüber Eingabefehlern", "Stabilität", "Algorithmus vs. Problem."]
+      ]],
+      ["DGL", "Metrische & Topologische Ergänzungen", [
+        ["Baire-Kategorie", "Vollständige metrische Räume sind nicht mager", "Existenz", "Nicht-differenzierbare stetige Fkt."],
+        ["Separabilität", "Dichte abzählbare Teilmenge", "Struktur", "Erleichtert Approximation."],
+        ["Metrisierbarkeit", "Wann induziert Metrik die Topologie?", "Urysohn", "Regulär + abzählbare Basis."],
+        ["Homotopie", "Stetige Deformation von Wegen", "Algebraisch", "Fundamentalgruppe."],
+        ["Überlagerung", "Lokale Homöomorphie zur Basis", "Topologie", "Universelle Überlagerung."],
+        ["Kompakte Konvergenz", "Gleichmäßig auf Kompakta", "Funktionen", "Holomorphe Folgen."],
+        ["Portmanteau / Schwach", "Konvergenz von Maßen", "Stochastik", "Lévy-Metrik."],
+        ["Polish-Raum", "Separabel & vollständig metrisierbar", "Deskriptiv", "Standard für Wahrscheinlichkeit."],
+        ["Gromov-Hausdorff", "Abstand zwischen kompakten metrischen Räumen", "Geometrie", "Grenzen von Räumen."],
+        ["Zusammenhangskomponenten", "Maximale zusammenhängende Teilmengen", "Zerlegung", "Partition."]
+      ]],
+      ["DGL", "Stochastische Analysis: Ausblick", [
+        ["Brownsche Bewegung", "Stetiger Martingalprozess mit unabhängigen Zuwächsen", "Pfad", "Nirgends differenzierbar."],
+        ["Itō-Lemma", "Kettenregel mit 2. Ordnung (dt, dW² = dt)", "Stochastik", "Zentral für SDEs."],
+        ["Martingal", "Bedingter Erwartungswert = aktueller Wert", "Fairness", "Doob-Ungleichungen."],
+        ["SDE (Itō)", "dX_t = μ dt + σ dW_t", "Modellierung", "Finanz & Physik."],
+        ["Fokker-Planck-Gleichung", "PDE für Dichteentwicklung", "Diffusion", "Verbindet SDE und PDE."],
+        ["Feynman-Kac", "Darstellung von PDE-Lösungen als Erwartungswert", "Brücke", "Monte-Carlo-Simulation."],
+        ["Quadratische Variation", "⟨W⟩_t = t", "Pfadmaß", "Nicht-verschwindend."],
+        ["Stratonovich-Integral", "Klassische Kettenregel gilt", "Physik", "Rauschen mit Korrelation."],
+        ["Girsanov-Theorem", "Maßwechsel", "Drift", "Risikoneutrales Maß."],
+        ["Stopping Times", "Zufällige Stoppzeiten", "Optional Sampling", "Erhält Martingal-Eigenschaft."]
+      ]],
+      ["DGL", "Integralgleichungen & Kerne", [
+        ["Fredholm-Gleichung", "Feste Integrationsgrenzen", "Linear", "Alternative zu RWP."],
+        ["Volterra-Gleichung", "Variable obere Grenze t", "Kausal", "Oft eindeutig lösbar."],
+        ["Hilbert-Schmidt-Kern", "Quadratintegrierbarer Kern", "Kompakt", "Kompakter Integraloperator."],
+        ["Neumann-Reihe", "Operator-Analogie zur geom. Reihe", "Iteration", "‖K‖ < 1."],
+        ["Singuläre Kerne", "Hilbert-Transformation", "Harmonisch", "Cauchy-Hauptwert."],
+        ["Abel-Integralgleichung", "Schwach singulär", "Tomografie", "Inverse Probleme."],
+        ["Spektralzerlegung", "Eigenfunktionen von Kernen", "Mercer", "Positiv definite Kerne."],
+        ["Regularisierung", "Tikhonov bei schlecht gestellten Problemen", "Numerik", "Stabilisiert Inversion."],
+        ["Green-Darstellung", "Umwandlung von PDE in Integralgleichung", "Randelemente", "BEM."],
+        ["Symmetrische Kerne", "Selbstadjungiert", "Spektrum", "Reelle Eigenwerte."]
+      ]],
+      ["DGL", "Asymptotik & Störungstheorie", [
+        ["Asymptotische Entwicklung", "f(x) ~ ∑ a_n φ_n(x)", "Entwicklung", "Divergiert oft für festes x."],
+        ["Singuläre Störung", "Kleiner Parameter an höchster Ableitung", "Grenzschichten", "Matched Asymptotics."],
+        ["WKB-Methode", "Quasiklassische Näherung", "Quanten/Wellen", "Phasenintegral."],
+        ["Sattelpunktmethode (Steepest)", "Asymptotik von Laplace-/Fourier-Integralen", "Komplex", "Dominanter Beitrag."],
+        ["Laplace-Methode", "Reelle Dominanz bei Maximum", "Statistik", "Stirling-Formel."],
+        ["Grenzschicht", "Schnelle Änderung nahe Rand", "Strömung", "Prandtl."],
+        ["Homogenisierung", "Mittelung stark oszillierender Koeffizienten", "Verbundwerkstoffe", "Effektive PDE."],
+        ["Poincaré-Lindstedt", "Vermeidet Säkularterme", "Nichtlinear", "Periodische Lösungen."],
+        ["Dominante Balance", "Gleichgewicht der größten Terme", "Heuristik", "Bestimmt Skalierung."],
+        ["Validierung", "Numerischer Abgleich mit kleinem ε", "Praxis", "Testet Gültigkeit."]
+      ]],
+      ["DGL", "Abschlusstest: Gesamtbild Analysis 2", [
+        ["Normen & Kompaktheit", "Fundament in ℝⁿ und Banachräumen", "Kernbild", "Heine-Borel."],
+        ["Total differenzierbar", "Jacobi-Matrix & Kettenregel", "Differential", "Restglied o(‖h‖)."],
+        ["Extrema & Lagrange", "Hesse-Matrix & Nebenbedingungen", "Optimierung", "Rangcheck."],
+        ["Implizit & Umkehr", "Lokale Auflösbarkeit", "Struktur", "Blockmatrizen."],
+        ["Gebiets- & Oberflächenint.", "Fubini & Transformation", "Integration", "Betrag der Determinante."],
+        ["Green, Gauß, Stokes", "Rand ↔ Inneres", "Integralsätze", "Orientierung."],
+        ["Lebesgue & Konvergenz", "Dominierte Konvergenz", "Maß", "Nullmengen."],
+        ["DGL & Systeme", "Picard-Lindelöf & Matrix-Exp", "Dynamik", "Stabilität."],
+        ["Fourier & Laplace", "Spektrum & Operatoren", "Transformation", "Parseval & Faltung."],
+        ["Funktionentheorie", "Holomorphie & Residuen", "Komplex", "Cauchy-Integrale."]
+      ]]
+    ];
+
+    const LESSONS = RAW_TOPICS.map(([area, title, rows], idx) => ({
+      id: idx + 1,
+      area,
+      title,
+      items: rows.map(([term, def, hint, exp]) => ({ term, def, hint, exp }))
+    }));
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items.map(it => ({ ...it, area: l.area })));
+    const DEF_POOL_BY_AREA = {};
+    const TERM_POOL_BY_AREA = {};
+    for (const it of ALL_ITEMS) {
+      if (!DEF_POOL_BY_AREA[it.area]) DEF_POOL_BY_AREA[it.area] = new Set();
+      if (!TERM_POOL_BY_AREA[it.area]) TERM_POOL_BY_AREA[it.area] = new Set();
+      DEF_POOL_BY_AREA[it.area].add(it.def);
+      TERM_POOL_BY_AREA[it.area].add(it.term);
+    }
+    const DEF_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.def)));
+    const TERM_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.term)));
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+    function stopSpeaking() {
+      if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus("Lese vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildLessonSession(lesson) {
+      const picked = shuffleArray(lesson.items).slice(0, LESSON_SIZE);
+      const areaDefs = Array.from(DEF_POOL_BY_AREA[lesson.area] || DEF_POOL_ALL);
+      const areaTerms = Array.from(TERM_POOL_BY_AREA[lesson.area] || TERM_POOL_ALL);
+      return picked.map(item => {
+        const termToDef = Math.random() < 0.5;
+        const prompt = termToDef ? `Was beschreibt '${item.term}'?` : `Welcher Begriff passt zu: '${item.def}'?`;
+        const directionLabel = termToDef ? "Begriff → Definition" : "Definition → Begriff";
+        const correctAnswer = termToDef ? item.def : item.term;
+        const pool = termToDef ? areaDefs : areaTerms;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { term: item.term, def: item.def, q: prompt, directionLabel, hint: item.hint, exp: item.exp, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+
+    const STORAGE_KEY = "analysis2_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) { if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== LESSON_SIZE) state.sessionQuestions = buildLessonSession(lesson); }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.area === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.area}</span><span>${isCompleted ? `✓ ${best ?? ""}/${LESSON_SIZE}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, area) { el.className = `level-badge lvl-${area}`; el.textContent = area; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentAreaBadge"), lesson.area);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryAreaBadge"), lesson.area);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        document.getElementById("summaryMessage").textContent = state.currentSessionScore === totalQ
+          ? `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`
+          : "Gut gemacht! Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.area} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => speakSingleText(`${qObj.q} ${qObj.opts.join(". ")}`, "de-DE", speakQBtn);
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1;
+        feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      document.getElementById("feedbackExplain").textContent = `${qObj.term}: ${qObj.def} · ${qObj.exp}`;
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      speakFeedbackBtn.onclick = () => speakSingleText(`${qObj.term}. ${qObj.exp}`, "de-DE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false; state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#areaFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.area;
+          ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.area === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate && window.google.translate.TranslateElement) {
+        new window.google.translate.TranslateElement({ pageLanguage: "de", includedLanguages: "de,en,tr,fr,es,it,ar", layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE }, "google_translate_element");
+      }
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
+
