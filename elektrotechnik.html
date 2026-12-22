@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grundlagen der Elektrotechnik — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #2563eb; --accent-hover: #1d4ed8;
+      --success: #22c55e; --error: #f43f5e; --border: #334155; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #172554 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; background: rgba(30, 41, 59, 0.88); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px; background: var(--accent);
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff;
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .header-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .translate-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 10px; font-size: 0.82rem; min-height: 36px; display: flex; align-items: center;
+    }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #38bdf8, #22c55e); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 24px; max-height: 260px; overflow-y: auto;
+      padding: 12px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+    .chip-top { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card { background: rgba(30, 41, 59, 0.94); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .lvl-DC { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-AC { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-MAG { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-SYS { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+    .question-text { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 0.98rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn { background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc; width: 48px; border-radius: 12px; display: grid; place-items: center; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">ET</div>
+        <div>
+          <h1>Grundlagen der Elektrotechnik</h1>
+          <p>50 Lektionen · je 10 Fragen (500 Aufgaben) · Gleichstrom, Wechselstrom, Felder & Systemtechnik</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="translate-box" id="google_translate_element" aria-label="Google Übersetzer"></div>
+        <div class="stats-bar">
+          <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+          <div class="stat-pill">Punkte: <strong id="totalScore">0</strong></div>
+          <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="controls-row">
+      <div class="filter-group" id="areaFilters">
+        <button class="btn-filter active" data-area="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-area="DC">Gleichstrom & Netze (1–12)</button>
+        <button class="btn-filter" data-area="AC">Wechselstrom & Mehrphasen (13–24)</button>
+        <button class="btn-filter" data-area="MAG">Felder, Magnetismus & Halbleiter (25–36)</button>
+        <button class="btn-filter" data-area="SYS">Systeme, Messtechnik & Leistung (37–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+
+    <div class="lesson-grid" id="lessonGrid"></div>
+
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-DC" id="currentAreaBadge">DC</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Begriff & Definition</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Erklärung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+        </div>
+      </div>
+
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-DC" id="summaryAreaBadge">DC</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const LESSON_SIZE = 10;
+    const RAW_TOPICS = [
+      // 1-12: DC (Gleichstrom, Grundgrößen & Netzwerkanalyse)
+      ["DC", "Ladung, Strom & Spannung", [
+        ["Elektrische Ladung Q", "Erhaltungsgröße in Coulomb (C), quantisiert in e", "Basis", "1 C ≈ 6,24 · 10¹⁸ Elementarladungen."],
+        ["Elektrischer Strom I", "Ladungstransport pro Zeit (I = dQ/dt), Einheit Ampere (A)", "Fluss", "Technische Stromrichtung: + nach −."],
+        ["Elektrische Spannung U", "Potentialdifferenz bzw. Arbeit pro Ladung (U = dW/dQ)", "Antrieb", "Einheit Volt (V = J/C)."],
+        ["Elektrisches Potential φ", "Bezugsgröße relativ zu einem Masseknoten", "Referenz", "U_ab = φ_a − φ_b."],
+        ["Stromdichte J", "Strom pro Querschnittsfläche (J = I/A)", "Feldgröße", "Einheit A/m²."],
+        ["Driftgeschwindigkeit", "Mittlere Geschwindigkeit der Ladungsträger", "Mikroskopisch", "Im Metall oft nur mm/s."],
+        ["Zählpfeilsystem (EPS)", "Spannungs- und Strompfeil zeigen in gleiche Richtung", "Verbraucher", "Leistung P = U · I > 0 bei Aufnahme."],
+        ["Erzeugerzählpfeilsystem", "Spannungs- und Strompfeil entgegengesetzt", "Quellen", "P = U · I > 0 bei Abgabe."],
+        ["Konvektionsstrom", "Bewegung freier Ladungen im Raum/Vakuum", "Transport", "Ohne festes Leiter-Gitter."],
+        ["Verschiebungsstrom", "Zeitliche Änderung der dielektrischen Verschiebung", "Maxwell", "Schließt Stromkreise bei Kapazitäten."]
+      ]],
+      ["DC", "Widerstand & Ohmsches Gesetz", [
+        ["Ohmsches Gesetz", "Linearer Zusammenhang U = R · I", "Bauelement", "Gilt für ohmsche Widerstände."],
+        ["Elektrischer Leitwert G", "Kehrwert des Widerstands (G = 1/R), Einheit Siemens (S)", "Parallel", "Addiert sich bei Parallelschaltung."],
+        ["Spezifischer Widerstand ρ", "Materialkonstante in Ω·m", "Geometrie", "R = ρ · l / A."],
+        ["Temperaturkoeffizient α", "Beschreibt Widerstandsänderung mit Temperatur", "Thermisch", "R(T) = R₀(1 + α ΔT)."],
+        ["Kaltleiter (PTC)", "Widerstand steigt mit der Temperatur", "Sensorik", "Metalle, Polyswitch-Sicherungen."],
+        ["Heißleiter (NTC)", "Widerstand sinkt mit der Temperatur", "Halbleiter", "Temperaturmessung, Anlaufstrombegrenzung."],
+        ["Supraleitung", "Verschwinden von R = 0 unterhalb T_c", "Tieftemperatur", "Meißner-Ochsenfeld-Effekt."],
+        ["Kennlinie", "Darstellung I(U) oder U(I) eines Zweipols", "Verhalten", "Steigung entspricht G bzw. R."],
+        ["Kontaktwiderstand", "Übergangswiderstand an Klemmstellen", "Praxis", "Verursacht Erwärmung bei hohen Strömen."],
+        ["Shunt (Nebenwiderstand)", "Präziser Messwiderstand für Strommessung", "Messtechnik", "Spannungsabfall im mV-Bereich."]
+      ]],
+      ["DC", "Kirchhoffsche Gesetze & Zweipole", [
+        ["Knotenregel (KCL)", "Summe aller Ströme an einem Knoten ist null", "Ladungserhaltung", "∑ I_k = 0."],
+        ["Maschenregel (KVL)", "Summe aller Spannungen in einer Masche ist null", "Energieerhaltung", "∑ U_k = 0."],
+        ["Ideale Spannungsquelle", "Liefert konstante Spannung unabhängig vom Strom", "Quelle", "Innenwiderstand R_i = 0."],
+        ["Ideale Stromquelle", "Liefert konstanten Strom unabhängig von U", "Quelle", "Innenwiderstand R_i → ∞."],
+        ["Reale Spannungsquelle", "Spannungsquelle mit Serien-Innenwiderstand R_i", "Ersatzbild", "Klemmenspannung U = U₀ − R_i I."],
+        ["Reale Stromquelle", "Stromquelle mit Parallel-Innenwiderstand R_p", "Ersatzbild", "Nutzt Norton-Darstellung."],
+        ["Quellentransformation", "Umrechnung zwischen realer Spannungs- & Stromquelle", "Äquivalenz", "I_q = U₀ / R_i, R_p = R_i."],
+        ["Kurzschlussstrom I_k", "Maximaler Strom bei U_kl = 0", "Grenzfall", "Begrenzt durch R_i."],
+        ["Leerlaufspannung U_0", "Klemmenspannung bei I = 0", "Grenzfall", "Entspricht Quellenspannung."],
+        ["Kurzschlusssicher", "Begrenzung des Stroms im Fehlerfall", "Schutz", "Verhindert Überhitzung."]
+      ]],
+      ["DC", "Serien-, Parallel- & Brückenschaltungen", [
+        ["Reihenschaltung", "Gleicher Strom durch alle Elemente, U addiert sich", "Masche", "R_ges = ∑ R_k."],
+        ["Parallelschaltung", "Gleiche Spannung an allen Zweigen, I addiert sich", "Knoten", "1/R_ges = ∑ 1/R_k."],
+        ["Spannungsteiler unbelastet", "U_k = U_ges · R_k / R_ges", "Teiler", "Ohne Laststrom."],
+        ["Stromteiler", "I_k = I_ges · G_k / G_ges", "Teiler", "Umgekehrt proportional zu R."],
+        ["Wheatstonesche Brücke", "Brückenschaltung zur genauen Widerstandsmessung", "Abgleich", "Nullabgleich bei R₁/R₂ = R₃/R₄."],
+        ["Stern-Dreieck-Transformation", "Umwandlung von 3-Knoten-Netzwerken", "Topologie", "Erleichtert Netzberechnung."],
+        ["Potentiometer", "Verstellbarer Spannungsteiler mit 3 Anschlüssen", "Steller", "Abgriff liefert Teilspannung."],
+        ["Lastanpassung", "R_L = R_i für maximale Wirkleistung im Verbraucher", "Leistung", "Wirkungsgrad beträgt 50 %."],
+        ["Spannungsanpassung", "R_L ≫ R_i für hohen Wirkungsgrad", "Energie", "Fast gesamte Spannung am Verbraucher."],
+        ["Brückendiagonale", "Verbindung zwischen zwei gegenüberliegenden Knoten", "Messpfad", "Brückenquerstrom."]
+      ]],
+      ["DC", "Knotenpotential- & Maschenstromverfahren", [
+        ["Knotenpotentialanalyse (KPA)", "Gleichungssystem für Knotenspannungen gegen Masse", "Systematisch", "Nutzt Leitwertmatrix G."],
+        ["Maschenstromanalyse", "Unabhängige Umlaufströme als Unbekannte", "Systematisch", "Nutzt Maschenwiderstandsmatrix."],
+        ["Bezugsknoten (Masse)", "Knoten mit Potential φ = 0 V", "Referenz", "Reduziert Anzahl Gleichungen."],
+        ["Leitwertmatrix", "Enthält Eigen- und Kopplungsleitwerte", "KPA", "Symmetrisch bei passiven Netzen."],
+        ["Überlagerungssatz (Superposition)", "Gesamtwirkung als Summe einzelner Quellen", "Linearität", "Inaktive Quellen kurzschließen/öffnen."],
+        ["Thevenin-Ersatzschaltbild", "Ersatzspannungsquelle U_th in Serie mit R_th", "Reduktion", "Für beliebige lineare Zweipole."],
+        ["Norton-Ersatzschaltbild", "Ersatzstromquelle I_N parallel zu R_N", "Reduktion", "Dual zu Thevenin."],
+        ["Inzidenzmatrix", "Beschreibt gerichtete Knoten-Zweig-Verbindungen", "Graphentheorie", "Grundlage für Simulation."],
+        ["Unabhängige Maschen", "Anzahl m = z − k + 1 bei zusammenhängendem Netz", "Topologie", "Eulerscher Zusammenhang."],
+        ["Gesteuerte Quellen", "Abhängige Strom- oder Spannungsquellen", "Aktive Netze", "Modellieren Verstärker."]
+      ]],
+      ["DC", "Elektrische Arbeit, Leistung & Wirkungsgrad", [
+        ["Elektrische Leistung P", "Umgesetzte Energie pro Zeit (P = U · I)", "Einheit", "Watt (W = J/s)."],
+        ["Elektrische Arbeit W", "Zeitintegral der Leistung (W = ∫ P dt)", "Energie", "Wattsekunde / Kilowattstunde."],
+        ["Joule-Wärme", "Wärmeverlust im ohmschen Widerstand (P = I² R)", "Verlust", "Quadratische Stromabhängigkeit."],
+        ["Wirkungsgrad η", "Verhältnis von Nutzleistung zu zugeführter Leistung", "Effizienz", "η = P_ab / P_zu ≤ 1."],
+        ["Verlustleistung P_v", "Differenz P_zu − P_ab", "Wärme", "Bestimmt Kühlbedarf."],
+        ["Kilowattstunde (kWh)", "1 kWh = 3,6 MJ", "Abrechnung", "Energieversorger."],
+        ["Nennbetrieb", "Auslegungspunkt für Dauerbetrieb", "Spezifikation", "Garantiert Lebensdauer."],
+        ["Derating", "Reduktion der zulässigen Leistung bei hoher Temperatur", "Zuverlässigkeit", "Schützt Bauelemente."],
+        ["Eigenverbrauch", "Leistungsaufnahme von Steuer- und Hilfskreisen", "Bilanz", "Senkt Gesamtwirkungsgrad."],
+        ["Thermischer Widerstand R_th", "Temperaturanstieg pro Verlustleistung (K/W)", "Kühlung", "ΔT = R_th · P_v."]
+      ]],
+      ["DC", "Elektrisches Feld & Kondensator", [
+        ["Elektrische Feldstärke E", "Kraft pro Ladung (E = F/Q), Einheit V/m", "Vektorfeld", "Gradient des Potentials."],
+        ["Dielektrische Verschiebung D", "D = ε₀ ε_r E", "Flussdichte", "Berücksichtigt Polarisation."],
+        ["Permittivität ε", "Fähigkeit eines Mediums zur elektrischen Polarisation", "Material", "ε₀ ≈ 8,854 · 10⁻¹² As/(Vm)."],
+        ["Kapazität C", "Speicherfähige Ladung pro Spannung (C = Q/U)", "Einheit", "Farad (F = C/V)."],
+        ["Plattenkondensator", "C = ε₀ ε_r A / d", "Geometrie", "Wächst mit Fläche, sinkt mit Abstand."],
+        ["Gespeicherte Energie W_C", "W_C = ½ C U² = ½ Q²/C", "Feldenergie", "Im Dielektrikum gespeichert."],
+        ["Kondensator-Stromgleichung", "i(t) = C · du(t)/dt", "Dynamik", "Sprünge in u(t) unmöglich bei i endlich."],
+        ["Durchschlagsfestigkeit", "Maximale Feldstärke vor elektrischem Durchschlag", "Isolation", "Luft ca. 3 kV/mm."],
+        ["Randfeld-Effekt", "Feldlinienausbauchung am Plattenrand", "Korrektur", "Relevant bei kleinem A/d."],
+        ["Isolationswiderstand", "Paralleler Leckwiderstand eines Kondensators", "Verlust", "Verursacht Selbstentladung."]
+      ]],
+      ["DC", "Kondensatorschaltungen & Dielektrika", [
+        ["Parallelschaltung von C", "C_ges = ∑ C_k", "Kapazität", "Spannung ist gleich."],
+        ["Reihenschaltung von C", "1/C_ges = ∑ 1/C_k", "Kapazität", "Spannungsaufteilung umgekehrt zu C."],
+        ["Elektrolytkondensator", "Gepolter Kondensator mit hoher Kapazität", "Bauform", "Verpolung vermeiden."],
+        ["MLCC (Keramik)", "Vielschicht-Keramikkondensator", "SMD", "Geringer ESR, DC-Bias-Effekt."],
+        ["ESR (Äquivalenter Serienwiderstand)", "Parasitärer Widerstand im Kondensator", "Verlust", "Erzeugt Ripple-Erwärmung."],
+        ["ESL (Serieninduktivität)", "Parasitäre Induktivität der Anschlüsse", "Hochfrequenz", "Bestimmt Resonanzfrequenz."],
+        ["Dielektrische Absorption", "Nachladeeffekt nach Entladung", "Speicher", "Relaxation im Dielektrikum."],
+        ["Polarisation", "Ausrichtung von Dipolen im E-Feld", "Materie", "Elektronisch, ionisch, orientiert."],
+        ["Schichtkondensator", "Mehrschicht-Aufbau mit Spannungsaufteilung", "Hochspannung", "Homogene Feldverteilung."],
+        ["Superkondensator", "Doppelschichtkondensator mit sehr hoher C", "Energiespeicher", "Niedrige Spannung pro Zelle."]
+      ]],
+      ["DC", "Schaltvorgänge im RC-Kreis", [
+        ["Zeitkonstante τ", "τ = R · C", "Dynamik", "Nach 1 τ: ca. 63,2 % bei Aufladung."],
+        ["Aufladevorgang", "u_C(t) = U_0 (1 − e^{−t/τ})", "Exponential", "Strebt asymptotisch gegen U_0."],
+        ["Entladevorgang", "u_C(t) = U_0 e^{−t/τ}", "Exponential", "Abklingende Exponentialfunktion."],
+        ["Stetigkeit der Kondensatorspannung", "u_C(0⁺) = u_C(0⁻)", "Anfangswert", "Kein Spannungssprung ohne unendlichen Strom."],
+        ["Einschwingzeit", "Ca. 5 τ bis nahe Endwert (≈ 99,3 %)", "Praxis", "Faustregel."],
+        ["Anfangswert i(0⁺)", "Bei ungeladenem C: i(0⁺) = U_0 / R", "Kurzschluss", "Wirkt beim Einschalten wie Kurzschluss."],
+        ["RC-Tiefpass", "Dämpft hohe Frequenzen, lässt DC durch", "Filter", "Grenzfrequenz f_g = 1/(2πRC)."],
+        ["RC-Hochpass", "Blockt DC, lässt hohe Frequenzen durch", "Filter", "Differenzierverhalten für kurze Pulse."],
+        ["Integrator", "Ausgang proportional ∫ i dt", "Signal", "Bei idealem Operationsverstärker."],
+        ["Differenzierer", "Ausgang proportional du/dt", "Signal", "Verstärkt Rauschen."]
+      ]],
+      ["DC", "Nichtlineare Zweipole & Arbeitspunkt", [
+        ["Arbeitspunkt (Q-Point)", "Schnittpunkt von Kennlinie und Arbeitsgeraden", "Statisch", "Bestimmt Kleinsignalverhalten."],
+        ["Arbeitsgerade", "U = U_0 − R · I aus äußerem Kreis", "Grafisch", "Verbindet Leerlauf- und Kurzschlusspunkt."],
+        ["Differentieller Widerstand", "r_d = dU / dI im Arbeitspunkt", "Kleinsignal", "Tangentensteigung der Kennlinie."],
+        ["Statischer Widerstand", "R_stat = U / I im Arbeitspunkt", "Gleichstrom", "Sekantensteigung."],
+        ["Grafische Netzwerkanalyse", "Lösung durch Überlagerung von Kennlinien", "Nichtlinear", "Bei Dioden oder Lampen."],
+        ["Zener-Effekt", "Kontrollierter Durchbruch in Sperrrichtung", "Referenz", "Spannungsstabilisierung."],
+        ["Lawinendurchbruch", "Stoßionisation bei hoher Sperrspannung", "Halbleiter", "Avalanche-Diode."],
+        ["Hysterese", "Verlauf hängt von Vorgeschichte ab", "Speicher", "Schmitt-Trigger, Magnetismus."],
+        ["Begrenzer (Limiter)", "Schneidet Spannungen oberhalb Schwellen ab", "Schutz", "Dioden-Clamping."],
+        ["Linearisierung", "Taylor-Entwicklung um Arbeitspunkt", "Näherung", "Gültig für kleine Aussteuerungen."]
+      ]],
+      ["DC", "Netzwerktheoreme & Fehleranalyse", [
+        ["Reziprozitätstheorem", "Vertauschung von Quelle und Messort bei passivem Netz", "Symmetrie", "Gilt für bilaterale Netzwerke."],
+        ["Tellegen-Theorem", "Summe der Momentanleistungen aller Zweige ist 0", "Energie", "Unabhängig vom Bauelementtyp."],
+        ["Millman-Theorem", "Summenformel für parallele Zweige mit Quellen", "Knoten", "Schnelle Knotenspannung."],
+        ["Erdschluss", "Verbindung eines Leiters mit Erde", "Fehler", "Schutzleiter- / Fehlerstromprüfung."],
+        ["Kriechstrom", "Oberflächenstrom durch Verschmutzung/Feuchte", "Isolation", "Kriechstrecke vergrößern."],
+        ["Spannungsfall", "Verlustspannung auf Zuleitung ΔU = 2 l I / (κ A)", "Dimensionierung", "Begrenzt Leitungslänge."],
+        ["Schleifenimpedanz", "Impedanz des Fehlerstromkreises", "Schutz", "Bestimmt Auslösezeit von LS/RCD."],
+        ["Isolationsmessung", "Prüfung mit Gleichspannung (z. B. 500 V)", "Sicherheit", "Erkennt Alterung."],
+        ["Potenzialausgleich", "Verbindung leitfähiger Teile auf gleiches Potenzial", "Schutz", "Verhindert Berührungsspannungen."],
+        ["Fehlersuche durch Halbierung", "Split-Half-Methode in Signal-/Strompfaden", "Diagnose", "Logarithmische Suche."]
+      ]],
+      ["DC", "Wiederholung: Gleichstrom & Netze", [
+        ["Ohm & Kirchhoff", "U = R·I, KCL, KVL", "Fundament", "Energie- & Ladungserhaltung."],
+        ["Ersatzquellen", "Thevenin & Norton", "Reduktion", "Quellentransformation."],
+        ["Teiler & Brücken", "Spannungs-/Stromteiler, Wheatstone", "Schaltungen", "Abgleich."],
+        ["KPA & Maschen", "Systematische Gleichungssysteme", "Analyse", "Leitwertmatrix."],
+        ["Leistung & η", "P = U·I, Joule-Wärme", "Energie", "Thermik."],
+        ["Kondensator", "C = Q/U, i = C du/dt", "E-Feld", "RC-Zeitkonstante."],
+        ["Arbeitspunkt", "Statisch vs. differentiell", "Nichtlinear", "Linearisierung."],
+        ["Schutz & Fehler", "Schleifenimpedanz, Isolationswiderstand", "Praxis", "Sicherheit."],
+        ["Superposition", "Lineare Überlagerung", "Netzwerke", "Quellenabschaltung."],
+        ["Anpassung", "Leistungs- vs. Spannungsanpassung", "Übertragung", "Wirkungsgrad."]
+      ]],
+      // 13-24: AC (Wechselstrom, Zeiger & Mehrphasensysteme)
+      ["AC", "Sinusförmige Wechselgrößen", [
+        ["Effektivwert (RMS)", "Gleichwert gleicher thermischer Wirkung (Û/√2)", "Energie", "Bei Sinus: U_eff = Û / √2."],
+        ["Scheitelwert (Amplitude)", "Maximalwert einer periodischen Größe", "Spitze", "Û = √2 · U_eff."],
+        ["Kreisfrequenz ω", "ω = 2π f = 2π / T", "Zeit", "Einheit rad/s."],
+        ["Phasenwinkel φ", "Verschiebung auf der Zeitachse im Bogenmaß", "Bezug", "Vor- oder Nacheilung."],
+        ["Gleichrichtwert", "Mittelwert des Betrags |u(t)|", "Mittelung", "Bei Sinus: 2 Û / π."],
+        ["Scheitelfaktor (Crest)", "Verhältnis Scheitelwert zu Effektivwert", "Wellenform", "Bei Sinus: √2 ≈ 1,414."],
+        ["Formfaktor", "Verhältnis Effektivwert zu Gleichrichtwert", "Wellenform", "Bei Sinus: π/(2√2) ≈ 1,11."],
+        ["Periodendauer T", "Dauer eines vollständigen Umlaufs (T = 1/f)", "Frequenz", "50 Hz ⇒ T = 20 ms."],
+        ["Momentanwert", "Aktueller Funktionswert u(t) = Û sin(ωt + φ)", "Zeitbereich", "Variable Größe."],
+        ["Klirrfaktor THD", "Maß für Oberschwingungs Verzerrung", "Qualität", "Nicht-sinusförmige Ströme."]
+      ]],
+      ["AC", "Komplexe Wechselstromrechnung", [
+        ["Komplexer Zeiger", "Û = Û e^{jφ} enthält Amplitude und Phase", "Frequenzbereich", "Wandelt DGL in Algebra."],
+        ["Impedanz Z", "Komplexer Widerstand Z = R + jX", "Zweipol", "Verbindet U̲ und I̲."],
+        ["Admittanz Y", "Komplexer Leitwert Y = 1/Z = G + jB", "Parallel", "Wirk- und Blindleitwert."],
+        ["Blindwiderstand X", "Imaginärteil der Impedanz", "Reaktanz", "X_L = ωL, X_C = −1/(ωC)."],
+        ["Phasenverschiebung φ", "Winkel zwischen Spannung und Strom", "Argument", "φ = arg(Z)."],
+        ["Induktives Verhalten", "Strom eilt Spannung um 90° nach (φ > 0)", "Spule", "X_L > 0."],
+        ["Kapazitives Verhalten", "Strom eilt Spannung um 90° voraus (φ < 0)", "Kondensator", "X_C < 0."],
+        ["Euler-Identität", "e^{jφ} = cos φ + j sin φ", "Mathematik", "Polar- zu Kartesisch."],
+        ["Komplexer Spannungsteiler", "U̲_k = U̲_ges · Z_k / Z_ges", "Netzwerk", "Mit Zeigerrechnung."],
+        ["Ortskurve", "Ortskurve von Z(ω) bei variierender Frequenz", "Grafisch", "Zeigt Phasen- & Betragsgang."]
+      ]],
+      ["AC", "Wirk-, Blind- & Scheinleistung", [
+        ["Scheinleistung S", "Produkt der Effektivwerte (S = U · I)", "Einheit", "Voltampere (VA)."],
+        ["Wirkleistung P", "Mittelwert der Momentanleistung (P = U I cos φ)", "Nutzbar", "Einheit Watt (W)."],
+        ["Blindleistung Q", "Pendelleistung zwischen Quelle und Feld (Q = U I sin φ)", "Speicher", "Einheit var."],
+        ["Leistungsfaktor λ", "Verhältnis P / S (bei Sinus: cos φ)", "Effizienz", "0 ≤ λ ≤ 1."],
+        ["Komplexe Leistung S̲", "S̲ = U̲ · I̲* = P + jQ", "Zeiger", "Konjugiert komplexer Strom."],
+        ["Blindleistungs-Kompensation", "Parallelschaltung von C zur Erhöhung von cos φ", "Netz", "Reduziert Netzstrom und Verluste."],
+        ["Verzerrungsblindleistung D", "Durch Oberschwingungen verursachte Blindleistung", "Nichtlinear", "S² = P² + Q² + D²."],
+        ["Induktive Blindleistung", "Q > 0, wird von Spulen aufgenommen", "Magnetfeld", "Durch C kompensierbar."],
+        ["Kapazitive Blindleistung", "Q < 0, wird von Kondensatoren geliefert", "E-Feld", "Durch Drosseln kompensierbar."],
+        ["Blindstromtarif", "Zusatzkosten bei zu niedrigem cos φ", "Energie", "Industriekunden."]
+      ]],
+      ["AC", "RLC-Schaltungen & Resonanz", [
+        ["Reihenschwingkreis", "R, L und C in Serie", "Resonanz", "Impedanzminimum bei f₀."],
+        ["Parallelschwingkreis", "R, L und C parallel", "Resonanz", "Impedanzmaximum bei f₀."],
+        ["Resonanzfrequenz f₀", "f₀ = 1 / (2π √(LC))", "Abstimmung", "X_L = |X_C|."],
+        ["Gütefaktor Q", "Verhältnis Blind- zu Wirkleistung bei Resonanz", "Selektivität", "Q = (1/R) √(L/C) für Serie."],
+        ["Bandbreite B", "Frequenzbereich zwischen −3-dB-Punkten", "Filter", "B = f₀ / Q."],
+        ["Spannungsüberhöhung", "Am R- und C-Zweig der Serienschwingung", "Resonanz", "Faktor Q · U."],
+        ["Dämpfung ζ", "Maß für Abklingen von Schwingungen", "Dynamik", "ζ < 1 unterdämpft."],
+        ["Aperiodischer Grenzfall", "Schnellstes Einschwingen ohne Überschwingen", "Dynamik", "ζ = 1."],
+        ["Kriechfall", "Überdämpftes, langsames Einschwingen", "Dynamik", "ζ > 1."],
+        ["Saugkreis / Sperrkreis", "Resonanzkreis zum Herausfiltern einer Frequenz", "Entstörung", "Serie vs. Parallel."]
+      ]],
+      ["AC", "Filter & Frequenzgang", [
+        ["Übertragungsfunktion H(jω)", "Verhältnis Ausgangs- zu Eingangszeiger", "System", "Frequenzgang."],
+        ["Grenzfrequenz f_g", "Abfall der Amplitude auf 1/√2 (−3 dB)", "Filter", "Für 1. Ordnung: 1/(2πRC)."],
+        ["Bode-Diagramm", "Logarithmischer Amplituden- und Phasengang", "Darstellung", "20 dB/Dekade pro Pol/Nullstelle."],
+        ["Tiefpass", "Lässt tiefe Frequenzen durch", "Selektion", "Glättung."],
+        ["Hochpass", "Lässt hohe Frequenzen durch", "Selektion", "AC-Kopplung."],
+        ["Bandpass", "Lässt Frequenzband um f_mitten durch", "Selektion", "Empfänger."],
+        ["Bandsperre (Notch)", "Unterdrückt schmales Frequenzband", "Störung", "z. B. 50-Hz-Brummfilter."],
+        ["Gruppenlaufzeit", "τ_g = −dφ/dω", "Phase", "Maß für Phasenverzerrung."],
+        ["Bessel-Filter", "Optimierte lineare Phase (konstante Laufzeit)", "Pulsform", "Geringes Überschwingen."],
+        ["Butterworth-Filter", "Maximal flacher Amplitudengang im Durchlass", "Approximation", "Kein Ripple."]
+      ]],
+      ["AC", "Drehstromsysteme (Mehrphasen)", [
+        ["Dreiphasensystem", "Drei um 120° phasenverschobene Spannungen", "Energie", "Konstante Gesamtleistung."],
+        ["Verkettete Spannung U_LL", "Spannung zwischen zwei Außenleitern", "Netz", "U_LL = √3 · U_Ph bei symmetrisch."],
+        ["Sternschaltung (Y)", "Anfänge/Enden an Sternpunkt N verbunden", "Topologie", "I_L = I_Ph, U_LL = √3 U_Ph."],
+        ["Dreieckschaltung (Δ)", "Phasen in Reihe zu geschlossener Schleife", "Topologie", "U_LL = U_Ph, I_L = √3 I_Ph."],
+        ["Neutralleiterstrom I_N", "Summe der drei Leiterströme", "Symmetrie", "Bei symmetrischer Last: I_N = 0."],
+        ["Drehstrom-Wirkleistung", "P = √3 · U_LL · I_L · cos φ", "Leistung", "Symmetrisches System."],
+        ["Drehstrom-Scheinleistung", "S = √3 · U_LL · I_L", "Leistung", "Bezug: Leitergrößen."],
+        ["Rechtsdrehfeld", "Phasenfolge L1 → L2 → L3", "Motoren", "Standard-Drehrichtung."],
+        ["Sternpunktverschiebung", "Verschiebung von N bei unsymmetrischer Last", "Fehler", "Ohne wirksamen Neutralleiter."],
+        ["Zwei-Wattmeter-Methode", "Wirkleistungsmessung im 3-Leiter-Drehstromnetz", "Messtechnik", "Aronson-Schaltung."]
+      ]],
+      ["AC", "Transformatoren (Grundlagen)", [
+        ["Transformator", "Induktive Übertragung von Wechselspannung", "Kopplung", "Galvanische Trennung."],
+        ["Übersetzungsverhältnis ü", "ü = N₁ / N₂ ≈ U₁ / U₂", "Windungen", "Strom übersetzt umgekehrt: I₂/I₁ ≈ ü."],
+        ["Hauptinduktivität", "Magnetischer Fluss im gemeinsamen Kern", "Kopplung", "Bestimmt Leerlaufstrom."],
+        ["Streuinduktivität", "Flussanteile, die nur eine Wicklung koppeln", "Verlust", "Wirkt wie Serienreaktanz."],
+        ["Leerlaufverluste", "Eisenverluste (Hysterese + Wirbelströme)", "Kern", "Fast unabhängig von Last."],
+        ["Kurzschlussverluste", "Kupferverluste I² R in den Wicklungen", "Wicklung", "Lastabhängig."],
+        ["Ersatzschaltbild (T/Γ)", "Modell mit Haupt- und Streuelementen", "Analyse", "Kurzschluss- & Leerlaufversuch."],
+        ["Spartransformator", "Gemeinsame Wicklung für Primär- & Sekundärseite", "Kompakt", "Keine galvanische Trennung."],
+        ["Stromwandler", "Formt hohe Ströme auf Messströme (z. B. 5 A)", "Messtechnik", "Sekundärseite nie öffnen!"],
+        ["Spannungswandler", "Teilt hohe Spannungen auf Messwerte", "Messtechnik", "Hohe Genauigkeitsklasse."]
+      ]],
+      ["AC", "Vierpole & Leitungen", [
+        ["Vierpol (Zweitor)", "Netzwerk mit Eingangs- und Ausgangsklemmenpaar", "System", "Ketten-, Impedanz- oder Admittanzmatrix."],
+        ["Kettenmatrix", "Verknüpft Eingangs- mit Ausgangsgrößen", "Kaskade", "Einfache Multiplikation in Reihe."],
+        ["Wellenwiderstand Z_W", "Impedanz einer unendlich langen Leitung", "HF/Leitung", "Z_W = √((R+jωL)/(G+jωC))."],
+        ["Leitungsgleichungen", "Telegraphengleichungen für Strom & Spannung", "Ausbreitung", "Partielle DGLen."],
+        ["Reflexionsfaktor r", "Verhältnis rücklaufender zu hinlaufender Welle", "Anpassung", "r = (Z_L − Z_W)/(Z_L + Z_W)."],
+        ["Stehwellenverhältnis (VSWR)", "Maß für Fehlanpassung auf Leitungen", "HF", "Stehende Wellen bei Reflexion."],
+        ["Leitungsabschluss", "Abschluss mit Z_L = Z_W verhindert Reflexion", "Anpassung", "Reflexionsfreie Übertragung."],
+        ["Phasengeschwindigkeit", "Ausbreitungsgeschwindigkeit der Phase", "Welle", "v_p = ω / β."],
+        ["Dämpfungskonstante α", "Amplitudenabnahme pro Längeneinheit", "Verlust", "Np/m oder dB/m."],
+        ["Laufzeit", "Verzögerung t_d = l / v", "Signal", "Wichtig für High-Speed-PCB."]
+      ]],
+      ["AC", "Schaltvorgänge im RL- & RLC-Kreis", [
+        ["Induktive Zeitkonstante", "τ = L / R", "RL-Kreis", "Bestimmt Stromanstieg."],
+        ["Stetigkeit des Spulenstroms", "i_L(0⁺) = i_L(0⁻)", "Anfangswert", "Kein Stromsprung ohne unendliche Spannung."],
+        ["Ausschaltüberspannung", "Induktionsstoß beim Öffnen eines Schalters", "Gefahr", "U = −L di/dt."],
+        ["Freilaufdiode", "Schutzdiode parallel zu induktiver Last", "Entstörung", "Schließt Stromkreis beim Abschalten."],
+        ["Einschaltstromstoß", "Hoher Strom bei ungünstigem Phasenwinkel", "Trafo/Motor", "Vormagnetisierung des Kerns."],
+        ["Gedämpfte Schwingung", "Schwingkreis mit Verlusten", "RLC", "Exponentiell abklingende Einhüllende."],
+        ["Anfangswert u_L(0⁺)", "Sprungantwort des RL-Kreises", "Dynamik", "Bei Stromlosigkeit: U_0."],
+        ["Snubber-Netzwerk", "RC-Glied zur Begrenzung von Schaltspitzen", "Leistung", "Schützt Halbleiter."],
+        ["Abklingrate", "Realteil der Eigenwerte des Systems", "Stabilität", "Negativ für gedämpfte Systeme."],
+        ["Eigenfrequenz ω_d", "Schwingfrequenz mit Dämpfung", "RLC", "ω_d = √(ω₀² − δ²)."]
+      ]],
+      ["AC", "Oberschwingungen & Fourier-Analyse", [
+        ["Fourier-Reihe", "Zerlegung periodischer Signale in Grund- & Oberwellen", "Spektrum", "Sinus- und Kosinusanteile."],
+        ["Grundwelle", "Erste Harmonische mit Frequenz f₁ = 1/T", "Basis", "Trägt meist Hauptenergie."],
+        ["Harmonische (n-te)", "Vielfache der Grundfrequenz n · f₁", "Verzerrung", "Nichtlineare Lasten."],
+        ["Symmetrische Rechteckschwingung", "Enthält nur ungeradzahlige Harmonische", "Signal", "1/n-Abfall der Amplituden."],
+        ["Nullsystem-Oberschwingungen", "3., 9., 15. Harmonische (Triplen)", "Drehstrom", "Addieren sich im Neutralleiter."],
+        ["Parsevalsches Theorem", "Gesamtleistung gleich Summe der Spektralanteile", "Energie", "Erhaltungssatz."],
+        ["Gibbs-Phänomen", "Überschwingen an Sprungstellen der Reihe", "Approximation", "Bleibt bei endlicher Summe."],
+        ["Netzfilter", "Dämpft unerwünschte Oberschwingungen", "EMV", "Passiv oder aktiv."],
+        ["PFC (Leistungsfaktorkorrektur)", "Formt Netzstrom sinusförmig", "Schaltnetzteil", "Senkt THD."],
+        ["Spektrale Leistungsdichte", "Verteilung der Leistung über Frequenz", "Analyse", "PSD."]
+      ]],
+      ["AC", "Symmetrische Komponenten & Kurzschluss", [
+        ["Mit-System", "Symmetrisches System mit Rechtsdrehfeld", "Fortescue", "Normales Betriebsverhalten."],
+        ["Gegen-System", "Symmetrisches System mit Linksdrehfeld", "Unsymmetrie", "Bremst Drehfeldmaschinen."],
+        ["Null-System", "Gleichphasige Ströme/Spannungen in allen 3 Phasen", "Erdschluss", "Benötigt Rückleiter/Erde."],
+        ["Fortescue-Transformation", "Zerlegt unsymmetrische 3-Phasen-Größen", "Analyse", "Entkoppelt symmetrische Netze."],
+        ["Dreipoliger Kurzschluss", "Symmetrischer Fehler aller drei Leiter", "Netzschutz", "Höchster Kurzschlussstrom."],
+        ["Einpoliger Kurzschluss", "Leiter-Erde-Fehler (häufigster Fehler)", "Schutz", "Nutzt Mit-, Gegen- & Nullimpedanz."],
+        ["Stoßkurzschlussstrom i_p", "Maximaler Momentanwert im Kurzschluss", "Dynamik", "Bestimmt elektrodynamische Kraft."],
+        ["Ausschaltleistung", "Kurzschlussleistung zum Abschaltzeitpunkt", "Schaltgeräte", "Dimensionierung von Leistungsschaltern."],
+        ["Dauerkurzschlussstrom I_k''", "Effektivwert im eingeschwungenen Fehlerzustand", "Thermik", "Erwärmung der Leitungen."],
+        ["Selektivität", "Nur der fehlerhafte Abschnitt wird abgeschaltet", "Netzschutz", "Staffelplan."]
+      ]],
+      ["AC", "Wiederholung: Wechselstrom & Netze", [
+        ["Effektivwert", "Thermisch äquivalenter Gleichwert", "RMS", "√2-Faktor bei Sinus."],
+        ["Impedanz Z", "R + jX, Zeigerrechnung", "Komplex", "Phasenwinkel."],
+        ["Leistungen", "P, Q, S und cos φ", "Energie", "Blindkompensation."],
+        ["Resonanz", "RLC-Kreis, Güte Q, Bandbreite", "Schwingung", "Dämpfung."],
+        ["Filter", "Tief-, Hoch-, Bandpass, Bode", "Frequenz", "−3 dB."],
+        ["Drehstrom", "Stern, Dreieck, √3", "Mehrphasen", "Rechtsdrehfeld."],
+        ["Trafo", "Übersetzung, Eisen- & Kupferverluste", "Kopplung", "Wandler."],
+        ["Leitungen", "Wellenwiderstand & Reflexion", "HF", "Anpassung."],
+        ["Schaltvorgänge", "RL, RLC, Freilaufdiode", "Transienten", "Überspannung."],
+        ["Harmonische", "Fourier & symmetrische Komponenten", "Qualität", "Kurzschluss."]
+      ]],
+      // 25-36: MAG (Magnetismus, Felder & Halbleiter)
+      ["MAG", "Magnetische Grundgrößen", [
+        ["Magnetische Flussdichte B", "Einheit Tesla (T = Wb/m²)", "Feld", "Kraft auf bewegte Ladung."],
+        ["Magnetischer Fluss Φ", "Flächenintegral von B (Φ = ∫ B · dA)", "Einheit", "Weber (Wb)."],
+        ["Magnetische Feldstärke H", "Durchflutung pro Weglänge (A/m)", "Erregung", "Unabhängig vom Material."],
+        ["Permeabilität μ", "μ = μ₀ μ_r beschreibt Magnetisierbarkeit", "Material", "μ₀ = 4π · 10⁻⁷ Vs/(Am)."],
+        ["Durchflutungsgesetz", "∮ H · ds = ∑ I_durchflossen", "Ampère", "Verknüpft Strom und H-Feld."],
+        ["Magnetischer Widerstand R_m", "Reluktanz R_m = l / (μ A)", "Magnetkreis", "Einheit 1/H."],
+        ["Magnetische Spannung V_m", "Magnetische Potentialdifferenz (∫ H ds)", "Kreis", "Entspricht Durchflutung Θ."],
+        ["Hopkinsonsches Gesetz", "Θ = R_m · Φ", "Magnetkreis", "Analog zum Ohmschen Gesetz."],
+        ["Quellenfreiheit von B", "div B = 0, keine magnetischen Monopole", "Maxwell", "Geschlossene Feldlinien."],
+        ["Lorentzkraft", "F = Q (E + v × B)", "Kraft", "Ablenkung bewegter Ladungen."]
+      ]],
+      ["MAG", "Magnetische Materialien & Hysterese", [
+        ["Ferromagnetismus", "Starke Verstärkung durch Weißsche Bezirke", "Material", "Eisen, Kobalt, Nickel."],
+        ["Hystereseschleife", "Zusammenhang B(H) mit Remanenz & Koerzitivfeld", "Speicher", "Fläche entspricht Ummagnetisierungsarbeit."],
+        ["Remanenz B_r", "Verbleibende Flussdichte bei H = 0", "Dauermagnet", "Restmagnetisierung."],
+        ["Koerzitivfeldstärke H_c", "Gegenfeld zum Löschen der Magnetisierung", "Stabilität", "Hart- vs. Weichmagnet."],
+        ["Sättigung", "Ausrichtung aller Domänen, ΔB ≈ μ₀ ΔH", "Grenze", "Begrenzt Induktivität von Drosseln."],
+        ["Weichmagnetische Werkstoffe", "Geringe H_c, schmale Schleife", "Trafos", "Siliziumstahl, Ferrite."],
+        ["Hartmagnetische Werkstoffe", "Hohe H_c und B_r", "Antriebe", "NdFeB, SmCo."],
+        ["Wirbelströme", "Induzierte Kreisströme im Kern", "Verlust", "Reduziert durch Blechpakete."],
+        ["Curie-Temperatur", "Verlust des Ferromagnetismus oberhalb T_C", "Thermisch", "Phasenübergang."],
+        ["Paramagnetismus", "Schwache positive Suszeptibilität (μ_r slightly > 1)", "Material", "Temperaturabhängig."]
+      ]],
+      ["MAG", "Induktion & Selbstinduktion", [
+        ["Faradaysches Induktionsgesetz", "u_i = −N · dΦ/dt", "Induktion", "Flussänderung erzeugt Spannung."],
+        ["Lenzsche Regel", "Induzierter Strom wirkt seiner Ursache entgegen", "Vorzeichen", "Minuszeichen im Induktionsgesetz."],
+        ["Selbstinduktion", "Spannung durch eigene Stromänderung u = L di/dt", "Spule", "Gegen-EMK."],
+        ["Induktivität L", "L = N² / R_m = Ψ / I", "Einheit", "Henry (H = Vs/A)."],
+        ["Gegeninduktivität M", "Magnetische Kopplung zwischen zwei Spulen", "Kopplung", "M = k √(L₁ L₂)."],
+        ["Koppelungsfaktor k", "0 ≤ k ≤ 1, Maß für Flusskopplung", "Trafo", "k = 1 bei idealer Kopplung."],
+        ["Magnetische Energie W_L", "W_L = ½ L I² = ½ Ψ I", "Speicher", "Im Magnetfeld gebunden."],
+        ["Verketteter Fluss Ψ", "Ψ = N · Φ", "Fluss", "Gesamtfluss einer Spule."],
+        ["Unipolare Induktion", "Induktion bei konstanter Flussdichte durch Bewegung", "Maschinen", "Homopolar-Generator."],
+        ["Luftspalt im Kern", "Erhöht Sättigungsgrenze und linearisiert L", "Drosseln", "Senkt Hauptinduktivität."]
+      ]],
+      ["MAG", "Maxwell-Gleichungen (Überblick)", [
+        ["Gaußsches Gesetz (E)", "div D = ρ_v", "Quellen", "Ladungen als Feldquellen."],
+        ["Gaußsches Gesetz (B)", "div B = 0", "Wirbel", "Keine magnetischen Ladungen."],
+        ["Induktionsgesetz (rot E)", "rot E = −∂B/∂t", "Dynamik", "Zeitliche B-Änderung treibt E."],
+        ["Durchflutungsgesetz (rot H)", "rot H = J + ∂D/∂t", "Dynamik", "Strom und Verschiebungsstrom."],
+        ["Kontinuitätsgleichung", "div J + ∂ρ_v/∂t = 0", "Erhaltung", "Folgt aus Maxwell."],
+        ["Elektromagnetische Welle", "Gekoppelte Ausbreitung von E- und H-Feld", "Optik/HF", "Lichtgeschwindigkeit im Vakuum."],
+        ["Poynting-Vektor S", "S = E × H beschreibt Leistungsflussdichte", "Energie", "Einheit W/m²."],
+        ["Skineffekt", "Stromverdrängung an Leiteroberfläche bei HF", "Verlust", "Skintiefe δ ∝ 1/√f."],
+        ["Proximity-Effekt", "Stromverdrängung durch Nachbarleiter", "Wicklungen", "Erhöht AC-Widerstand."],
+        ["Wellenwiderstand Vakuum", "Z₀ = √(μ₀/ε₀) ≈ 377 Ω", "Freiraum", "Verhältnis E/H."]
+      ]],
+      ["MAG", "Halbleiterphysik & Dotierung", [
+        ["Eigenleitung (intrinsisch)", "Gleiche Dichte von Elektronen und Löchern", "Halbleiter", "Reines Silizium/Germanium."],
+        ["n-Dotierung", "Donatoren liefern überschüssige Elektronen", "Halbleiter", "z. B. Phosphor in Silizium."],
+        ["p-Dotierung", "Akzeptoren erzeugen Defektelektronen (Löcher)", "Halbleiter", "z. B. Bor in Silizium."],
+        ["Bandlücke E_g", "Energieabstand zwischen Valenz- und Leitungsband", "Festkörper", "Silizium ca. 1,12 eV."],
+        ["Massenwirkungsgesetz", "n · p = n_i² im thermischen Gleichgewicht", "Statistik", "Grundlage für Dotierung."],
+        ["Diffusionsstrom", "Ladungsträgerfluss durch Konzentrationsgradient", "Transport", "J_diff ∝ −grad n."],
+        ["Driftstrom", "Ladungsträgerfluss im elektrischen Feld", "Transport", "J_drift ∝ E."],
+        ["Raumladungszone (RLZ)", "Verarmungszone an pn-Übergang ohne freie Träger", "Sperrschicht", "Enthält ortsfeste Ionen."],
+        ["Diffusionsspannung", "Eingebaute Potentialdifferenz am pn-Übergang", "Kontakt", "Si ca. 0,6–0,7 V."],
+        ["Rekombination", "Auslöschung von Elektron und Loch", "Lebensdauer", "Strahlend oder über Störstellen."]
+      ]],
+      ["MAG", "Dioden & Gleichrichterschaltungen", [
+        ["Shockley-Gleichung", "I_D = I_S (e^{U_D/(n U_T)} − 1)", "Kennlinie", "Exponentielles Verhalten."],
+        ["Temperaturspannung U_T", "U_T = k_B T / q ≈ 25 mV bei Raumtemperatur", "Physik", "Thermische Energie."],
+        ["Einweggleichrichter", "Nutzt nur eine Halbwelle", "Gleichrichtung", "Hohe Welligkeit."],
+        ["Brückengleichrichter (Graetz)", "Vier Dioden für Vollweggleichrichtung", "Standard", "Doppelte Ripple-Frequenz."],
+        ["Glättungskondensator", "Reduziert Brummspannung nach Gleichrichter", "Netzteil", "Erhöht Dioden-Spitzenstrom."],
+        ["Z-Diode", "Betrieb im Durchbruch als Spannungsreferenz", "Stabilisierung", "Sperrrichtung."],
+        ["Schottky-Diode", "Metall-Halbleiter-Übergang, geringe U_F", "Schnell", "Keine Minoritätsträger-Speicherung."],
+        ["LED", "Elektrolumineszenz bei Rekombination", "Optoelektronik", "Vorwiderstand bzw. KSQ nötig."],
+        ["Photodiode", "Wandelt Licht in Fotostrom", "Sensorik", "Sperr- oder Fotovoltaikbetrieb."],
+        ["Sperrverzögerung (t_rr)", "Zeit zum Abbau gespeicherter Ladung", "Schaltverlust", "Wichtig bei Brücken."]
+      ]],
+      ["MAG", "Bipolartransistoren (BJT)", [
+        ["npn- / pnp-Transistor", "Stromgesteuerter Halbleiter-Schalter/Verstärker", "Aktiv", "Basis, Kollektor, Emitter."],
+        ["Stromverstärkung β (h_FE)", "Verhältnis I_C / I_B im aktiven Bereich", "Kennwert", "Streuungsbehaftet."],
+        ["Basis-Emitter-Strecke", "Diodenstrecke mit ca. 0,7 V Fluss-Spannung", "Steuerung", "Basisstrombegrenzung."],
+        ["Sättigung (Durchsteuerung)", "Kleines U_CEsat, Transistor wirkt als Schalter ein", "Schalten", "Vorsicht: Abschaltverzögerung."],
+        ["Sperrbereich", "Kein nennenswerter Kollektorstrom", "Schalten", "Schalter offen."],
+        ["Early-Effekt", "Basisweitenmodulation bei steigendem U_CE", "Ausgang", "Endlicher Ausgangswiderstand."],
+        ["Emitterschaltung", "Spannungs- und Stromverstärkung, Phasendrehung 180°", "Grundschaltung", "Universell."],
+        ["Kollektorschaltung (Emitterfolger)", "Spannungsverstärkung ≈ 1, Impedanzwandler", "Puffer", "Niedriger Ausgangswiderstand."],
+        ["Basisschaltung", "Stromverstärkung ≈ 1, hohe Grenzfrequenz", "HF", "Niedriger Eingangswiderstand."],
+        ["Arbeitspunktstabilisierung", "Spannungsteiler + Emitterwiderstand", "Thermik", "Gegen Stromdurchgehen."]
+      ]],
+      ["MAG", "MOSFETs & Leistungshalbleiter", [
+        ["Enhancement-MOSFET", "Selbstsperrender Feldeffekttransistor", "Standard", "Leitet erst ab U_GS > U_th."],
+        ["Gate-Source-Schwellspannung U_th", "Einsatzspannung zur Kanalbildung", "Steuerung", "Temperaturabhängig."],
+        ["Einschaltwiderstand R_DS(on)", "Kanalwiderstand im leitenden Zustand", "Verlust", "P_cond = I_D² · R_DS(on)."],
+        ["Gate-Ladung Q_g", "Erforderliche Ladung zum Um- und Aufladen", "Schalten", "Bestimmt Treiberstrom."],
+        ["Miller-Plateau", "Konstante U_GS-Phase während U_DS-Absenkung", "Dynamik", "Durch Rückkopplung C_gd."],
+        ["Body-Diode", "Intrinsische Diode im MOSFET", "Freilauf", "Langsam bei Standard-MOSFETs."],
+        ["IGBT", "Kombination aus MOS-Gate und Bipolar-Ausgang", "Hochspannung", "Geringe Durchlassverluste > 600 V."],
+        ["SiC / GaN", "Wide-Bandgap-Halbleiter", "Effizienz", "Höhere Frequenzen & Temperaturen."],
+        ["SOA (Safe Operating Area)", "Zulässiger Strom-Spannungs-Bereich", "Schutz", "Verhindert Second Breakdown."],
+        ["Gate-Vorwiderstand R_G", "Dämpft Schwingungen und begrenzt dV/dt", "EMV", "Kompromiss Schaltverlust/EMV."]
+      ]],
+      ["MAG", "Operationsverstärker (OPV)", [
+        ["Idealer OPV", "Unendliche Verstärkung, Eingangswiderstand, Bandbreite", "Modell", "Virtueller Kurzschluss bei Gegenkopplung."],
+        ["Invertierender Verstärker", "V = −R₂ / R₁", "Grundschaltung", "Virtuelle Masse am (−)-Eingang."],
+        ["Nichtinvertierender Verstärker", "V = 1 + R₂ / R₁", "Grundschaltung", "Hoher Eingangswiderstand."],
+        ["Impedanzwandler (Folger)", "V = 1, trennt Quelle und Last", "Puffer", "Minimale Belastung."],
+        ["Gegenkopplung", "Rückführung vom Ausgang auf (−)-Eingang", "Stabilität", "Linearisiert Verstärkung."],
+        ["Offsetspannung U_os", "Unerwünschte Eingangsdifferenzspannung", "Fehler", "Verursacht Ausgangsdrift."],
+        ["Slew Rate", "Maximale Anstiegsgeschwindigkeit dU_out/dt", "Dynamik", "Begrenzt Großsignal-Bandbreite."],
+        ["Gain-Bandwidth-Product (GBW)", "Produkt aus Verstärkung und Grenzfrequenz", "Kennwert", "Konstant bei 1-Pol-OPVs."],
+        ["Gleichtaktunterdrückung CMRR", "Unterdrückung gemeinsamer Eingangssignale", "Störung", "Wichtig bei Differenzverstärkern."],
+        ["Komparator", "Betrieb ohne Gegenkopplung als Schwellwertschalter", "Digital", "Ausgang an Versorgungsgrenzen."]
+      ]],
+      ["MAG", "Schutzschaltungen & EMV-Grundlagen", [
+        ["EMV", "Elektromagnetische Verträglichkeit", "Normung", "Störaussendung & Störfestigkeit."],
+        ["TVS-Diode", "Schnelle Suppressordiode gegen Überspannung", "ESD", "Klemmt Transienten."],
+        ["Varistor (MOV)", "Spannungsabhängiger Widerstand", "Netzschutz", "Ableitung von Surge-Pulsen."],
+        ["Schmelzsicherung", "Thermisches Trennelement bei Überstrom", "Überlast", "Charakteristik: flink / träge."],
+        ["Leitungsschutzschalter (LS)", "Thermisch-magnetischer Auslöser", "Installation", "Auslösekennlinien B, C, D."],
+        ["Fehlerstromschutzschalter (RCD)", "Misst Differenz der Leiterströme", "Personenschutz", "Typ A, B; meist 30 mA."],
+        ["Schirmung", "Abschirmung von E- oder H-Feldern", "EMV", "360°-Kontaktierung am Gehäuse."],
+        ["Massekonzept (Stern / Fläche)", "Vermeidung von Masseschleifen", "Signal", "Trennung analog/digital."],
+        ["ESD", "Elektrostatische Entladung", "Handhabung", "EPA-Arbeitsplatz."],
+        ["Galvanische Trennung", "Potenzialfreie Übertragung (Trafo/Optokoppler)", "Sicherheit", "Unterbricht Erdschleifen."]
+      ]],
+      ["MAG", "Sensoren & Wandlerprinzipien", [
+        ["Dehnungsmessstreifen (DMS)", "Widerstandsänderung durch mechanische Dehnung", "Kraft", "Meist in Vollbrücke."],
+        ["PT100 / PT1000", "Platin-Widerstandsthermometer", "Temperatur", "Hohe Langzeitstabilität."],
+        ["Thermoelement", "Seebeck-Effekt zweier Metalle", "Temperatur", "Liefert kleine Thermospannung."],
+        ["Hall-Sensor", "Hall-Spannung senkrecht zu Strom & B-Feld", "Magnetfeld", "Strommessung berührungslos."],
+        ["Induktiver Näherungssensor", "Wirbelstromdämpfung einer Spule", "Metall", "Berührungslos."],
+        ["Kapazitiver Sensor", "Änderung der Kapazität durch Dielektrikum/Abstand", "Füllstand", "Auch Nichtmetalle."],
+        ["Piezoelektrischer Sensor", "Ladungserzeugung bei mechanischer Verformung", "Dynamik", "Kein Statik-Betrieb."],
+        ["Inkrementalgeber", "Impulsfolgen zur Winkel-/Wegmessung", "Antrieb", "Quadratursignale A/B."],
+        ["ADC (Analog-Digital-Wandler)", "Abtastung, Quantisierung, Codierung", "Digital", "SAR, Sigma-Delta, Flash."],
+        ["DAC", "Wandlung digitaler Werte in Analogspannung", "Ausgabe", "R-2R-Leiter."],
+      ]],
+      ["MAG", "Wiederholung: Felder & Halbleiter", [
+        ["Magnetkreis", "B, H, Φ, R_m, Hopkinson", "Felder", "Hysterese."],
+        ["Induktion", "Faraday, Lenz, Selbstinduktion", "Dynamik", "Freilauf."],
+        ["Maxwell", "Gekoppelte Felder & Skin-Effekt", "Wellen", "Poynting."],
+        ["Dotierung", "n/p, RLZ, Massenwirkungsgesetz", "Halbleiter", "Diffusion/Drift."],
+        ["Dioden", "Shockley, Gleichrichter, Zener", "Ventile", "Schottky."],
+        ["BJT", "Stromgesteuert, Grundschaltungen", "Verstärker", "Arbeitspunkt."],
+        ["MOSFET", "R_DS(on), Miller, IGBT", "Schalter", "Gate-Ladung."],
+        ["OPV", "Gegenkopplung, GBW, Slew Rate", "Analog", "Komparator."],
+        ["EMV & Schutz", "RCD, LS, TVS, Schirmung", "Sicherheit", "Trennung."],
+        ["Sensoren", "DMS, PT100, Hall, ADC", "Wandler", "Signal."],
+      ]],
+      // 37-50: SYS (Systemtheorie, Messtechnik, Leistungselektronik & Antriebe)
+      ["SYS", "Signal- & Systemgrundlagen", [
+        ["LTI-System", "Linear und zeitinvariant", "Systemtheorie", "Vollständig durch Impulsantwort beschrieben."],
+        ["Impulsantwort h(t)", "Ausgang auf Dirac-Impuls δ(t)", "Charakteristik", "Faltungskern."],
+        ["Sprungantwort", "Ausgang auf Einheitssprung σ(t)", "Messung", "Überschwingen, Anstiegszeit."],
+        ["Faltung (Konvolution)", "y(t) = (u * h)(t)", "Verknüpfung", "Entspricht Multiplikation im Frequenzraum."],
+        ["Kausalität", "Ausgang hängt nur von Vergangenheit/Gegenwart ab", "Physik", "h(t) = 0 für t < 0."],
+        ["BIBO-Stabilität", "Beschränkter Eingang ⇒ beschränkter Ausgang", "Stabilität", "Pole in linker s-Halbebene."],
+        ["Abtasttheorem (Nyquist)", "f_s > 2 · f_max zur Vermeidung von Aliasing", "Digital", "Antialiasing-Filter nötig."],
+        ["Quantisierungsrauschen", "Fehler durch endliche Bitbreite bei ADC", "Auflösung", "SNR ≈ 6,02 N + 1,76 dB."],
+        ["Übertragungsfunktion G(s)", "Laplace-Transformierte der Impulsantwort", "Regelung", "Pol-Nullstellen-Plan."],
+        ["Zeitdiskretes System", "Differenzengleichungen und z-Transformation", "DSP", "FIR / IIR."]
+      ]],
+      ["SYS", "Laplace- & z-Transformation", [
+        ["Laplace-Transformation", "Überführt DGLen in algebraische Gleichungen", "Kontinuierlich", "s = σ + jω."],
+        ["Polstelle", "Nullstelle des Nenners von G(s)", "Dynamik", "Bestimmt Eigenmoden."],
+        ["Nullstelle", "Nullstelle des Zählers von G(s)", "Übertragung", "Beeinflusst Amplituden-/Phasengang."],
+        ["Anfangswertsatz", "lim_{t→0⁺} f(t) = lim_{s→∞} s F(s)", "Grenzwert", "Bei Existenz."],
+        ["Endwertsatz", "lim_{t→∞} f(t) = lim_{s→0} s F(s)", "Stationär", "Nur für stabile Systeme."],
+        ["z-Transformation", "Diskretes Pendant zur Laplace-Transformation", "Abtastung", "Einheitskreis = Frequenzgang."],
+        ["PT1-Glied", "Verzögerungsglied 1. Ordnung", "Modell", "G(s) = K / (1 + sT)."],
+        ["PT2-Glied", "Schwingungsfähiges System 2. Ordnung", "Modell", "Dämpfung und Eigenfrequenz."],
+        ["PID-Regler", "Proportional-, Integral-, Differentialanteil", "Regelung", "Führungs- & Störverhalten."],
+        ["Phasenreserve", "Abstand zu −180° bei Durchtrittsfrequenz", "Stabilität", "Maß für Überschwingen."]
+      ]],
+      ["SYS", "Elektrische Messtechnik", [
+        ["Messabweichung", "Abweichung des Messwerts vom wahren Wert", "Fehler", "Systematisch vs. zufällig."],
+        ["Systematischer Fehler", "Reproduzierbare Verschiebung", "Korrektur", "Durch Kalibrierung reduzierbar."],
+        ["Zufälliger Fehler", "Streuung bei Wiederholungsmessung", "Statistik", "Mittelwertbildung."],
+        ["Eigenverbrauch des Messgeräts", "Rückwirkung auf das Messobjekt", "Belastung", "Ri hoch bei Voltmeter, niedrig bei Amperemeter."],
+        ["Vierleitermessung (Kelvin)", "Trennung von Strom- und Spannungspfad", "Präzision", "Eliminiert Leitungswiderstände."],
+        ["Oszilloskop", "Zeitaufgelöste Darstellung elektrischer Signale", "Analyse", "Triggerung & Tastkopfkompensation."],
+        ["Tastkopf (10:1)", "Erhöht Eingangsimpedanz, reduziert Kapazität", "HF/Signal", "Abgleich an Quelle."],
+        ["True-RMS-Messung", "Echter Effektivwert auch bei Nicht-Sinus", "Multimeter", "Quadratische Mittelung."],
+        ["Differenztastkopf", "Potenzialfreie Messung gegen Masse", "Leistung", "Sicherheit bei Netzspannungen."],
+        ["Unsicherheitsfortpflanzung", "Gaußsches Fehlerfortpflanzungsgesetz", "Auswertung", "Kombinierte Messunsicherheit."]
+      ]],
+      ["SYS", "Gleichstrom- & Schaltnetzteile", [
+        ["Linearregler", "Kontinuierliche Regelung im Längszweig", "Rauscharm", "Wirkungsgrad ≈ U_out / U_in."],
+        ["Buck-Converter (Tiefsetzer)", "Schaltregler mit U_out < U_in", "DC-DC", "Tastverhältnis D = U_out / U_in."],
+        ["Boost-Converter (Hochsetzer)", "Schaltregler mit U_out > U_in", "DC-DC", "Nutzt Spulenenergie."],
+        ["Buck-Boost / SEPIC", "Kann Spannung senken und heben", "DC-DC", "Invertierend oder nicht-invertierend."],
+        ["Flyback-Converter", "Sperrwandler mit galvanischer Trennung", "Netzteil", "Speichert Energie im Trafo."],
+        ["Forward-Converter", "Durchflusswandler mit Trennung", "Leistung", "Geringerer Ripple als Flyback."],
+        ["PWM (Pulsweitenmodulation)", "Steuerung über Tastverhältnis bei konstanter f", "Regelung", "Einfache Filterung."],
+        ["CCM vs. DCM", "Continuous vs. Discontinuous Conduction Mode", "Spulenstrom", "Ändert Übertragungsfunktion."],
+        ["Ripple (Restwelligkeit)", "Wechselspannungsanteil am Ausgang", "Qualität", "Abhängig von L, C und ESR."],
+        ["Regelschleife (Type II/III)", "Kompensation für stabile Ausgangsspannung", "Stabilität", "Phasenreserve sichern."]
+      ]],
+      ["SYS", "Wechselrichter & Netzgekoppelte Systeme", [
+        ["Vollbrücke (H-Brücke)", "Vier Schalter zur Erzeugung von AC aus DC", "Wechselrichter", "Unipolar oder bipolar getaktet."],
+        ["SPWM", "Sinus-Pulsweitenmodulation", "Steuerung", "Verschiebt Oberwellen nach f_PWM."],
+        ["SVPWM", "Raumzeigermodulation für Drehstrom", "Antriebe", "Bessere Spannungsausnutzung."],
+        ["MPPT", "Maximum Power Point Tracking", "Photovoltaik", "Optimiert Arbeitspunkt von Modulen."],
+        ["Anti-Islanding", "Abschaltung bei Netzausfall", "Sicherheit", "Schutz von Netzpersonal."],
+        ["Blindleistungsbereitstellung", "q(u)- oder cos φ(P)-Regelung", "Netzstützung", "Spannungshaltung."],
+        ["Harmonischenfilter (LCL)", "Filter 3. Ordnung am Wechselrichterausgang", "EMV", "Dämpfung von Schaltfrequenzen."],
+        ["Totzeit (Dead Time)", "Verhindert Shoot-Through in Halbbrücken", "Schutz", "Erzeugt leichte Verzerrung."],
+        ["Bidirektionaler Wandler", "Energiefluss in beide Richtungen", "Speicher/EV", "V2G / Battery-Storage."],
+        ["Synchronisation (PLL)", "Phasenregelschleife auf Netzfrequenz", "Netz", "Sauberes Zuschalten."]
+      ]],
+      ["SYS", "Elektrische Maschinen: Grundlagen", [
+        ["Drehmoment M", "M = r × F, Einheit Newtonmeter (Nm)", "Mechanik", "Mechanische Leistung P = M · Ω."],
+        ["Drehzahl n", "Umdrehungen pro Zeiteinheit (1/min)", "Kinematik", "Ω = 2π n / 60."],
+        ["Drehfeld", "Rotierendes Magnetfeld durch Mehrphasenströme", "Stator", "Synchrondrehzahl n_s = 60 f / p."],
+        ["Polpaarzahl p", "Bestimmt Verhältnis von Netz- zu Drehfrequenz", "Bauform", "Höheres p ⇒ geringere n_s."],
+        ["Gleichstrommotor (fremderregt)", "Drehmoment proportional Ankerstrom", "Antrieb", "Gute Regelbarkeit."],
+        ["Permanentmagnet-Synchronmotor", "Rotor mit Dauermagneten, synchron zum Feld", "Effizienz", "Hohe Leistungsdichte."],
+        ["Asynchronmaschine (Käfigläufer)", "Schlupf erzeugt Rotorstrom durch Induktion", "Industrie", "Robust und wartungsarm."],
+        ["Schlupf s", "Relative Differenz zwischen Drehfeld- und Rotordrehzahl", "ASM", "s = (n_s − n) / n_s."],
+        ["Anlaufstrom", "Hoher Strom beim direkten Einschalten", "Betrieb", "Sanftanlauf / Frequenzumrichter."],
+        ["Betriebsarten (S1–S10)", "Dauer-, Kurzzeit- und Aussetzbetrieb", "Normung", "Thermische Auslegung."]
+      ]],
+      ["SYS", "Antriebstechnik & Frequenzumrichter", [
+        ["U/f-Kennlinie", "Konstantes Flussverhältnis bei Drehzahlstellung", "Steuerung", "Verhindert Kernsättigung."],
+        ["Feldorientierte Regelung (FOC)", "Entkoppelt Fluss- und Drehmomentstrom", "Regelung", "dq-Transformation (Clarke/Park)."],
+        ["Brems-Chopper", "Wandelt Rekuperationsenergie in Wärme", "Antrieb", "Schützt Zwischenkreis."],
+        ["Zwischenkreis", "DC-Bus zwischen Gleichrichter und Wechselrichter", "Umrichter", "Puffert Blindleistung."],
+        ["Vierquadrantenbetrieb", "Motorischer & generatorischer Betrieb in beiden Richtungen", "Dynamik", "Hebezeuge, Fahrzeuge."],
+        ["Trägheitsmoment J", "Widerstand gegen Winkelbeschleunigung", "Mechanik", "M_acc = J · dΩ/dt."],
+        ["Lastkennlinie", "Verlauf des Gegenmoments über Drehzahl", "Auslegung", "Konstant, quadratisch (Lüfter)."],
+        ["Getriebeübersetzung", "Übersetzt Drehmoment und Drehzahl", "Anpassung", "Reflektiertes J / i²."],
+        ["Resolver / Encoder", "Rotorlagegeber für geregelte Antriebe", "Sensorik", "Kommutierung."],
+        ["dV/dt-Filter", "Schützt Motorisolation vor steilen Flanken", "Umrichter", "Besonders bei langen Kabeln."]
+      ]],
+      ["SYS", "Energieversorgung & Netze", [
+        ["Übertragungsnetz", "Höchstspannung (z. B. 220/380 kV) für Ferntransport", "Infrastruktur", "Geringe Verluste."],
+        ["Verteilnetz", "Mittel- und Niederspannung zu Verbrauchern", "Infrastruktur", "Strahlen- oder Ringnetze."],
+        ["TN-C-S-Netz", "Kombinierter PEN im Zulauf, getrennter PE/N", "Installation", "Häufig in Gebäuden."],
+        ["TN-S-Netz", "Getrennte Schutz- und Neutralleiter", "Sicherheit", "Keine PEN-Ströme."],
+        ["TT-Netz", "Anlagenerdung unabhängig von Netzerdung", "Netzform", "RCD zwingend."],
+        ["IT-Netz", "Isolierter oder hochohmig geerdeter Sternpunkt", "Verfügbarkeit", "Betrieb bei 1. Fehler möglich."],
+        ["Selektiver Leitungsschutz", "Gestaffelte Auslösung im Fehlerfall", "Zuverlässigkeit", "Verhindert Großausfälle."],
+        ["Blindleistungskompensation", "Zentral oder dezentral an Verbrauchern", "Netzqualität", "Entlastet Leitungen."],
+        ["HGÜ", "Hochspannungs-Gleichstrom-Übertragung", "Fernleitung", "Seekabel, Kuppelleitungen."],
+        ["Netzfrequenzregelung", "Primär-, Sekundär- & Tertiärregelung", "Stabilität", "Leistungsbilanz."]
+      ]],
+      ["SYS", "Batterien & Energiespeicher", [
+        ["Nennspannung", "Mittlere Entladespannung einer Zelle", "Speicher", "Li-Ion ca. 3,6–3,7 V."],
+        ["Kapazität (Ah)", "Ladungsmenge bei definiertem Entladestrom", "Dimensionierung", "Energie E = U · Q."],
+        ["C-Rate", "Normierter Lade-/Entladestrom relativ zu Q", "Betrieb", "1C entlädt in 1 Stunde."],
+        ["SoC (State of Charge)", "Aktueller Ladezustand in Prozent", "BMS", "Coulomb-Counting & OCV."],
+        ["SoH (State of Health)", "Alterungszustand gegenüber Neuzustand", "Diagnose", "Kapazitäts- & Innenwiderstand."],
+        ["Innenwiderstand R_i", "Verursacht Spannungsabfall unter Last", "Dynamik", "Erwärmung & Effizienz."],
+        ["BMS", "Batteriemanagementsystem", "Sicherheit", "Zellbalancing, Überwachung."],
+        ["Zellbalancing", "Ausgleich von Spannungsunterschieden im Pack", "Lebensdauer", "Passiv oder aktiv."],
+        ["Thermal Runaway", "Kettenreaktion bei Überhitzung/Kurzschluss", "Gefahr", "Mechanische & elektrische Trennung."],
+        ["Zyklenfestigkeit", "Anzahl Lade-/Entladezyklen bis Restkapazität", "Wirtschaftlichk.", "Abhängig von DoD & Temperatur."]
+      ]],
+      ["SYS", "Hochspannung & Isolationstechnik", [
+        ["Durchschlag", "Versagen der Isolation unter Feldstärke", "Ausfall", "Gas, Flüssigkeit, Feststoff."],
+        ["Gleitentladung", "Entladung entlang von Grenzflächen", "Hochspannung", "Vermeidung durch Schirme."],
+        ["Teilentladung (PD)", "Lokale Entladung ohne Voll-Durchschlag", "Diagnose", "Frühwarnung für Isolationsfehler."],
+        ["Luftstrecke", "Kürzester Abstand durch Luft zwischen Leitern", "Normung", "Abhängig von Spitzenspannung."],
+        ["Kriechstrecke", "Abstand entlang einer Isolierstoffoberfläche", "Normung", "Verschmutzungsgrad."],
+        ["Stehstoßspannung", "Prüfspannung für Blitz-/Schaltüberspannungen", "Koordination", "Isolationskoordination."],
+        ["Feldsteuerung", "Homogenisierung hoher elektrischer Felder", "Kabelendverschluss", "Verhindert Spitzenwerte."],
+        ["SF₆ / Alternativen", "Isoliergas in Schaltanlagen", "Schalttechnik", "Umweltaspekte."],
+        ["Vakuumschalter", "Lichtbogenlöschung im Vakuum", "Mittelspannung", "Hohe Schaltspielzahl."],
+        ["Schutzabstand", "Sicherheitsabstand zu spannungsführenden Teilen", "Arbeitsschutz", "5-Sicherheitsregeln."]
+      ]],
+      ["SYS", "Digitale Logik & Schnittstellen", [
+        ["Boolesche Algebra", "Logik mit Wahrheitswerten 0 und 1", "Digital", "UND, ODER, NICHT."],
+        ["De Morgan", "Umformung von NAND/NOR-Ausdrücken", "Synthese", "Logikminimierung."],
+        ["Flip-Flop", "Bistabiles Speicherelement (1 Bit)", "Sequenziell", "Taktgesteuert (D, JK)."],
+        ["Setup- & Hold-Zeit", "Timing-Fenster um die Taktflanke", "Synchron", "Verhindert Metastabilität."],
+        ["Metastabilität", "Unbestimmter Zustand bei Timing-Verletzung", "CDC", "Synchronizer-Stufen."],
+        ["CMOS-Verlustleistung", "Dynamisch P = α C V² f + Leckstrom", "IC-Design", "Quadratische Spannungsabhängigkeit."],
+        ["Bus-Terminierung", "Anpassung zur Vermeidung von Reflexionen", "Signalintegrität", "High-Speed-Signale."],
+        ["Differenzielle Signalisierung", "Rauschunempfindliche Übertragung (LVDS/CAN)", "Schnittstellen", "Geringe EMI."],
+        ["Pull-up / Pull-down", "Definiertes Pegelziehen an offenen Leitungen", "Hardware", "Verhindert Floating."],
+        ["Pegelwandler", "Anpassung zwischen Logikfamilien (z. B. 5V/3,3V)", "Interfacing", "Schützt Eingänge."]
+      ]],
+      ["SYS", "Zuverlässigkeit & Sicherheitsnormen", [
+        ["MTBF", "Mean Time Between Failures", "Zuverlässigkeit", "Statistischer Kennwert."],
+        ["FMEA", "Fehlermöglichkeits- und -einflussanalyse", "Entwicklung", "Präventive Risikoanalyse."],
+        ["Schutzklasse I", "Schutzleiter + Basisisolation", "Sicherheit", "PE-Verbindung."],
+        ["Schutzklasse II", "Schutzisolierung (doppelte/verstärkte Isolation)", "Sicherheit", "Kein PE nötig."],
+        ["Schutzklasse III", "Schutzkleinspannung (SELV/PELV)", "Sicherheit", "Begrenzte Spannung."],
+        ["IP-Schutzart", "Schutz gegen Fremdkörper/Staub und Wasser", "Gehäuse", "Zwei Ziffern (z. B. IP65)."],
+        ["5 Sicherheitsregeln", "Freischalten, gegen Wiedereinschalten sichern, ...", "Arbeitsschutz", "Spannungsfreiheit prüfen."],
+        ["Kurzschlussfestigkeit", "Fähigkeit, Fehlerströme ohne Zerstörung zu führen", "Anlagen", "Thermisch & mechanisch."],
+        ["Redundanz", "Parallele Auslegung kritischer Pfade", "Verfügbarkeit", "Verhindert Single Point of Failure."],
+        ["Burn-in-Test", "Frühausfälle durch thermische/elektrische Belastung", "Qualität", "Badewannenkurve."]
+      ]],
+      ["SYS", "Regelungstechnik: Grundlagen", [
+        ["Regelkreis", "Geschlossene Wirkungskette mit Rückführung", "Automatisierung", "Regelgröße vs. Führungsgröße."],
+        ["Stellgröße", "Ausgang des Reglers auf die Strecke", "Aktuator", "Begrenzung (Stellgrad)."],
+        ["Störgröße", "Ungewollter äußerer Einfluss auf Strecke", "Robustheit", "Kompensation durch Regelung."],
+        ["Führungsverhalten", "Folgen von Sollwertänderungen", "Dynamik", "Anstiegszeit, Überschwingen."],
+        ["Störverhalten", "Ausregeln von Störungen", "Regelung", "Schnelle Rückkehr."],
+        ["Zweipunktregler", "Schaltet zwischen zwei Zuständen (mit Hysterese)", "Einfach", "Temperaturregelung."],
+        ["Ziegler-Nichols", "Empirische Einstellregel für PID-Regler", "Inbetriebnahme", "Schwingversuch."],
+        ["Anti-Windup", "Begrenzt I-Anteil bei Stellgrößenbegrenzung", "Praxis", "Verhindert Überschwingen."],
+        ["Kaskadenregelung", "Innerer schneller Kreis + äußerer langsamer Kreis", "Antriebe", "Strom- vor Drehzahlregelung."],
+        ["Nyquist-Kriterium", "Stabilitätsanalyse über Ortskurve", "Frequenz", "Umrundung des kritischen Punkts."]
+      ]],
+      ["SYS", "Abschlusstest: Gesamtbild Elektrotechnik", [
+        ["Grundgrößen", "Q, I, U, P, Energieerhaltung", "Basis", "Zählpfeilsysteme."],
+        ["Netzwerke", "KCL, KVL, Thevenin, Superposition", "Analyse", "Ersatzschaltbilder."],
+        ["Wechselstrom", "Zeiger, Impedanz, Blindleistung", "Frequenz", "Drehstrom."],
+        ["Magnetismus", "B, H, Φ, Induktion, Hysterese", "Felder", "Maxwell."],
+        ["Halbleiter", "Dioden, BJT, MOSFET, OPV", "Elektronik", "Schaltverluste."],
+        ["Signale", "LTI, Faltung, Laplace, Bode", "Systeme", "Stabilität."],
+        ["Messtechnik", "Kelvin, True-RMS, Oszilloskop", "Prüfung", "Unsicherheit."],
+        ["Leistungselektronik", "Buck, Boost, Wechselrichter", "Wandler", "PWM & MPPT."],
+        ["Antriebe", "Drehfeld, Schlupf, FOC", "Maschinen", "Vierquadranten."],
+        ["Netze & Schutz", "RCD, LS, BMS, 5 Regeln", "Sicherheit", "Zuverlässigkeit."]
+      ]]
+    ];
+
+    const LESSONS = RAW_TOPICS.map(([area, title, rows], idx) => ({
+      id: idx + 1,
+      area,
+      title,
+      items: rows.map(([term, def, hint, exp]) => ({ term, def, hint, exp }))
+    }));
+
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items.map(it => ({ ...it, area: l.area })));
+    const DEF_POOL_BY_AREA = {};
+    const TERM_POOL_BY_AREA = {};
+    for (const it of ALL_ITEMS) {
+      if (!DEF_POOL_BY_AREA[it.area]) DEF_POOL_BY_AREA[it.area] = new Set();
+      if (!TERM_POOL_BY_AREA[it.area]) TERM_POOL_BY_AREA[it.area] = new Set();
+      DEF_POOL_BY_AREA[it.area].add(it.def);
+      TERM_POOL_BY_AREA[it.area].add(it.term);
+    }
+    const DEF_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.def)));
+    const TERM_POOL_ALL = Array.from(new Set(ALL_ITEMS.map(x => x.term)));
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [];
+    let activeSpeakTrigger = null;
+
+    function refreshVoices() {
+      if (!ttsSupported) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+    }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) {
+      const el = document.getElementById("ttsStatus");
+      if (el) el.textContent = msg || "";
+    }
+    function clearSpeakingButtons() {
+      document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking"));
+      activeSpeakTrigger = null;
+    }
+    function stopSpeaking() {
+      if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      clearSpeakingButtons();
+      setTtsStatus("");
+    }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus("Lese vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang;
+      utter.rate = 1.0;
+      const voice = pickVoice(lang);
+      if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildLessonSession(lesson) {
+      const picked = shuffleArray(lesson.items).slice(0, LESSON_SIZE);
+      const areaDefs = Array.from(DEF_POOL_BY_AREA[lesson.area] || DEF_POOL_ALL);
+      const areaTerms = Array.from(TERM_POOL_BY_AREA[lesson.area] || TERM_POOL_ALL);
+      return picked.map(item => {
+        const termToDef = Math.random() < 0.5;
+        const prompt = termToDef ? `Was beschreibt '${item.term}'?` : `Welcher Begriff passt zu: '${item.def}'?`;
+        const directionLabel = termToDef ? "Begriff → Definition" : "Definition → Begriff";
+        const correctAnswer = termToDef ? item.def : item.term;
+        const pool = termToDef ? areaDefs : areaTerms;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { term: item.term, def: item.def, q: prompt, directionLabel, hint: item.hint, exp: item.exp, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+
+    const STORAGE_KEY = "et_grundlagen_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) { if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== LESSON_SIZE) state.sessionQuestions = buildLessonSession(lesson); }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.area === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons();
+      const current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid");
+      grid.innerHTML = "";
+      const filtered = getFilteredLessons();
+      const currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id];
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.area}</span><span>${isCompleted ? `✓ ${best ?? ""}/${LESSON_SIZE}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, area) { el.className = `level-badge lvl-${area}`; el.textContent = area; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex];
+      ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView");
+      const summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentAreaBadge"), lesson.area);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none";
+        summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryAreaBadge"), lesson.area);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        document.getElementById("summaryMessage").textContent = state.currentSessionScore === totalQ
+          ? `Perfekt! Alle ${totalQ} Fragen dieser Lektion richtig beantwortet.`
+          : "Gut gemacht! Wiederhole die Lektion für eine neue Zufallsrunde.";
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block";
+      summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.area} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => speakSingleText(`${qObj.q} ${qObj.opts.join(". ")}`, "de-DE", speakQBtn);
+      const optionsList = document.getElementById("optionsList");
+      optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button");
+        speakOptBtn.type = "button";
+        speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return;
+      state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      const isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox");
+      const feedbackTitle = document.getElementById("feedbackTitle");
+      feedbackBox.classList.add("show");
+      if (isCorrect) {
+        state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1;
+        feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)";
+      } else {
+        state.streak = 0;
+        feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`;
+      }
+      document.getElementById("feedbackExplain").textContent = `${qObj.term}: ${qObj.def} · ${qObj.exp}`;
+      const speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      speakFeedbackBtn.onclick = () => speakSingleText(`${qObj.term}. ${qObj.exp}`, "de-DE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking();
+      const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking();
+      if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false; state.currentSessionScore = 0;
+      state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#areaFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking();
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.area;
+          ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Möchtest du deinen gesamten Lernfortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#areaFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.area === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()];
+          if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function googleTranslateElementInit() {
+      if (window.google && window.google.translate && window.google.translate.TranslateElement) {
+        new window.google.translate.TranslateElement({ pageLanguage: "de", includedLanguages: "de,en,tr,fr,es,it,ar", layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE }, "google_translate_element");
+      }
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+</body>
+</html>
+
