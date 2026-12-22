@@ -1,0 +1,3826 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schwedisch Lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #005293; --accent-hover: #003d6e;
+      --success: #22c55e; --error: #f43f5e; --warning: #fecb00;
+      --border: #334155; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #005293 55%, #0f172a 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      background: rgba(30, 41, 59, 0.9); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px;
+      margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: linear-gradient(90deg, transparent 0 32%, #fecb00 32% 48%, transparent 48% 100%),
+                  linear-gradient(180deg, #005293 0 38%, #fecb00 38% 62%, #005293 62% 100%);
+      border: 1px solid rgba(255, 255, 255, 0.25); display: grid; place-items: center;
+      font-size: 15px; font-weight: 800; color: #0f172a;
+      text-shadow: 0 0 8px rgba(254, 203, 0, 0.95); box-shadow: 0 4px 14px rgba(0, 82, 147, 0.45);
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .stat-pill strong { color: #fff; }
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #005293, #fecb00, #005293); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: #38bdf8; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25); }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px;
+      margin-bottom: 24px; max-height: 250px; overflow-y: auto; padding: 12px;
+      background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip:hover { border-color: #64748b; transform: translateY(-1px); }
+    .lesson-chip.current { border-color: #fecb00; box-shadow: 0 0 0 2px rgba(254, 203, 0, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.12); }
+    .chip-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card {
+      background: rgba(30, 41, 59, 0.94); border: 1px solid var(--border); border-radius: 18px;
+      padding: 28px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .lvl-A1 { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-A2 { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-B1 { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-B2 { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #fde047; font-weight: 600; }
+    .question-text { font-size: 1.35rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 1rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-btn:hover:not(:disabled) { border-color: #fecb00; background: #334155; }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn {
+      background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc;
+      width: 48px; border-radius: 12px; display: grid; place-items: center; font-size: 1rem; flex-shrink: 0;
+    }
+    .option-speak-btn:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); color: #fff; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; border: 1px solid rgba(254, 203, 0, 0.35); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+    @media (max-width: 640px) { .quiz-card { padding: 20px; } .question-text { font-size: 1.15rem; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">SV</div>
+        <div>
+          <h1>Schwedisch Lernen mit Multiple Choice</h1>
+          <p>50 Lektionen (A1–B2) · je 10 Vokabeln (Lektion 4: 20 Zahlen) · zufällig SV↔DE</p>
+        </div>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+        <div class="stat-pill">Gesamtpunkte: <strong id="totalScore">0</strong></div>
+        <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+      </div>
+    </header>
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="controls-row">
+      <div class="filter-group" id="levelFilters">
+        <button class="btn-filter active" data-level="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-level="A1">A1 (1–15)</button>
+        <button class="btn-filter" data-level="A2">A2 (16–28)</button>
+        <button class="btn-filter" data-level="B1">B1 (29–40)</button>
+        <button class="btn-filter" data-level="B2">B2 (41–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+    <div class="lesson-grid" id="lessonGrid"></div>
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-A1" id="currentLevelBadge">A1</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Übersetzung &amp; Wortschatz</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Lösung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <div style="display: flex; gap: 10px;"><button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button></div>
+        </div>
+      </div>
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-A1" id="summaryLevelBadge">A1</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    const LESSON_SIZE = 10;
+    const LESSONS = [
+      {
+            "id": 1,
+            "level": "A1",
+            "title": "Begrüßung & Verabschiedung",
+            "items": [
+                  {
+                        "sv": "Hej!",
+                        "de": "Hallo",
+                        "hint": "Alltag",
+                        "exp": "Standardbegrüßung im Schwedischen."
+                  },
+                  {
+                        "sv": "God morgon",
+                        "de": "Guten Morgen",
+                        "hint": "Vormittag",
+                        "exp": "Bis ca. 10/11 Uhr."
+                  },
+                  {
+                        "sv": "God dag",
+                        "de": "Guten Tag",
+                        "hint": "Tagsüber",
+                        "exp": "Eher formell."
+                  },
+                  {
+                        "sv": "God kväll",
+                        "de": "Guten Abend",
+                        "hint": "Abend",
+                        "exp": "Ab dem späten Nachmittag."
+                  },
+                  {
+                        "sv": "God natt",
+                        "de": "Gute Nacht",
+                        "hint": "Vor dem Schlafengehen",
+                        "exp": "Abschied am Abend/Nacht."
+                  },
+                  {
+                        "sv": "Hej då!",
+                        "de": "Auf Wiedersehen / Tschüss",
+                        "hint": "Abschied",
+                        "exp": "Sehr gebräuchlich."
+                  },
+                  {
+                        "sv": "Vi ses!",
+                        "de": "Wir sehen uns",
+                        "hint": "Locker",
+                        "exp": "Wie 'bis dann'."
+                  },
+                  {
+                        "sv": "Vi ses imorgon!",
+                        "de": "Bis morgen",
+                        "hint": "Zeit",
+                        "exp": "imorgon = morgen."
+                  },
+                  {
+                        "sv": "Vi ses snart!",
+                        "de": "Bis bald",
+                        "hint": "Abschied",
+                        "exp": "snart = bald."
+                  },
+                  {
+                        "sv": "Trevlig resa!",
+                        "de": "Gute Reise",
+                        "hint": "Reise",
+                        "exp": "resa = Reise."
+                  }
+            ]
+      },
+      {
+            "id": 2,
+            "level": "A1",
+            "title": "Vorstellen & Höflichkeit",
+            "items": [
+                  {
+                        "sv": "Jag heter Erik",
+                        "de": "Ich heiße Erik",
+                        "hint": "Name",
+                        "exp": "heta = heißen."
+                  },
+                  {
+                        "sv": "Vad heter du?",
+                        "de": "Wie heißt du?",
+                        "hint": "Informell",
+                        "exp": "Standardfrage."
+                  },
+                  {
+                        "sv": "Trevligt att träffas",
+                        "de": "Freut mich",
+                        "hint": "Kennenlernen",
+                        "exp": "Wörtlich: angenehm zu treffen."
+                  },
+                  {
+                        "sv": "Snälla / Tack",
+                        "de": "Bitte",
+                        "hint": "Höflichkeit",
+                        "exp": "Im Schwedischen oft mit 'tack'."
+                  },
+                  {
+                        "sv": "Tack",
+                        "de": "Danke",
+                        "hint": "Dank",
+                        "exp": "Universell."
+                  },
+                  {
+                        "sv": "Varsågod",
+                        "de": "Bitte sehr / Gern geschehen",
+                        "hint": "Antwort",
+                        "exp": "Auch beim Überreichen."
+                  },
+                  {
+                        "sv": "Ursäkta",
+                        "de": "Entschuldigung",
+                        "hint": "Höflich",
+                        "exp": "Für Nachfragen oder Vorbeigehen."
+                  },
+                  {
+                        "sv": "Jag är ledsen",
+                        "de": "Es tut mir leid",
+                        "hint": "Bedauern",
+                        "exp": "ledsen = traurig/leid."
+                  },
+                  {
+                        "sv": "Jag är tysk",
+                        "de": "Ich bin Deutscher / Deutsche",
+                        "hint": "Herkunft",
+                        "exp": "Kein Genus bei Nationalitäten."
+                  },
+                  {
+                        "sv": "Varifrån kommer du?",
+                        "de": "Woher kommst du?",
+                        "hint": "Herkunft",
+                        "exp": "varifrån = woher."
+                  }
+            ]
+      },
+      {
+            "id": 3,
+            "level": "A1",
+            "title": "Alphabet & Aussprache",
+            "items": [
+                  {
+                        "sv": "Å / å",
+                        "de": "dunkles o (wie 'å' in Åmål)",
+                        "hint": "Vokal",
+                        "exp": "Steht am Ende des Alphabets."
+                  },
+                  {
+                        "sv": "Ä / ä",
+                        "de": "offenes ä (wie Bär)",
+                        "hint": "Vokal",
+                        "exp": "Vor r oft noch offener."
+                  },
+                  {
+                        "sv": "Ö / ö",
+                        "de": "ö (wie schön)",
+                        "hint": "Vokal",
+                        "exp": "Vor r oft tiefer."
+                  },
+                  {
+                        "sv": "K + e, i, y, ä, ö",
+                        "de": "weiches tj-Laut (wie ich-Laut)",
+                        "hint": "Konsonant",
+                        "exp": "Harter k-Laut vor a, o, u, å."
+                  },
+                  {
+                        "sv": "G + e, i, y, ä, ö",
+                        "de": "j-Laut (wie ja)",
+                        "hint": "Konsonant",
+                        "exp": "Harter g-Laut vor a, o, u, å."
+                  },
+                  {
+                        "sv": "Sk + e, i, y, ä, ö",
+                        "de": "schwedisches sj-Laut",
+                        "hint": "Digraph",
+                        "exp": "Reibelaut im Rachen/Mundraum."
+                  },
+                  {
+                        "sv": "Tj / kj",
+                        "de": "tj-Laut (wie ch in ich)",
+                        "hint": "Digraph",
+                        "exp": "Weich palatal."
+                  },
+                  {
+                        "sv": "Sjö / stjärna",
+                        "de": "sj-Laut",
+                        "hint": "Schreibung",
+                        "exp": "Typische schwedische sj-Laute."
+                  },
+                  {
+                        "sv": "Långa vokaler",
+                        "de": "langer Vokal in betonter Silbe",
+                        "hint": "Quantität",
+                        "exp": "Oft gefolgt von einem Konsonanten."
+                  },
+                  {
+                        "sv": "Grav accent",
+                        "de": "zweigipflige Tonakzentkurve",
+                        "hint": "Prosodie",
+                        "exp": "Typisch für viele zweisilbige Wörter."
+                  }
+            ]
+      },
+      {
+            "id": 4,
+            "level": "A1",
+            "title": "Zahlen 1 bis 20",
+            "items": [
+                  {
+                        "sv": "ett / en",
+                        "de": "eins",
+                        "hint": "1",
+                        "exp": "ett vor t-Wörtern, en vor n-Wörtern."
+                  },
+                  {
+                        "sv": "två",
+                        "de": "zwei",
+                        "hint": "2",
+                        "exp": "2"
+                  },
+                  {
+                        "sv": "tre",
+                        "de": "drei",
+                        "hint": "3",
+                        "exp": "3"
+                  },
+                  {
+                        "sv": "fyra",
+                        "de": "vier",
+                        "hint": "4",
+                        "exp": "4"
+                  },
+                  {
+                        "sv": "fem",
+                        "de": "fünf",
+                        "hint": "5",
+                        "exp": "5"
+                  },
+                  {
+                        "sv": "sex",
+                        "de": "sechs",
+                        "hint": "6",
+                        "exp": "6"
+                  },
+                  {
+                        "sv": "sju",
+                        "de": "sieben",
+                        "hint": "7",
+                        "exp": "7"
+                  },
+                  {
+                        "sv": "åtta",
+                        "de": "acht",
+                        "hint": "8",
+                        "exp": "8"
+                  },
+                  {
+                        "sv": "nio",
+                        "de": "neun",
+                        "hint": "9",
+                        "exp": "9"
+                  },
+                  {
+                        "sv": "tio",
+                        "de": "zehn",
+                        "hint": "10",
+                        "exp": "10"
+                  },
+                  {
+                        "sv": "elva",
+                        "de": "elf",
+                        "hint": "11",
+                        "exp": "11"
+                  },
+                  {
+                        "sv": "tolv",
+                        "de": "zwölf",
+                        "hint": "12",
+                        "exp": "12"
+                  },
+                  {
+                        "sv": "tretton",
+                        "de": "dreizehn",
+                        "hint": "13",
+                        "exp": "13"
+                  },
+                  {
+                        "sv": "fjorton",
+                        "de": "vierzehn",
+                        "hint": "14",
+                        "exp": "14"
+                  },
+                  {
+                        "sv": "femton",
+                        "de": "fünfzehn",
+                        "hint": "15",
+                        "exp": "15"
+                  },
+                  {
+                        "sv": "sexton",
+                        "de": "sechzehn",
+                        "hint": "16",
+                        "exp": "16"
+                  },
+                  {
+                        "sv": "sjutton",
+                        "de": "siebzehn",
+                        "hint": "17",
+                        "exp": "17"
+                  },
+                  {
+                        "sv": "arton",
+                        "de": "achtzehn",
+                        "hint": "18",
+                        "exp": "18"
+                  },
+                  {
+                        "sv": "nitton",
+                        "de": "neunzehn",
+                        "hint": "19",
+                        "exp": "19"
+                  },
+                  {
+                        "sv": "tjugo",
+                        "de": "zwanzig",
+                        "hint": "20",
+                        "exp": "20"
+                  }
+            ]
+      },
+      {
+            "id": 5,
+            "level": "A1",
+            "title": "Farben",
+            "items": [
+                  {
+                        "sv": "röd",
+                        "de": "rot",
+                        "hint": "Farbe",
+                        "exp": "rött (t-Wort), röda (Plural)."
+                  },
+                  {
+                        "sv": "vit",
+                        "de": "weiß",
+                        "hint": "Farbe",
+                        "exp": "vitt / vita."
+                  },
+                  {
+                        "sv": "blå",
+                        "de": "blau",
+                        "hint": "Farbe",
+                        "exp": "blått / blå."
+                  },
+                  {
+                        "sv": "grön",
+                        "de": "grün",
+                        "hint": "Farbe",
+                        "exp": "grönt / gröna."
+                  },
+                  {
+                        "sv": "gul",
+                        "de": "gelb",
+                        "hint": "Farbe",
+                        "exp": "gult / gula."
+                  },
+                  {
+                        "sv": "svart",
+                        "de": "schwarz",
+                        "hint": "Farbe",
+                        "exp": "svart / svarta."
+                  },
+                  {
+                        "sv": "lila",
+                        "de": "lila / violett",
+                        "hint": "Farbe",
+                        "exp": "Unveränderlich im Alltag."
+                  },
+                  {
+                        "sv": "grå",
+                        "de": "grau",
+                        "hint": "Farbe",
+                        "exp": "grått / grå."
+                  },
+                  {
+                        "sv": "orange",
+                        "de": "orange",
+                        "hint": "Farbe",
+                        "exp": "Oft unveränderlich."
+                  },
+                  {
+                        "sv": "rosa",
+                        "de": "rosa",
+                        "hint": "Farbe",
+                        "exp": "Oft unveränderlich."
+                  }
+            ]
+      },
+      {
+            "id": 6,
+            "level": "A1",
+            "title": "Ja, Nein & Grundfragen",
+            "items": [
+                  {
+                        "sv": "Ja",
+                        "de": "Ja",
+                        "hint": "Zustimmung",
+                        "exp": "ja"
+                  },
+                  {
+                        "sv": "Nej",
+                        "de": "Nein",
+                        "hint": "Ablehnung",
+                        "exp": "nej"
+                  },
+                  {
+                        "sv": "Vad?",
+                        "de": "Was?",
+                        "hint": "Frage",
+                        "exp": "vad"
+                  },
+                  {
+                        "sv": "Var?",
+                        "de": "Wo?",
+                        "hint": "Frage",
+                        "exp": "var"
+                  },
+                  {
+                        "sv": "Jag förstår inte",
+                        "de": "Ich verstehe nicht",
+                        "hint": "Verständnis",
+                        "exp": "inte = nicht."
+                  },
+                  {
+                        "sv": "Vem?",
+                        "de": "Wer?",
+                        "hint": "Frage",
+                        "exp": "vem"
+                  },
+                  {
+                        "sv": "När?",
+                        "de": "Wann?",
+                        "hint": "Frage",
+                        "exp": "när"
+                  },
+                  {
+                        "sv": "Varför?",
+                        "de": "Warum?",
+                        "hint": "Frage",
+                        "exp": "varför"
+                  },
+                  {
+                        "sv": "Hur?",
+                        "de": "Wie?",
+                        "hint": "Frage",
+                        "exp": "hur"
+                  },
+                  {
+                        "sv": "Kanske",
+                        "de": "Vielleicht",
+                        "hint": "Unsicherheit",
+                        "exp": "kanske"
+                  }
+            ]
+      },
+      {
+            "id": 7,
+            "level": "A1",
+            "title": "Genus, Artikel & 'vara'",
+            "items": [
+                  {
+                        "sv": "boken",
+                        "de": "das Buch",
+                        "hint": "en-Wort best.",
+                        "exp": "en bok -> boken."
+                  },
+                  {
+                        "sv": "huset",
+                        "de": "das Haus",
+                        "hint": "ett-Wort best.",
+                        "exp": "ett hus -> huset."
+                  },
+                  {
+                        "sv": "en kaffe",
+                        "de": "ein Kaffee",
+                        "hint": "Getränk",
+                        "exp": "en-Wort."
+                  },
+                  {
+                        "sv": "ett bord",
+                        "de": "ein Tisch",
+                        "hint": "Möbel",
+                        "exp": "ett-Wort."
+                  },
+                  {
+                        "sv": "Vi är tyskar",
+                        "de": "Wir sind Deutsche",
+                        "hint": "vara",
+                        "exp": "är = bin/bist/ist/sind."
+                  },
+                  {
+                        "sv": "Du är trött",
+                        "de": "Du bist müde",
+                        "hint": "Zustand",
+                        "exp": "trött = müde."
+                  },
+                  {
+                        "sv": "Jag är hemma",
+                        "de": "Ich bin zu Hause",
+                        "hint": "Ort",
+                        "exp": "hemma = zu Hause."
+                  },
+                  {
+                        "sv": "Det är inte sant",
+                        "de": "Das ist nicht wahr",
+                        "hint": "Verneinung",
+                        "exp": "sant = wahr."
+                  },
+                  {
+                        "sv": "Den är sen",
+                        "de": "Es ist spät",
+                        "hint": "Zeit",
+                        "exp": "sen = spät."
+                  },
+                  {
+                        "sv": "Var är den?",
+                        "de": "Wo ist es?",
+                        "hint": "Ort",
+                        "exp": "var är"
+                  }
+            ]
+      },
+      {
+            "id": 8,
+            "level": "A1",
+            "title": "Familie & Verwandte",
+            "items": [
+                  {
+                        "sv": "mamma",
+                        "de": "Mutter",
+                        "hint": "Familie",
+                        "exp": "moder (formell)."
+                  },
+                  {
+                        "sv": "pappa",
+                        "de": "Vater",
+                        "hint": "Familie",
+                        "exp": "fader (formell)."
+                  },
+                  {
+                        "sv": "bror",
+                        "de": "Bruder",
+                        "hint": "Familie",
+                        "exp": "bror / brorsa."
+                  },
+                  {
+                        "sv": "syster",
+                        "de": "Schwester",
+                        "hint": "Familie",
+                        "exp": "syster / syrra."
+                  },
+                  {
+                        "sv": "barn",
+                        "de": "Kind",
+                        "hint": "Familie",
+                        "exp": "ett barn."
+                  },
+                  {
+                        "sv": "familj",
+                        "de": "Familie",
+                        "hint": "Familie",
+                        "exp": "en familj."
+                  },
+                  {
+                        "sv": "farfar / morfar",
+                        "de": "Großvater",
+                        "hint": "Familie",
+                        "exp": "väterlich / mütterlich."
+                  },
+                  {
+                        "sv": "farmor / mormor",
+                        "de": "Großmutter",
+                        "hint": "Familie",
+                        "exp": "väterlich / mütterlich."
+                  },
+                  {
+                        "sv": "make / man",
+                        "de": "Ehemann",
+                        "hint": "Familie",
+                        "exp": "make."
+                  },
+                  {
+                        "sv": "maka / fru",
+                        "de": "Ehefrau",
+                        "hint": "Familie",
+                        "exp": "fru."
+                  }
+            ]
+      },
+      {
+            "id": 9,
+            "level": "A1",
+            "title": "Wochentage & Tageszeiten",
+            "items": [
+                  {
+                        "sv": "måndag",
+                        "de": "Montag",
+                        "hint": "Tag",
+                        "exp": "Mo"
+                  },
+                  {
+                        "sv": "tisdag",
+                        "de": "Dienstag",
+                        "hint": "Tag",
+                        "exp": "Di"
+                  },
+                  {
+                        "sv": "onsdag",
+                        "de": "Mittwoch",
+                        "hint": "Tag",
+                        "exp": "Mi"
+                  },
+                  {
+                        "sv": "torsdag",
+                        "de": "Donnerstag",
+                        "hint": "Tag",
+                        "exp": "Do"
+                  },
+                  {
+                        "sv": "fredag",
+                        "de": "Freitag",
+                        "hint": "Tag",
+                        "exp": "Fr"
+                  },
+                  {
+                        "sv": "lördag",
+                        "de": "Samstag",
+                        "hint": "Tag",
+                        "exp": "Sa"
+                  },
+                  {
+                        "sv": "söndag",
+                        "de": "Sonntag",
+                        "hint": "Tag",
+                        "exp": "So"
+                  },
+                  {
+                        "sv": "idag",
+                        "de": "heute",
+                        "hint": "Zeit",
+                        "exp": "idag"
+                  },
+                  {
+                        "sv": "igår",
+                        "de": "gestern",
+                        "hint": "Zeit",
+                        "exp": "igår"
+                  },
+                  {
+                        "sv": "kväll",
+                        "de": "Abend",
+                        "hint": "Zeit",
+                        "exp": "kväll"
+                  }
+            ]
+      },
+      {
+            "id": 10,
+            "level": "A1",
+            "title": "Essen & Trinken im Alltag",
+            "items": [
+                  {
+                        "sv": "vatten",
+                        "de": "Wasser",
+                        "hint": "Getränk",
+                        "exp": "ett vatten."
+                  },
+                  {
+                        "sv": "Smaklig måltid!",
+                        "de": "Guten Appetit",
+                        "hint": "Tisch",
+                        "exp": "måltid = Mahlzeit."
+                  },
+                  {
+                        "sv": "bröd",
+                        "de": "Brot",
+                        "hint": "Essen",
+                        "exp": "ett bröd."
+                  },
+                  {
+                        "sv": "te",
+                        "de": "Tee",
+                        "hint": "Getränk",
+                        "exp": "ett te."
+                  },
+                  {
+                        "sv": "kaffe",
+                        "de": "Kaffee",
+                        "hint": "Getränk",
+                        "exp": "kaffe."
+                  },
+                  {
+                        "sv": "mjölk",
+                        "de": "Milch",
+                        "hint": "Getränk",
+                        "exp": "mjölk."
+                  },
+                  {
+                        "sv": "ost",
+                        "de": "Käse",
+                        "hint": "Essen",
+                        "exp": "ost."
+                  },
+                  {
+                        "sv": "ägg",
+                        "de": "Ei",
+                        "hint": "Essen",
+                        "exp": "ett ägg."
+                  },
+                  {
+                        "sv": "soppa",
+                        "de": "Suppe",
+                        "hint": "Essen",
+                        "exp": "en soppa."
+                  },
+                  {
+                        "sv": "kött",
+                        "de": "Fleisch",
+                        "hint": "Essen",
+                        "exp": "ett kött."
+                  }
+            ]
+      },
+      {
+            "id": 11,
+            "level": "A1",
+            "title": "Im Café & Restaurant",
+            "items": [
+                  {
+                        "sv": "Ett vatten, tack",
+                        "de": "Ein Wasser, bitte",
+                        "hint": "Bestellung",
+                        "exp": "Wasser"
+                  },
+                  {
+                        "sv": "Notan, tack",
+                        "de": "Die Rechnung, bitte",
+                        "hint": "Zahlung",
+                        "exp": "Rechnung"
+                  },
+                  {
+                        "sv": "Det är väldigt gott",
+                        "de": "Das ist sehr lecker",
+                        "hint": "Geschmack",
+                        "exp": "god = gut/lecker."
+                  },
+                  {
+                        "sv": "menyn",
+                        "de": "Speisekarte",
+                        "hint": "Menü",
+                        "exp": "meny."
+                  },
+                  {
+                        "sv": "bordet",
+                        "de": "Tisch",
+                        "hint": "Möbel",
+                        "exp": "ett bord."
+                  },
+                  {
+                        "sv": "stolen",
+                        "de": "Stuhl",
+                        "hint": "Möbel",
+                        "exp": "en stol."
+                  },
+                  {
+                        "sv": "gaffeln",
+                        "de": "Gabel",
+                        "hint": "Besteck",
+                        "exp": "en gaffel."
+                  },
+                  {
+                        "sv": "kniven",
+                        "de": "Messer",
+                        "hint": "Besteck",
+                        "exp": "en kniv."
+                  },
+                  {
+                        "sv": "skeden",
+                        "de": "Löffel",
+                        "hint": "Besteck",
+                        "exp": "en sked."
+                  },
+                  {
+                        "sv": "dricks",
+                        "de": "Trinkgeld",
+                        "hint": "Zahlung",
+                        "exp": "dricks."
+                  }
+            ]
+      },
+      {
+            "id": 12,
+            "level": "A1",
+            "title": "Orte in der Stadt & Wegbeschreibung",
+            "items": [
+                  {
+                        "sv": "sväng vänster",
+                        "de": "biegen Sie links ab",
+                        "hint": "Richtung",
+                        "exp": "vänster = links."
+                  },
+                  {
+                        "sv": "sväng höger",
+                        "de": "biegen Sie rechts ab",
+                        "hint": "Richtung",
+                        "exp": "höger = rechts."
+                  },
+                  {
+                        "sv": "rakt fram",
+                        "de": "geradeaus",
+                        "hint": "Richtung",
+                        "exp": "rakt fram."
+                  },
+                  {
+                        "sv": "sjukhuset",
+                        "de": "Krankenhaus",
+                        "hint": "Ort",
+                        "exp": "ett sjukhus."
+                  },
+                  {
+                        "sv": "nära",
+                        "de": "nah",
+                        "hint": "Distanz",
+                        "exp": "nära."
+                  },
+                  {
+                        "sv": "långt borta",
+                        "de": "weit",
+                        "hint": "Distanz",
+                        "exp": "långt."
+                  },
+                  {
+                        "sv": "gatan",
+                        "de": "Straße",
+                        "hint": "Stadt",
+                        "exp": "en gata."
+                  },
+                  {
+                        "sv": "torget",
+                        "de": "Platz",
+                        "hint": "Stadt",
+                        "exp": "ett torg."
+                  },
+                  {
+                        "sv": "bron",
+                        "de": "Brücke",
+                        "hint": "Stadt",
+                        "exp": "en bro."
+                  },
+                  {
+                        "sv": "utgången",
+                        "de": "Ausgang",
+                        "hint": "Orientierung",
+                        "exp": "en utgång."
+                  }
+            ]
+      },
+      {
+            "id": 13,
+            "level": "A1",
+            "title": "Einkaufen & Preise",
+            "items": [
+                  {
+                        "sv": "Vad kostar det?",
+                        "de": "Wie viel kostet das?",
+                        "hint": "Preis",
+                        "exp": "kosta = kosten."
+                  },
+                  {
+                        "sv": "för dyrt",
+                        "de": "zu teuer",
+                        "hint": "Preis",
+                        "exp": "dyr = teuer."
+                  },
+                  {
+                        "sv": "billigt",
+                        "de": "günstig / billig",
+                        "hint": "Preis",
+                        "exp": "billig."
+                  },
+                  {
+                        "sv": "rabatt",
+                        "de": "Rabatt",
+                        "hint": "Angebot",
+                        "exp": "rabatt."
+                  },
+                  {
+                        "sv": "Kan jag betala med kort?",
+                        "de": "Kann ich mit Karte zahlen?",
+                        "hint": "Kasse",
+                        "exp": "kort = Karte."
+                  },
+                  {
+                        "sv": "kontant",
+                        "de": "in bar",
+                        "hint": "Zahlung",
+                        "exp": "kontanter."
+                  },
+                  {
+                        "sv": "kassan",
+                        "de": "Kasse",
+                        "hint": "Geschäft",
+                        "exp": "kassa."
+                  },
+                  {
+                        "sv": "påsen",
+                        "de": "Einkaufstüte",
+                        "hint": "Transport",
+                        "exp": "påse."
+                  },
+                  {
+                        "sv": "storleken",
+                        "de": "Größe",
+                        "hint": "Kleidung",
+                        "exp": "storlek."
+                  },
+                  {
+                        "sv": "kvittot",
+                        "de": "Kassenbon",
+                        "hint": "Beleg",
+                        "exp": "kvitto."
+                  }
+            ]
+      },
+      {
+            "id": 14,
+            "level": "A1",
+            "title": "Präsens (Grundverben)",
+            "items": [
+                  {
+                        "sv": "Jag kommer genast",
+                        "de": "Ich komme sofort",
+                        "hint": "komma",
+                        "exp": "kommer"
+                  },
+                  {
+                        "sv": "Jag går inte",
+                        "de": "Ich gehe nicht",
+                        "hint": "gå",
+                        "exp": "går"
+                  },
+                  {
+                        "sv": "Jag läser en bok",
+                        "de": "Ich lese ein Buch",
+                        "hint": "läsa",
+                        "exp": "läser"
+                  },
+                  {
+                        "sv": "Vad gör du?",
+                        "de": "Was machst du?",
+                        "hint": "göra",
+                        "exp": "gör"
+                  },
+                  {
+                        "sv": "Jag skriver ett mejl",
+                        "de": "Ich schreibe eine E-Mail",
+                        "hint": "skriva",
+                        "exp": "skriver"
+                  },
+                  {
+                        "sv": "Jag dricker vatten",
+                        "de": "Ich trinke Wasser",
+                        "hint": "dricka",
+                        "exp": "dricker"
+                  },
+                  {
+                        "sv": "Jag äter bröd",
+                        "de": "Ich esse Brot",
+                        "hint": "äta",
+                        "exp": "äter"
+                  },
+                  {
+                        "sv": "Jag väntar på tåget",
+                        "de": "Ich warte auf den Zug",
+                        "hint": "vänta",
+                        "exp": "väntar"
+                  },
+                  {
+                        "sv": "Jag förstår bra",
+                        "de": "Ich verstehe gut",
+                        "hint": "förstå",
+                        "exp": "förstår"
+                  },
+                  {
+                        "sv": "Jag vet svaret",
+                        "de": "Ich kenne die Antwort",
+                        "hint": "veta",
+                        "exp": "vet"
+                  }
+            ]
+      },
+      {
+            "id": 15,
+            "level": "A1",
+            "title": "Präpositionen & 'det finns'",
+            "items": [
+                  {
+                        "sv": "Jag är hemma",
+                        "de": "Ich bin zu Hause",
+                        "hint": "Ort",
+                        "exp": "hemma"
+                  },
+                  {
+                        "sv": "Det ligger en bok på bordet",
+                        "de": "Auf dem Tisch liegt ein Buch",
+                        "hint": "det finns",
+                        "exp": "finns/ligger"
+                  },
+                  {
+                        "sv": "Inga problem",
+                        "de": "Kein Problem",
+                        "hint": "Wendung",
+                        "exp": "problem"
+                  },
+                  {
+                        "sv": "i skolan",
+                        "de": "in der Schule",
+                        "hint": "Ort",
+                        "exp": "skola"
+                  },
+                  {
+                        "sv": "i rummet",
+                        "de": "im Zimmer",
+                        "hint": "Ort",
+                        "exp": "rum"
+                  },
+                  {
+                        "sv": "i staden",
+                        "de": "in der Stadt",
+                        "hint": "Ort",
+                        "exp": "stad"
+                  },
+                  {
+                        "sv": "på jobbet",
+                        "de": "bei der Arbeit",
+                        "hint": "Ort",
+                        "exp": "jobb"
+                  },
+                  {
+                        "sv": "här",
+                        "de": "hier",
+                        "hint": "Ort",
+                        "exp": "här"
+                  },
+                  {
+                        "sv": "där",
+                        "de": "dort",
+                        "hint": "Ort",
+                        "exp": "där"
+                  },
+                  {
+                        "sv": "Jag har ingen tid",
+                        "de": "Ich habe keine Zeit",
+                        "hint": "ha",
+                        "exp": "ingen tid"
+                  }
+            ]
+      },
+      {
+            "id": 16,
+            "level": "A2",
+            "title": "Uhrzeit & Tagesablauf",
+            "items": [
+                  {
+                        "sv": "Vad är klockan?",
+                        "de": "Wie spät ist es?",
+                        "hint": "Zeit",
+                        "exp": "klockan"
+                  },
+                  {
+                        "sv": "Klockan är tre",
+                        "de": "Es ist 3 Uhr",
+                        "hint": "Zeit",
+                        "exp": "tre"
+                  },
+                  {
+                        "sv": "vakna tidigt",
+                        "de": "früh aufwachen",
+                        "hint": "Routine",
+                        "exp": "vakna"
+                  },
+                  {
+                        "sv": "halv",
+                        "de": "und halb (:30)",
+                        "hint": "Zeit",
+                        "exp": "halv fyra = 3:30."
+                  },
+                  {
+                        "sv": "kvart över",
+                        "de": "Viertel nach (:15)",
+                        "hint": "Zeit",
+                        "exp": "kvart"
+                  },
+                  {
+                        "sv": "tidigt",
+                        "de": "früh",
+                        "hint": "Zeit",
+                        "exp": "tidig"
+                  },
+                  {
+                        "sv": "sent",
+                        "de": "spät",
+                        "hint": "Zeit",
+                        "exp": "sen"
+                  },
+                  {
+                        "sv": "middagstid",
+                        "de": "Mittag",
+                        "hint": "Zeit",
+                        "exp": "mitt"
+                  },
+                  {
+                        "sv": "sova",
+                        "de": "schlafen",
+                        "hint": "Nacht",
+                        "exp": "sova"
+                  },
+                  {
+                        "sv": "Vilken tid?",
+                        "de": "Um wie viel Uhr?",
+                        "hint": "Zeit",
+                        "exp": "tid"
+                  }
+            ]
+      },
+      {
+            "id": 17,
+            "level": "A2",
+            "title": "Vergangenheit (Preteritum)",
+            "items": [
+                  {
+                        "sv": "Igår gick jag på bio",
+                        "de": "Gestern bin ich ins Kino gegangen",
+                        "hint": "gå",
+                        "exp": "gick"
+                  },
+                  {
+                        "sv": "Han sov gott",
+                        "de": "Er hat gut geschlafen",
+                        "hint": "sova",
+                        "exp": "sov"
+                  },
+                  {
+                        "sv": "Vad såg du?",
+                        "de": "Was hast du gesehen?",
+                        "hint": "se",
+                        "exp": "såg"
+                  },
+                  {
+                        "sv": "Hon kom inte",
+                        "de": "Sie ist nicht gekommen",
+                        "hint": "komma",
+                        "exp": "kom"
+                  },
+                  {
+                        "sv": "Jag gjorde läxorna",
+                        "de": "Ich habe die Hausaufgaben gemacht",
+                        "hint": "göra",
+                        "exp": "gjorde"
+                  },
+                  {
+                        "sv": "Han sa sanningen",
+                        "de": "Er hat die Wahrheit gesagt",
+                        "hint": "säga",
+                        "exp": "sa"
+                  },
+                  {
+                        "sv": "Jag förstod",
+                        "de": "Ich habe verstanden",
+                        "hint": "förstå",
+                        "exp": "förstod"
+                  },
+                  {
+                        "sv": "Vi kom fram",
+                        "de": "Wir sind angekommen",
+                        "hint": "komma fram",
+                        "exp": "fram"
+                  },
+                  {
+                        "sv": "Jag glömde",
+                        "de": "Ich habe vergessen",
+                        "hint": "glömma",
+                        "exp": "glömde"
+                  },
+                  {
+                        "sv": "Det började",
+                        "de": "Es hat begonnen",
+                        "hint": "börja",
+                        "exp": "började"
+                  }
+            ]
+      },
+      {
+            "id": 18,
+            "level": "A2",
+            "title": "Wetter & Jahreszeiten",
+            "items": [
+                  {
+                        "sv": "Idag är det väldigt varmt",
+                        "de": "Heute ist es sehr heiß",
+                        "hint": "Wetter",
+                        "exp": "varmt"
+                  },
+                  {
+                        "sv": "Det regnar",
+                        "de": "Es regnet",
+                        "hint": "Wetter",
+                        "exp": "regn"
+                  },
+                  {
+                        "sv": "vintern",
+                        "de": "Winter",
+                        "hint": "Saison",
+                        "exp": "vinter"
+                  },
+                  {
+                        "sv": "kallt",
+                        "de": "kalt",
+                        "hint": "Wetter",
+                        "exp": "kall"
+                  },
+                  {
+                        "sv": "sommaren",
+                        "de": "Sommer",
+                        "hint": "Saison",
+                        "exp": "sommar"
+                  },
+                  {
+                        "sv": "våren",
+                        "de": "Frühling",
+                        "hint": "Saison",
+                        "exp": "vår"
+                  },
+                  {
+                        "sv": "hösten",
+                        "de": "Herbst",
+                        "hint": "Saison",
+                        "exp": "höst"
+                  },
+                  {
+                        "sv": "Det snöar",
+                        "de": "Es schneit",
+                        "hint": "Wetter",
+                        "exp": "snö"
+                  },
+                  {
+                        "sv": "vinden",
+                        "de": "Wind",
+                        "hint": "Wetter",
+                        "exp": "vind"
+                  },
+                  {
+                        "sv": "soligt",
+                        "de": "sonnig",
+                        "hint": "Wetter",
+                        "exp": "sol"
+                  }
+            ]
+      },
+      {
+            "id": 19,
+            "level": "A2",
+            "title": "Verkehrsmittel & Reisen",
+            "items": [
+                  {
+                        "sv": "busshållplatsen",
+                        "de": "Bushaltestelle",
+                        "hint": "ÖPNV",
+                        "exp": "buss"
+                  },
+                  {
+                        "sv": "flygplanet",
+                        "de": "Flugzeug",
+                        "hint": "Reise",
+                        "exp": "flyg"
+                  },
+                  {
+                        "sv": "Trevlig resa",
+                        "de": "Gute Reise",
+                        "hint": "Reise",
+                        "exp": "resa"
+                  },
+                  {
+                        "sv": "köpa en biljett",
+                        "de": "ein Ticket kaufen",
+                        "hint": "Ticket",
+                        "exp": "biljett"
+                  },
+                  {
+                        "sv": "tåget",
+                        "de": "Zug",
+                        "hint": "Schiene",
+                        "exp": "tåg"
+                  },
+                  {
+                        "sv": "båten",
+                        "de": "Schiff",
+                        "hint": "Wasser",
+                        "exp": "båt"
+                  },
+                  {
+                        "sv": "cykeln",
+                        "de": "Fahrrad",
+                        "hint": "Rad",
+                        "exp": "cykel"
+                  },
+                  {
+                        "sv": "flygplatsen",
+                        "de": "Flughafen",
+                        "hint": "Flug",
+                        "exp": "flygplats"
+                  },
+                  {
+                        "sv": "kliva av",
+                        "de": "aussteigen",
+                        "hint": "Fahrt",
+                        "exp": "av"
+                  },
+                  {
+                        "sv": "kliva på",
+                        "de": "einsteigen",
+                        "hint": "Fahrt",
+                        "exp": "på"
+                  }
+            ]
+      },
+      {
+            "id": 20,
+            "level": "A2",
+            "title": "Objektpronomen",
+            "items": [
+                  {
+                        "sv": "Jag dricker den varm",
+                        "de": "Ich trinke ihn warm",
+                        "hint": "den",
+                        "exp": "ihn"
+                  },
+                  {
+                        "sv": "Öppna dörren",
+                        "de": "Öffne die Tür",
+                        "hint": "Imperativ",
+                        "exp": "dörr"
+                  },
+                  {
+                        "sv": "Jag läser den genast",
+                        "de": "Ich lese sie sofort",
+                        "hint": "den",
+                        "exp": "sie"
+                  },
+                  {
+                        "sv": "Jag köper dem idag",
+                        "de": "Ich kaufe sie heute",
+                        "hint": "dem",
+                        "exp": "sie"
+                  },
+                  {
+                        "sv": "Jag känner dem",
+                        "de": "Ich kenne sie",
+                        "hint": "dem",
+                        "exp": "sie"
+                  },
+                  {
+                        "sv": "Jag älskar dig",
+                        "de": "Ich liebe dich",
+                        "hint": "dig",
+                        "exp": "dich"
+                  },
+                  {
+                        "sv": "Ring mig",
+                        "de": "Ruf mich an",
+                        "hint": "mig",
+                        "exp": "mich"
+                  },
+                  {
+                        "sv": "Jag förstod frågan",
+                        "de": "Ich habe die Frage verstanden",
+                        "hint": "fråga",
+                        "exp": "Frage"
+                  },
+                  {
+                        "sv": "Jag vet inte",
+                        "de": "Ich weiß es nicht",
+                        "hint": "inte",
+                        "exp": "es"
+                  },
+                  {
+                        "sv": "De ser oss",
+                        "de": "Sie sehen uns",
+                        "hint": "oss",
+                        "exp": "uns"
+                  }
+            ]
+      },
+      {
+            "id": 21,
+            "level": "A2",
+            "title": "Richtung & Dativ-Sinn",
+            "items": [
+                  {
+                        "sv": "Jag går till jobbet",
+                        "de": "Ich gehe zur Arbeit",
+                        "hint": "till",
+                        "exp": "Arbeit"
+                  },
+                  {
+                        "sv": "Till Stockholm",
+                        "de": "nach Stockholm",
+                        "hint": "till",
+                        "exp": "Stockholm"
+                  },
+                  {
+                        "sv": "Kan du hjälpa mig?",
+                        "de": "Kannst du mir helfen?",
+                        "hint": "mig",
+                        "exp": "mir"
+                  },
+                  {
+                        "sv": "Jag köpte en present till dig",
+                        "de": "Ich habe dir ein Geschenk gekauft",
+                        "hint": "dig",
+                        "exp": "dir"
+                  },
+                  {
+                        "sv": "hem",
+                        "de": "nach Hause",
+                        "hint": "Ziel",
+                        "exp": "hem"
+                  },
+                  {
+                        "sv": "till skolan",
+                        "de": "zur Schule",
+                        "hint": "Ziel",
+                        "exp": "skola"
+                  },
+                  {
+                        "sv": "Jag ringer honom",
+                        "de": "Ich rufe ihn an",
+                        "hint": "honom",
+                        "exp": "ihm"
+                  },
+                  {
+                        "sv": "De säger till oss",
+                        "de": "Sie sagen uns",
+                        "hint": "oss",
+                        "exp": "uns"
+                  },
+                  {
+                        "sv": "Jag skriver till er",
+                        "de": "Ich schreibe euch",
+                        "hint": "er",
+                        "exp": "euch"
+                  },
+                  {
+                        "sv": "titta",
+                        "de": "schauen",
+                        "hint": "Verb",
+                        "exp": "se"
+                  }
+            ]
+      },
+      {
+            "id": 22,
+            "level": "A2",
+            "title": "Herkunft & 'från'",
+            "items": [
+                  {
+                        "sv": "Jag kommer från Tyskland",
+                        "de": "Ich komme aus Deutschland",
+                        "hint": "från",
+                        "exp": "Deutschland"
+                  },
+                  {
+                        "sv": "från skolan",
+                        "de": "aus der Schule",
+                        "hint": "från",
+                        "exp": "Schule"
+                  },
+                  {
+                        "sv": "Varifrån kommer du?",
+                        "de": "Woher kommst du?",
+                        "hint": "Herkunft",
+                        "exp": "woher"
+                  },
+                  {
+                        "sv": "Jag är rädd för vatten",
+                        "de": "Ich habe Angst vor Wasser",
+                        "hint": "rädd",
+                        "exp": "Wasser"
+                  },
+                  {
+                        "sv": "hemifrån",
+                        "de": "von zu Hause",
+                        "hint": "Ort",
+                        "exp": "hem"
+                  },
+                  {
+                        "sv": "från honom",
+                        "de": "von ihm",
+                        "hint": "Person",
+                        "exp": "ihm"
+                  },
+                  {
+                        "sv": "med mig",
+                        "de": "mit mir",
+                        "hint": "Begleitung",
+                        "exp": "mir"
+                  },
+                  {
+                        "sv": "med dig",
+                        "de": "mit dir",
+                        "hint": "Begleitung",
+                        "exp": "dir"
+                  },
+                  {
+                        "sv": "tidigare",
+                        "de": "vorher",
+                        "hint": "Zeit",
+                        "exp": "tidigare"
+                  },
+                  {
+                        "sv": "Jag gillar det",
+                        "de": "Es gefällt mir",
+                        "hint": "gilla",
+                        "exp": "gefällt"
+                  }
+            ]
+      },
+      {
+            "id": 23,
+            "level": "A2",
+            "title": "Possessivpronomen",
+            "items": [
+                  {
+                        "sv": "min bok",
+                        "de": "mein Buch",
+                        "hint": "Besitz",
+                        "exp": "min"
+                  },
+                  {
+                        "sv": "ditt namn",
+                        "de": "dein Name",
+                        "hint": "Besitz",
+                        "exp": "ditt"
+                  },
+                  {
+                        "sv": "hans bil",
+                        "de": "sein Auto",
+                        "hint": "Besitz",
+                        "exp": "hans"
+                  },
+                  {
+                        "sv": "vårt hus",
+                        "de": "unser Haus",
+                        "hint": "Besitz",
+                        "exp": "vårt"
+                  },
+                  {
+                        "sv": "ert rum",
+                        "de": "euer Zimmer",
+                        "hint": "Besitz",
+                        "exp": "ert"
+                  },
+                  {
+                        "sv": "deras hus",
+                        "de": "ihr Haus",
+                        "hint": "Besitz",
+                        "exp": "deras"
+                  },
+                  {
+                        "sv": "min mamma",
+                        "de": "meine Mutter",
+                        "hint": "Familie",
+                        "exp": "mamma"
+                  },
+                  {
+                        "sv": "din pappa",
+                        "de": "dein Vater",
+                        "hint": "Familie",
+                        "exp": "pappa"
+                  },
+                  {
+                        "sv": "min vän",
+                        "de": "mein Freund",
+                        "hint": "Freund",
+                        "exp": "vän"
+                  },
+                  {
+                        "sv": "vårt land",
+                        "de": "unser Land",
+                        "hint": "Land",
+                        "exp": "land"
+                  }
+            ]
+      },
+      {
+            "id": 24,
+            "level": "A2",
+            "title": "Gesundheit & beim Arzt",
+            "items": [
+                  {
+                        "sv": "Krya på dig!",
+                        "de": "Gute Besserung",
+                        "hint": "Genesung",
+                        "exp": "krya"
+                  },
+                  {
+                        "sv": "Jag har huvudvärk",
+                        "de": "Ich habe Kopfschmerzen",
+                        "hint": "Symptom",
+                        "exp": "huvud"
+                  },
+                  {
+                        "sv": "apoteket",
+                        "de": "Apotheke",
+                        "hint": "Medizin",
+                        "exp": "apotek"
+                  },
+                  {
+                        "sv": "medicinen",
+                        "de": "Medikament",
+                        "hint": "Medizin",
+                        "exp": "medicin"
+                  },
+                  {
+                        "sv": "läkaren",
+                        "de": "Arzt",
+                        "hint": "Praxis",
+                        "exp": "läkare"
+                  },
+                  {
+                        "sv": "sjuk",
+                        "de": "krank",
+                        "hint": "Zustand",
+                        "exp": "sjuk"
+                  },
+                  {
+                        "sv": "feber",
+                        "de": "Fieber",
+                        "hint": "Symptom",
+                        "exp": "feber"
+                  },
+                  {
+                        "sv": "tidsbokningen",
+                        "de": "Termin",
+                        "hint": "Praxis",
+                        "exp": "tid"
+                  },
+                  {
+                        "sv": "tanden",
+                        "de": "Zahn",
+                        "hint": "Körper",
+                        "exp": "tand"
+                  },
+                  {
+                        "sv": "hälsan",
+                        "de": "Gesundheit",
+                        "hint": "Wohl",
+                        "exp": "hälsa"
+                  }
+            ]
+      },
+      {
+            "id": 25,
+            "level": "A2",
+            "title": "Hobbys & Freizeit",
+            "items": [
+                  {
+                        "sv": "lyssna på musik",
+                        "de": "Musik hören",
+                        "hint": "Freizeit",
+                        "exp": "musik"
+                  },
+                  {
+                        "sv": "promenera",
+                        "de": "spazieren gehen",
+                        "hint": "Freizeit",
+                        "exp": "promenad"
+                  },
+                  {
+                        "sv": "träna",
+                        "de": "Sport treiben",
+                        "hint": "Sport",
+                        "exp": "träna"
+                  },
+                  {
+                        "sv": "fotografera",
+                        "de": "fotografieren",
+                        "hint": "Foto",
+                        "exp": "foto"
+                  },
+                  {
+                        "sv": "simma",
+                        "de": "schwimmen",
+                        "hint": "Wasser",
+                        "exp": "simma"
+                  },
+                  {
+                        "sv": "springa",
+                        "de": "laufen",
+                        "hint": "Sport",
+                        "exp": "springa"
+                  },
+                  {
+                        "sv": "laga mat",
+                        "de": "kochen",
+                        "hint": "Küche",
+                        "exp": "mat"
+                  },
+                  {
+                        "sv": "se en film",
+                        "de": "einen Film schauen",
+                        "hint": "Kino",
+                        "exp": "film"
+                  },
+                  {
+                        "sv": "spela",
+                        "de": "spielen",
+                        "hint": "Spiel",
+                        "exp": "spela"
+                  },
+                  {
+                        "sv": "semestern",
+                        "de": "Urlaub",
+                        "hint": "Erholung",
+                        "exp": "semester"
+                  }
+            ]
+      },
+      {
+            "id": 26,
+            "level": "A2",
+            "title": "Zukunft (ska / kommer att)",
+            "items": [
+                  {
+                        "sv": "Imorgon kommer jag",
+                        "de": "Morgen werde ich kommen",
+                        "hint": "Zukunft",
+                        "exp": "komma"
+                  },
+                  {
+                        "sv": "Han ringer imorgon",
+                        "de": "Er wird morgen anrufen",
+                        "hint": "ringa",
+                        "exp": "anrufen"
+                  },
+                  {
+                        "sv": "När åker ni?",
+                        "de": "Wann werdet ihr abfahren?",
+                        "hint": "åka",
+                        "exp": "abfahren"
+                  },
+                  {
+                        "sv": "Jag gör det inte",
+                        "de": "Ich werde es nicht tun",
+                        "hint": "göra",
+                        "exp": "tun"
+                  },
+                  {
+                        "sv": "Vi får se",
+                        "de": "Wir werden sehen",
+                        "hint": "se",
+                        "exp": "sehen"
+                  },
+                  {
+                        "sv": "Jag stannar hemma",
+                        "de": "Ich werde zu Hause bleiben",
+                        "hint": "stanna",
+                        "exp": "bleiben"
+                  },
+                  {
+                        "sv": "Det börjar snart",
+                        "de": "Es wird bald beginnen",
+                        "hint": "börja",
+                        "exp": "beginnen"
+                  },
+                  {
+                        "sv": "Jag ska läsa",
+                        "de": "Ich werde lesen",
+                        "hint": "ska",
+                        "exp": "lesen"
+                  },
+                  {
+                        "sv": "Jag glömmer inte",
+                        "de": "Ich werde nicht vergessen",
+                        "hint": "glömma",
+                        "exp": "vergessen"
+                  },
+                  {
+                        "sv": "nästa vecka",
+                        "de": "nächste Woche",
+                        "hint": "Zeit",
+                        "exp": "vecka"
+                  }
+            ]
+      },
+      {
+            "id": 27,
+            "level": "A2",
+            "title": "Wünsche & 'vilja'",
+            "items": [
+                  {
+                        "sv": "Jag vill lära mig svenska",
+                        "de": "Ich möchte Schwedisch lernen",
+                        "hint": "Wunsch",
+                        "exp": "lära"
+                  },
+                  {
+                        "sv": "Jag vill äta något",
+                        "de": "Ich möchte etwas essen",
+                        "hint": "Hunger",
+                        "exp": "äta"
+                  },
+                  {
+                        "sv": "Jag vill vila",
+                        "de": "Ich möchte mich ausruhen",
+                        "hint": "Pause",
+                        "exp": "vila"
+                  },
+                  {
+                        "sv": "Jag vill inte",
+                        "de": "Ich will nicht",
+                        "hint": "vilja",
+                        "exp": "nicht wollen"
+                  },
+                  {
+                        "sv": "Jag tar gärna en kaffe",
+                        "de": "Ich hätte gern einen Kaffee",
+                        "hint": "Café",
+                        "exp": "kaffe"
+                  },
+                  {
+                        "sv": "Jag vill sova",
+                        "de": "Ich möchte schlafen",
+                        "hint": "Müde",
+                        "exp": "sova"
+                  },
+                  {
+                        "sv": "Vill du gå ut?",
+                        "de": "Möchtest du ausgehen?",
+                        "hint": "Frage",
+                        "exp": "gå ut"
+                  },
+                  {
+                        "sv": "Vi vill hjälpa",
+                        "de": "Wir möchten helfen",
+                        "hint": "vilja",
+                        "exp": "helfen"
+                  },
+                  {
+                        "sv": "Jag vill förstå",
+                        "de": "Ich möchte verstehen",
+                        "hint": "Lernen",
+                        "exp": "förstå"
+                  },
+                  {
+                        "sv": "Jag vill resa",
+                        "de": "Ich möchte verreisen",
+                        "hint": "Reise",
+                        "exp": "resa"
+                  }
+            ]
+      },
+      {
+            "id": 28,
+            "level": "A2",
+            "title": "Vergleiche & Adjektive",
+            "items": [
+                  {
+                        "sv": "större",
+                        "de": "größer",
+                        "hint": "Komparativ",
+                        "exp": "stor -> större"
+                  },
+                  {
+                        "sv": "den bästa",
+                        "de": "der beste",
+                        "hint": "Superlativ",
+                        "exp": "bra -> bäst"
+                  },
+                  {
+                        "sv": "ny",
+                        "de": "neu",
+                        "hint": "Adjektiv",
+                        "exp": "ny"
+                  },
+                  {
+                        "sv": "gammal",
+                        "de": "alt",
+                        "hint": "Adjektiv",
+                        "exp": "gammal"
+                  },
+                  {
+                        "sv": "enkel",
+                        "de": "einfach",
+                        "hint": "Adjektiv",
+                        "exp": "enkel"
+                  },
+                  {
+                        "sv": "svår",
+                        "de": "schwierig",
+                        "hint": "Adjektiv",
+                        "exp": "svår"
+                  },
+                  {
+                        "sv": "vacker",
+                        "de": "schön",
+                        "hint": "Adjektiv",
+                        "exp": "vacker"
+                  },
+                  {
+                        "sv": "snabb",
+                        "de": "schnell",
+                        "hint": "Adjektiv",
+                        "exp": "snabb"
+                  },
+                  {
+                        "sv": "långsam",
+                        "de": "langsam",
+                        "hint": "Adjektiv",
+                        "exp": "långsam"
+                  },
+                  {
+                        "sv": "samma",
+                        "de": "gleich",
+                        "hint": "Adjektiv",
+                        "exp": "samma"
+                  }
+            ]
+      },
+      {
+            "id": 29,
+            "level": "B1",
+            "title": "Vergangenheit & Gewohnheit",
+            "items": [
+                  {
+                        "sv": "Som barn lekte jag alltid",
+                        "de": "Als Kind spielte ich immer",
+                        "hint": "Gewohnheit",
+                        "exp": "lekte"
+                  },
+                  {
+                        "sv": "Varje morgon drack jag kaffe",
+                        "de": "Jeden Morgen trank ich Kaffee",
+                        "hint": "Routine",
+                        "exp": "drack"
+                  },
+                  {
+                        "sv": "Det var kallt",
+                        "de": "Es war kalt",
+                        "hint": "Wetter",
+                        "exp": "kallt"
+                  },
+                  {
+                        "sv": "Jag visste inte",
+                        "de": "Ich wusste nicht",
+                        "hint": "Wissen",
+                        "exp": "visste"
+                  },
+                  {
+                        "sv": "Jag gick till fots",
+                        "de": "Ich ging zu Fuß",
+                        "hint": "Fortbewegung",
+                        "exp": "gick"
+                  },
+                  {
+                        "sv": "Han ville åka",
+                        "de": "Er wollte abreisen",
+                        "hint": "Wunsch",
+                        "exp": "ville"
+                  },
+                  {
+                        "sv": "Han arbetade mycket",
+                        "de": "Er arbeitete viel",
+                        "hint": "Arbeit",
+                        "exp": "arbetade"
+                  },
+                  {
+                        "sv": "Det var sent",
+                        "de": "Es war spät",
+                        "hint": "Zeit",
+                        "exp": "sent"
+                  },
+                  {
+                        "sv": "Jag förstod inte",
+                        "de": "Ich verstand nicht",
+                        "hint": "Verstehen",
+                        "exp": "förstod"
+                  },
+                  {
+                        "sv": "Det var många människor",
+                        "de": "Es gab viele Leute",
+                        "hint": "Menge",
+                        "exp": "människor"
+                  }
+            ]
+      },
+      {
+            "id": 30,
+            "level": "B1",
+            "title": "Kontrast & Erzählung",
+            "items": [
+                  {
+                        "sv": "Medan jag sov ringde telefonen",
+                        "de": "Während ich schlief, klingelte es",
+                        "hint": "Kontrast",
+                        "exp": "telefon"
+                  },
+                  {
+                        "sv": "Vilken överraskning!",
+                        "de": "Was für eine Überraschung!",
+                        "hint": "Ausruf",
+                        "exp": "överraskning"
+                  },
+                  {
+                        "sv": "Jag har läst den boken",
+                        "de": "Ich habe dieses Buch gelesen",
+                        "hint": "Perfekt",
+                        "exp": "bok"
+                  },
+                  {
+                        "sv": "Jag hade glömt nycklarna",
+                        "de": "Ich hatte die Schlüssel vergessen",
+                        "hint": "Plusquamperfekt",
+                        "exp": "nyckel"
+                  },
+                  {
+                        "sv": "Det var en gång",
+                        "de": "Es war einmal",
+                        "hint": "Märchen",
+                        "exp": "gång"
+                  },
+                  {
+                        "sv": "Ingen var där",
+                        "de": "Niemand war da",
+                        "hint": "Zustand",
+                        "exp": "ingen"
+                  },
+                  {
+                        "sv": "Ingen kom",
+                        "de": "Niemand ist gekommen",
+                        "hint": "Ereignis",
+                        "exp": "ingen"
+                  },
+                  {
+                        "sv": "Jag hörde ett ljud",
+                        "de": "Ich habe ein Geräusch gehört",
+                        "hint": "Wahrnehmung",
+                        "exp": "ljud"
+                  },
+                  {
+                        "sv": "Han hade rätt",
+                        "de": "Er hatte recht",
+                        "hint": "Wahrheit",
+                        "exp": "rätt"
+                  },
+                  {
+                        "sv": "Han somnade",
+                        "de": "Er ist eingeschlafen",
+                        "hint": "Vorgang",
+                        "exp": "somna"
+                  }
+            ]
+      },
+      {
+            "id": 31,
+            "level": "B1",
+            "title": "Müssen & Notwendigkeit",
+            "items": [
+                  {
+                        "sv": "Jag måste gå upp tidigt",
+                        "de": "Ich muss früh aufstehen",
+                        "hint": "måste",
+                        "exp": "aufstehen"
+                  },
+                  {
+                        "sv": "Du får inte dricka",
+                        "de": "Du darfst nicht trinken",
+                        "hint": "Verbot",
+                        "exp": "dricka"
+                  },
+                  {
+                        "sv": "Vi måste arbeta",
+                        "de": "Wir müssen arbeiten",
+                        "hint": "måste",
+                        "exp": "arbeiten"
+                  },
+                  {
+                        "sv": "De måste vänta",
+                        "de": "Sie müssen warten",
+                        "hint": "måste",
+                        "exp": "warten"
+                  },
+                  {
+                        "sv": "Man måste ge sig av",
+                        "de": "Man muss losfahren",
+                        "hint": "Unpersönlich",
+                        "exp": "losfahren"
+                  },
+                  {
+                        "sv": "Det är nödvändigt",
+                        "de": "Es ist notwendig",
+                        "hint": "Formell",
+                        "exp": "nödvändig"
+                  },
+                  {
+                        "sv": "Du måste vila",
+                        "de": "Du musst dich ausruhen",
+                        "hint": "måste",
+                        "exp": "ausruhen"
+                  },
+                  {
+                        "sv": "Vi får inte glömma",
+                        "de": "Wir dürfen nicht vergessen",
+                        "hint": "Verneinung",
+                        "exp": "vergessen"
+                  },
+                  {
+                        "sv": "Han måste säga sanningen",
+                        "de": "Er muss die Wahrheit sagen",
+                        "hint": "måste",
+                        "exp": "Wahrheit"
+                  },
+                  {
+                        "sv": "skynda sig",
+                        "de": "sich beeilen",
+                        "hint": "Zeit",
+                        "exp": "skynda"
+                  }
+            ]
+      },
+      {
+            "id": 32,
+            "level": "B1",
+            "title": "Können & Dürfen",
+            "items": [
+                  {
+                        "sv": "Jag kan prata svenska",
+                        "de": "Ich kann Schwedisch sprechen",
+                        "hint": "kunna",
+                        "exp": "sprechen"
+                  },
+                  {
+                        "sv": "Får jag parkera här?",
+                        "de": "Darf ich hier parken?",
+                        "hint": "Erlaubnis",
+                        "exp": "parkera"
+                  },
+                  {
+                        "sv": "Jag kan inte komma",
+                        "de": "Ich kann nicht kommen",
+                        "hint": "Unmöglich",
+                        "exp": "komma"
+                  },
+                  {
+                        "sv": "Det kan vara så",
+                        "de": "Es kann sein",
+                        "hint": "Wahrscheinlichkeit",
+                        "exp": "möjlig"
+                  },
+                  {
+                        "sv": "Jag lyckas förstå",
+                        "de": "Ich schaffe es zu verstehen",
+                        "hint": "Fähigkeit",
+                        "exp": "lyckas"
+                  },
+                  {
+                        "sv": "Jag står inte ut",
+                        "de": "Ich halte das nicht aus",
+                        "hint": "Umgang",
+                        "exp": "stå ut"
+                  },
+                  {
+                        "sv": "Ni kan se",
+                        "de": "Ihr könnt sehen",
+                        "hint": "kunna",
+                        "exp": "se"
+                  },
+                  {
+                        "sv": "Jag kan inte somna",
+                        "de": "Ich kann nicht einschlafen",
+                        "hint": "Verneinung",
+                        "exp": "somna"
+                  },
+                  {
+                        "sv": "Det är möjligt",
+                        "de": "Es ist möglich",
+                        "hint": "Redewendung",
+                        "exp": "möjligt"
+                  },
+                  {
+                        "sv": "Det är omöjligt",
+                        "de": "Es ist unmöglich",
+                        "hint": "Ausruf",
+                        "exp": "omöjligt"
+                  }
+            ]
+      },
+      {
+            "id": 33,
+            "level": "B1",
+            "title": "Relativsätze",
+            "items": [
+                  {
+                        "sv": "boken som jag läser",
+                        "de": "das Buch, das ich lese",
+                        "hint": "som",
+                        "exp": "Buch"
+                  },
+                  {
+                        "sv": "staden där jag bor",
+                        "de": "die Stadt, in der ich lebe",
+                        "hint": "där",
+                        "exp": "Stadt"
+                  },
+                  {
+                        "sv": "personen som jag talar om",
+                        "de": "die Person, über die ich spreche",
+                        "hint": "Person",
+                        "exp": "Person"
+                  },
+                  {
+                        "sv": "pojken som kom",
+                        "de": "der Junge, der ankam",
+                        "hint": "Subjekt",
+                        "exp": "Junge"
+                  },
+                  {
+                        "sv": "dagen då...",
+                        "de": "der Tag, an dem...",
+                        "hint": "Zeit",
+                        "exp": "Tag"
+                  },
+                  {
+                        "sv": "det som jag säger",
+                        "de": "das, was ich sage",
+                        "hint": "Objekt",
+                        "exp": "was"
+                  },
+                  {
+                        "sv": "vad du än vill",
+                        "de": "was auch immer du willst",
+                        "hint": "Verallgemeinernd",
+                        "exp": "vill"
+                  },
+                  {
+                        "sv": "vännerna som jag går ut med",
+                        "de": "die Freunde, mit denen ich ausgehe",
+                        "hint": "Begleitung",
+                        "exp": "Freunde"
+                  },
+                  {
+                        "sv": "skälet till varför...",
+                        "de": "der Grund, weshalb...",
+                        "hint": "Grund",
+                        "exp": "Grund"
+                  },
+                  {
+                        "sv": "vars namn",
+                        "de": "dessen Name",
+                        "hint": "Besitz",
+                        "exp": "namn"
+                  }
+            ]
+      },
+      {
+            "id": 34,
+            "level": "B1",
+            "title": "Pronomen & Satzbau",
+            "items": [
+                  {
+                        "sv": "Säger du det till mig?",
+                        "de": "Sagst du es mir?",
+                        "hint": "Frage",
+                        "exp": "mir"
+                  },
+                  {
+                        "sv": "Jag förklarar det för dig",
+                        "de": "Ich erkläre es dir",
+                        "hint": "Erklärung",
+                        "exp": "dir"
+                  },
+                  {
+                        "sv": "Jag skickar det till honom",
+                        "de": "Ich schicke es ihm",
+                        "hint": "Versand",
+                        "exp": "skicka"
+                  },
+                  {
+                        "sv": "Jag vill ha två sådana",
+                        "de": "Ich möchte zwei davon",
+                        "hint": "Menge",
+                        "exp": "två"
+                  },
+                  {
+                        "sv": "Jag vet inget om det",
+                        "de": "Ich weiß nichts davon",
+                        "hint": "Verneinung",
+                        "exp": "inget"
+                  },
+                  {
+                        "sv": "Det finns många sådana",
+                        "de": "Es gibt viele davon",
+                        "hint": "Menge",
+                        "exp": "många"
+                  },
+                  {
+                        "sv": "Ge det till mig",
+                        "de": "Gib es mir",
+                        "hint": "Imperativ",
+                        "exp": "ge"
+                  },
+                  {
+                        "sv": "Jag ger det till henne",
+                        "de": "Ich gebe es ihr",
+                        "hint": "Übergabe",
+                        "exp": "ge"
+                  },
+                  {
+                        "sv": "Jag går iväg",
+                        "de": "Ich gehe weg",
+                        "hint": "Abschied",
+                        "exp": "gå"
+                  },
+                  {
+                        "sv": "Det spelar ingen roll",
+                        "de": "Das ist mir egal",
+                        "hint": "Redewendung",
+                        "exp": "roll"
+                  }
+            ]
+      },
+      {
+            "id": 35,
+            "level": "B1",
+            "title": "Bedingungssätze (om)",
+            "items": [
+                  {
+                        "sv": "Om du har tid pratar vi",
+                        "de": "Wenn du Zeit hast, reden wir",
+                        "hint": "Realis",
+                        "exp": "tid"
+                  },
+                  {
+                        "sv": "Om det regnar stannar vi",
+                        "de": "Wenn es regnet, bleiben wir",
+                        "hint": "Gegenwart",
+                        "exp": "regn"
+                  },
+                  {
+                        "sv": "Om jag kunde skulle jag komma",
+                        "de": "Wenn ich könnte, würde ich kommen",
+                        "hint": "Irrealis",
+                        "exp": "kunde"
+                  },
+                  {
+                        "sv": "Om ändå!",
+                        "de": "Wenn doch nur!",
+                        "hint": "Wunsch",
+                        "exp": "önskan"
+                  },
+                  {
+                        "sv": "Om du kommer, hör av dig",
+                        "de": "Wenn du kommst, gib Bescheid",
+                        "hint": "Imperativ",
+                        "exp": "besked"
+                  },
+                  {
+                        "sv": "annars",
+                        "de": "sonst",
+                        "hint": "Alternative",
+                        "exp": "annars"
+                  },
+                  {
+                        "sv": "under förutsättning att",
+                        "de": "unter der Bedingung, dass",
+                        "hint": "Konjunktion",
+                        "exp": "villkor"
+                  },
+                  {
+                        "sv": "eller hur?",
+                        "de": "oder? / stimmt's?",
+                        "hint": "Rückfrage",
+                        "exp": "stämmer"
+                  },
+                  {
+                        "sv": "i alla fall",
+                        "de": "jedenfalls",
+                        "hint": "Wendung",
+                        "exp": "fall"
+                  },
+                  {
+                        "sv": "vid regn",
+                        "de": "im Regenfall",
+                        "hint": "Ausdruck",
+                        "exp": "regn"
+                  }
+            ]
+      },
+      {
+            "id": 36,
+            "level": "B1",
+            "title": "Berufe & Arbeitswelt",
+            "items": [
+                  {
+                        "sv": "lärare",
+                        "de": "Lehrer/in",
+                        "hint": "Beruf",
+                        "exp": "lärare"
+                  },
+                  {
+                        "sv": "mötet",
+                        "de": "Besprechung",
+                        "hint": "Büro",
+                        "exp": "möte"
+                  },
+                  {
+                        "sv": "söka jobb",
+                        "de": "sich bewerben",
+                        "hint": "Karriere",
+                        "exp": "ansökan"
+                  },
+                  {
+                        "sv": "arbetstider",
+                        "de": "Arbeitszeiten",
+                        "hint": "Zeit",
+                        "exp": "arbetstid"
+                  },
+                  {
+                        "sv": "lönen",
+                        "de": "Gehalt",
+                        "hint": "Lohn",
+                        "exp": "lön"
+                  },
+                  {
+                        "sv": "ingenjör",
+                        "de": "Ingenieur/in",
+                        "hint": "Beruf",
+                        "exp": "ingenjör"
+                  },
+                  {
+                        "sv": "kollega",
+                        "de": "Kollege/in",
+                        "hint": "Team",
+                        "exp": "kollega"
+                  },
+                  {
+                        "sv": "semester / ledighet",
+                        "de": "Urlaub / Genehmigung",
+                        "hint": "Freistellung",
+                        "exp": "semester"
+                  },
+                  {
+                        "sv": "projektet",
+                        "de": "Projekt",
+                        "hint": "Arbeit",
+                        "exp": "projekt"
+                  },
+                  {
+                        "sv": "säga upp sig",
+                        "de": "kündigen",
+                        "hint": "Job",
+                        "exp": "uppsägning"
+                  }
+            ]
+      },
+      {
+            "id": 37,
+            "level": "B1",
+            "title": "Gefühle & Stimmungen",
+            "items": [
+                  {
+                        "sv": "lycklig",
+                        "de": "glücklich",
+                        "hint": "Emotion",
+                        "exp": "lycklig"
+                  },
+                  {
+                        "sv": "Jag är upprymd",
+                        "de": "Ich bin aufgeregt",
+                        "hint": "Emotion",
+                        "exp": "upprymd"
+                  },
+                  {
+                        "sv": "uttråkad",
+                        "de": "sich langweilen",
+                        "hint": "Stimmung",
+                        "exp": "tråkigt"
+                  },
+                  {
+                        "sv": "förvånad",
+                        "de": "überrascht",
+                        "hint": "Reaktion",
+                        "exp": "förvånad"
+                  },
+                  {
+                        "sv": "ledsen",
+                        "de": "traurig",
+                        "hint": "Emotion",
+                        "exp": "ledsen"
+                  },
+                  {
+                        "sv": "arg",
+                        "de": "wütend",
+                        "hint": "Ärger",
+                        "exp": "arg"
+                  },
+                  {
+                        "sv": "vara rädd",
+                        "de": "Angst haben",
+                        "hint": "Furcht",
+                        "exp": "rädd"
+                  },
+                  {
+                        "sv": "hoppas",
+                        "de": "hoffen",
+                        "hint": "Zuversicht",
+                        "exp": "hoppas"
+                  },
+                  {
+                        "sv": "stolt",
+                        "de": "stolz",
+                        "hint": "Anerkennung",
+                        "exp": "stolt"
+                  },
+                  {
+                        "sv": "sakna",
+                        "de": "vermissen",
+                        "hint": "Sehnsucht",
+                        "exp": "sakna"
+                  }
+            ]
+      },
+      {
+            "id": 38,
+            "level": "B1",
+            "title": "Partizipien & Verlaufsform",
+            "items": [
+                  {
+                        "sv": "hålla på att göra något",
+                        "de": "gerade etwas tun",
+                        "hint": "Verlauf",
+                        "exp": "hålla på"
+                  },
+                  {
+                        "sv": "gående",
+                        "de": "gehend",
+                        "hint": "Bewegung",
+                        "exp": "gå"
+                  },
+                  {
+                        "sv": "talande",
+                        "de": "sprechend",
+                        "hint": "Sprache",
+                        "exp": "tala"
+                  },
+                  {
+                        "sv": "vaknande",
+                        "de": "aufwachend",
+                        "hint": "Routine",
+                        "exp": "vakna"
+                  },
+                  {
+                        "sv": "arbetande",
+                        "de": "arbeitend",
+                        "hint": "Arbeit",
+                        "exp": "arbeta"
+                  },
+                  {
+                        "sv": "skrivande",
+                        "de": "schreibend",
+                        "hint": "Text",
+                        "exp": "skriva"
+                  },
+                  {
+                        "sv": "förra veckan",
+                        "de": "letzte Woche",
+                        "hint": "Zeit",
+                        "exp": "vecka"
+                  },
+                  {
+                        "sv": "vetande",
+                        "de": "wissend",
+                        "hint": "Wissen",
+                        "exp": "veta"
+                  },
+                  {
+                        "sv": "återvändande",
+                        "de": "zurückkehrend",
+                        "hint": "Rückkehr",
+                        "exp": "återvända"
+                  },
+                  {
+                        "sv": "väntande",
+                        "de": "wartend",
+                        "hint": "Warten",
+                        "exp": "vänta"
+                  }
+            ]
+      },
+      {
+            "id": 39,
+            "level": "B1",
+            "title": "Konnektoren",
+            "items": [
+                  {
+                        "sv": "eftersom / för att",
+                        "de": "weil",
+                        "hint": "Grund",
+                        "exp": "eftersom"
+                  },
+                  {
+                        "sv": "därför",
+                        "de": "deshalb",
+                        "hint": "Folge",
+                        "exp": "därför"
+                  },
+                  {
+                        "sv": "men",
+                        "de": "aber",
+                        "hint": "Gegensatz",
+                        "exp": "men"
+                  },
+                  {
+                        "sv": "trots",
+                        "de": "trotz",
+                        "hint": "Konzessiv",
+                        "exp": "trots"
+                  },
+                  {
+                        "sv": "dock / emellertid",
+                        "de": "jedoch",
+                        "hint": "Gegensatz",
+                        "exp": "dock"
+                  },
+                  {
+                        "sv": "tvärtom",
+                        "de": "im Gegenteil",
+                        "hint": "Korrektur",
+                        "exp": "tvärtom"
+                  },
+                  {
+                        "sv": "dessutom",
+                        "de": "außerdem",
+                        "hint": "Plus",
+                        "exp": "dessutom"
+                  },
+                  {
+                        "sv": "medan",
+                        "de": "während",
+                        "hint": "Zeit",
+                        "exp": "medan"
+                  },
+                  {
+                        "sv": "både ... och ...",
+                        "de": "sowohl ... als auch",
+                        "hint": "Paar",
+                        "exp": "både"
+                  },
+                  {
+                        "sv": "eller",
+                        "de": "oder",
+                        "hint": "Alternative",
+                        "exp": "eller"
+                  }
+            ]
+      },
+      {
+            "id": 40,
+            "level": "B1",
+            "title": "Kultur & Alltagsausdrücke",
+            "items": [
+                  {
+                        "sv": "Bra jobbat!",
+                        "de": "Gute Arbeit",
+                        "hint": "Lob",
+                        "exp": "arbete"
+                  },
+                  {
+                        "sv": "Grattis!",
+                        "de": "Gratulation!",
+                        "hint": "Lob",
+                        "exp": "grattis"
+                  },
+                  {
+                        "sv": "Lycka till!",
+                        "de": "Viel Glück!",
+                        "hint": "Wunsch",
+                        "exp": "lycka"
+                  },
+                  {
+                        "sv": "Som tur är",
+                        "de": "Zum Glück",
+                        "hint": "Erleichterung",
+                        "exp": "tur"
+                  },
+                  {
+                        "sv": "Allt gott!",
+                        "de": "Alles Gute!",
+                        "hint": "Anlass",
+                        "exp": "gott"
+                  },
+                  {
+                        "sv": "Skål!",
+                        "de": "Prost!",
+                        "hint": "Anstoßen",
+                        "exp": "skål"
+                  },
+                  {
+                        "sv": "Förlåt",
+                        "de": "Entschuldige",
+                        "hint": "Kurz",
+                        "exp": "ursäkt"
+                  },
+                  {
+                        "sv": "Okej",
+                        "de": "OK",
+                        "hint": "Zustimmung",
+                        "exp": "okej"
+                  },
+                  {
+                        "sv": "Självklart",
+                        "de": "Natürlich",
+                        "hint": "Zusage",
+                        "exp": "självklar"
+                  },
+                  {
+                        "sv": "Kom igen!",
+                        "de": "Komm schon!",
+                        "hint": "Interjektion",
+                        "exp": "kom"
+                  }
+            ]
+      },
+      {
+            "id": 41,
+            "level": "B2",
+            "title": "Modalität & Nebensätze",
+            "items": [
+                  {
+                        "sv": "Jag tror att det stämmer",
+                        "de": "Ich glaube, dass es wahr ist",
+                        "hint": "Meinung",
+                        "exp": "sant"
+                  },
+                  {
+                        "sv": "Jag hoppas att han kommer",
+                        "de": "Ich hoffe, dass er kommt",
+                        "hint": "Hoffnung",
+                        "exp": "hoppas"
+                  },
+                  {
+                        "sv": "Det är viktigt att du lär dig",
+                        "de": "Es ist wichtig, dass du lernst",
+                        "hint": "Wertung",
+                        "exp": "lära"
+                  },
+                  {
+                        "sv": "Jag betvivlar att de har rätt",
+                        "de": "Ich bezweifle, dass sie recht haben",
+                        "hint": "Zweifel",
+                        "exp": "tvivel"
+                  },
+                  {
+                        "sv": "Även om det är sent",
+                        "de": "Obwohl es spät ist",
+                        "hint": "Konzessiv",
+                        "exp": "även om"
+                  },
+                  {
+                        "sv": "Innan han kommer fram",
+                        "de": "Bevor er ankommt",
+                        "hint": "Zeit",
+                        "exp": "innan"
+                  },
+                  {
+                        "sv": "Om det inte regnar",
+                        "de": "Es sei denn, es regnet",
+                        "hint": "Ausnahme",
+                        "exp": "undantag"
+                  },
+                  {
+                        "sv": "Jag tror att vi är redo",
+                        "de": "Ich glaube, dass wir bereit sind",
+                        "hint": "Sicherheit",
+                        "exp": "redo"
+                  },
+                  {
+                        "sv": "Jag tror inte att han vet",
+                        "de": "Ich glaube nicht, dass er es weiß",
+                        "hint": "Zweifel",
+                        "exp": "veta"
+                  },
+                  {
+                        "sv": "Lycka till med det",
+                        "de": "Viel Glück dabei",
+                        "hint": "Wunsch",
+                        "exp": "lycka"
+                  }
+            ]
+      },
+      {
+            "id": 42,
+            "level": "B2",
+            "title": "Passiv (s-Passiv & bli)",
+            "items": [
+                  {
+                        "sv": "Brevet skrevs igår",
+                        "de": "Dieser Brief wurde gestern geschrieben",
+                        "hint": "s-Passiv",
+                        "exp": "brev"
+                  },
+                  {
+                        "sv": "läsas",
+                        "de": "gelesen werden",
+                        "hint": "Passiv",
+                        "exp": "läsa"
+                  },
+                  {
+                        "sv": "Här talas svenska",
+                        "de": "Hier wird Schwedisch gesprochen",
+                        "hint": "Unpersönlich",
+                        "exp": "svenska"
+                  },
+                  {
+                        "sv": "Bron byggs",
+                        "de": "Die Brücke wird gebaut",
+                        "hint": "Passiv",
+                        "exp": "bro"
+                  },
+                  {
+                        "sv": "Problemet måste lösas",
+                        "de": "Das Problem muss gelöst werden",
+                        "hint": "Pflicht",
+                        "exp": "problem"
+                  },
+                  {
+                        "sv": "Dörren är stängd",
+                        "de": "Die Tür ist geschlossen",
+                        "hint": "Zustand",
+                        "exp": "dörr"
+                  },
+                  {
+                        "sv": "Det är känt för alla",
+                        "de": "Es ist allen bekannt",
+                        "hint": "Passiv",
+                        "exp": "känt"
+                  },
+                  {
+                        "sv": "verka / synas",
+                        "de": "scheinen",
+                        "hint": "Verb",
+                        "exp": "verka"
+                  },
+                  {
+                        "sv": "väljas",
+                        "de": "gewählt werden",
+                        "hint": "Passiv",
+                        "exp": "vald"
+                  },
+                  {
+                        "sv": "ställdes in",
+                        "de": "wurde abgesagt",
+                        "hint": "Passiv",
+                        "exp": "inställd"
+                  }
+            ]
+      },
+      {
+            "id": 43,
+            "level": "B2",
+            "title": "Kausativ & Veranlassung",
+            "items": [
+                  {
+                        "sv": "låta göra",
+                        "de": "machen lassen",
+                        "hint": "Kausativ",
+                        "exp": "göra"
+                  },
+                  {
+                        "sv": "lät laga bilen",
+                        "de": "ließ das Auto reparieren",
+                        "hint": "Kausativ",
+                        "exp": "bil"
+                  },
+                  {
+                        "sv": "låta komma",
+                        "de": "kommen lassen",
+                        "hint": "Kausativ",
+                        "exp": "komma"
+                  },
+                  {
+                        "sv": "koka färdigt",
+                        "de": "gar kochen lassen",
+                        "hint": "Kausativ",
+                        "exp": "koka"
+                  },
+                  {
+                        "sv": "visa",
+                        "de": "zeigen",
+                        "hint": "Verb",
+                        "exp": "visa"
+                  },
+                  {
+                        "sv": "tydliggöra",
+                        "de": "deutlich machen",
+                        "hint": "Kausativ",
+                        "exp": "förklara"
+                  },
+                  {
+                        "sv": "låta sätta sig",
+                        "de": "hinsetzen lassen",
+                        "hint": "Kausativ",
+                        "exp": "sätta"
+                  },
+                  {
+                        "sv": "låta bli",
+                        "de": "sein lassen",
+                        "hint": "Verzicht",
+                        "exp": "låta"
+                  },
+                  {
+                        "sv": "meddela",
+                        "de": "Bescheid geben",
+                        "hint": "Info",
+                        "exp": "anmäla"
+                  },
+                  {
+                        "sv": "klippa sig",
+                        "de": "Haare schneiden lassen",
+                        "hint": "Friseur",
+                        "exp": "hår"
+                  }
+            ]
+      },
+      {
+            "id": 44,
+            "level": "B2",
+            "title": "Reflexiv & Reziprok",
+            "items": [
+                  {
+                        "sv": "klä på sig",
+                        "de": "sich anziehen",
+                        "hint": "Reflexiv",
+                        "exp": "klä"
+                  },
+                  {
+                        "sv": "ses",
+                        "de": "einander sehen",
+                        "hint": "Reziprok",
+                        "exp": "se"
+                  },
+                  {
+                        "sv": "enas",
+                        "de": "sich einigen",
+                        "hint": "Reziprok",
+                        "exp": "enas"
+                  },
+                  {
+                        "sv": "tvätta sig",
+                        "de": "sich waschen",
+                        "hint": "Reflexiv",
+                        "exp": "tvätta"
+                  },
+                  {
+                        "sv": "klä av sig",
+                        "de": "sich ausziehen",
+                        "hint": "Reflexiv",
+                        "exp": "klä av"
+                  },
+                  {
+                        "sv": "träffas",
+                        "de": "sich treffen",
+                        "hint": "Reziprok",
+                        "exp": "träffa"
+                  },
+                  {
+                        "sv": "diskutera",
+                        "de": "diskutieren",
+                        "hint": "Verb",
+                        "exp": "debatt"
+                  },
+                  {
+                        "sv": "lära känna varandra",
+                        "de": "einander kennenlernen",
+                        "hint": "Reziprok",
+                        "exp": "känna"
+                  },
+                  {
+                        "sv": "förbereda sig",
+                        "de": "sich vorbereiten",
+                        "hint": "Reflexiv",
+                        "exp": "förbereda"
+                  },
+                  {
+                        "sv": "kramas",
+                        "de": "sich umarmen",
+                        "hint": "Reziprok",
+                        "exp": "krama"
+                  }
+            ]
+      },
+      {
+            "id": 45,
+            "level": "B2",
+            "title": "Nominalisierung & Infinitiv",
+            "items": [
+                  {
+                        "sv": "Att gå upp tidigt är svårt",
+                        "de": "Früh aufzustehen ist schwer",
+                        "hint": "Infinitiv",
+                        "exp": "tidigt"
+                  },
+                  {
+                        "sv": "mitt läsande",
+                        "de": "mein Lesen",
+                        "hint": "Substantiv",
+                        "exp": "läsa"
+                  },
+                  {
+                        "sv": "Din ankomst gladde oss",
+                        "de": "Deine Ankunft hat uns gefreut",
+                        "hint": "Ankunft",
+                        "exp": "ankomst"
+                  },
+                  {
+                        "sv": "Rökning förbjuden",
+                        "de": "Rauchen ist verboten",
+                        "hint": "Verbot",
+                        "exp": "rökning"
+                  },
+                  {
+                        "sv": "att inte gå",
+                        "de": "nicht zu gehen",
+                        "hint": "Verneinung",
+                        "exp": "gå"
+                  },
+                  {
+                        "sv": "utgången",
+                        "de": "Ausgang",
+                        "hint": "Substantiv",
+                        "exp": "utgång"
+                  },
+                  {
+                        "sv": "ingången",
+                        "de": "Eingang",
+                        "hint": "Substantiv",
+                        "exp": "ingång"
+                  },
+                  {
+                        "sv": "blicken",
+                        "de": "Blick",
+                        "hint": "Substantiv",
+                        "exp": "blick"
+                  },
+                  {
+                        "sv": "förståelsen",
+                        "de": "Verständnis",
+                        "hint": "Substantiv",
+                        "exp": "förståelse"
+                  },
+                  {
+                        "sv": "beslutsfattande",
+                        "de": "Entscheidungsfindung",
+                        "hint": "Gehoben",
+                        "exp": "beslut"
+                  }
+            ]
+      },
+      {
+            "id": 46,
+            "level": "B2",
+            "title": "Partizipien & Temporalsätze",
+            "items": [
+                  {
+                        "sv": "Klev in leende",
+                        "de": "Er/Sie trat lächelnd ein",
+                        "hint": "Art",
+                        "exp": "leende"
+                  },
+                  {
+                        "sv": "Så fort du kommer fram, hör av dig",
+                        "de": "Sobald du ankommst, gib Bescheid",
+                        "hint": "Temporal",
+                        "exp": "så fort"
+                  },
+                  {
+                        "sv": "utan att fråga",
+                        "de": "ohne zu fragen",
+                        "hint": "Modal",
+                        "exp": "utan"
+                  },
+                  {
+                        "sv": "Ju mer du tränar, desto bättre",
+                        "de": "Je mehr du trainierar, desto besser",
+                        "hint": "Korrelativ",
+                        "exp": "ju-desto"
+                  },
+                  {
+                        "sv": "springande",
+                        "de": "rennend",
+                        "hint": "Bewegung",
+                        "exp": "springa"
+                  },
+                  {
+                        "sv": "innan man somnar",
+                        "de": "bevor man schläft",
+                        "hint": "Zeit",
+                        "exp": "sova"
+                  },
+                  {
+                        "sv": "under resan",
+                        "de": "während der Reise",
+                        "hint": "Zeit",
+                        "exp": "resa"
+                  },
+                  {
+                        "sv": "när han såg honom",
+                        "de": "als er/sie ihn sah",
+                        "hint": "Wahrnehmung",
+                        "exp": "se"
+                  },
+                  {
+                        "sv": "eftertänksam",
+                        "de": "nachdenkend",
+                        "hint": "Denken",
+                        "exp": "tänka"
+                  },
+                  {
+                        "sv": "utan att vänta",
+                        "de": "ohne zu warten",
+                        "hint": "Modal",
+                        "exp": "genast"
+                  }
+            ]
+      },
+      {
+            "id": 47,
+            "level": "B2",
+            "title": "Nachrichten, Medien & Gesellschaft",
+            "items": [
+                  {
+                        "sv": "nyheter",
+                        "de": "Nachrichten",
+                        "hint": "Medien",
+                        "exp": "nyheter"
+                  },
+                  {
+                        "sv": "miljön",
+                        "de": "Umwelt",
+                        "hint": "Gesellschaft",
+                        "exp": "miljö"
+                  },
+                  {
+                        "sv": "forskningen",
+                        "de": "Forschung",
+                        "hint": "Wissenschaft",
+                        "exp": "studie"
+                  },
+                  {
+                        "sv": "den allmänna opinionen",
+                        "de": "öffentliche Meinung",
+                        "hint": "Öffentlichkeit",
+                        "exp": "opinion"
+                  },
+                  {
+                        "sv": "artikeln",
+                        "de": "Artikel",
+                        "hint": "Presse",
+                        "exp": "artikel"
+                  },
+                  {
+                        "sv": "källan",
+                        "de": "Quelle",
+                        "hint": "Journalismus",
+                        "exp": "källa"
+                  },
+                  {
+                        "sv": "censuren",
+                        "de": "Zensur",
+                        "hint": "Medien",
+                        "exp": "censur"
+                  },
+                  {
+                        "sv": "hållbarheten",
+                        "de": "Nachhaltigkeit",
+                        "hint": "Ökologie",
+                        "exp": "hållbar"
+                  },
+                  {
+                        "sv": "samhället",
+                        "de": "Gesellschaft",
+                        "hint": "Soziologie",
+                        "exp": "samhälle"
+                  },
+                  {
+                        "sv": "sändningen",
+                        "de": "Sendung",
+                        "hint": "Rundfunk",
+                        "exp": "sändning"
+                  }
+            ]
+      },
+      {
+            "id": 48,
+            "level": "B2",
+            "title": "Argumentieren & Diskutieren",
+            "items": [
+                  {
+                        "sv": "Jag håller helt med",
+                        "de": "Da bin ich ganz deiner Meinung",
+                        "hint": "Zustimmung",
+                        "exp": "medhåll"
+                  },
+                  {
+                        "sv": "Å andra sidan",
+                        "de": "Andererseits",
+                        "hint": "Abwägen",
+                        "exp": "sidan"
+                  },
+                  {
+                        "sv": "Jag har en annan åsikt",
+                        "de": "Ich bin anderer Meinung",
+                        "hint": "Widerspruch",
+                        "exp": "annan"
+                  },
+                  {
+                        "sv": "sammanfattningsvis",
+                        "de": "zusammenfassend",
+                        "hint": "Fazit",
+                        "exp": "slutsats"
+                  },
+                  {
+                        "sv": "påstå",
+                        "de": "behaupten",
+                        "hint": "These",
+                        "exp": "påstå"
+                  },
+                  {
+                        "sv": "bevisa",
+                        "de": "beweisen",
+                        "hint": "Argument",
+                        "exp": "bevisa"
+                  },
+                  {
+                        "sv": "till exempel",
+                        "de": "zum Beispiel",
+                        "hint": "Beleg",
+                        "exp": "exempel"
+                  },
+                  {
+                        "sv": "kort sagt",
+                        "de": "kurz gesagt",
+                        "hint": "Kürze",
+                        "exp": "kort"
+                  },
+                  {
+                        "sv": "invända",
+                        "de": "einwenden",
+                        "hint": "Einwand",
+                        "exp": "invändning"
+                  },
+                  {
+                        "sv": "betona",
+                        "de": "betonen",
+                        "hint": "Fokus",
+                        "exp": "betona"
+                  }
+            ]
+      },
+      {
+            "id": 49,
+            "level": "B2",
+            "title": "Redewendungen & Bildsprache",
+            "items": [
+                  {
+                        "sv": "ha ett öga på",
+                        "de": "ein Auge haben auf",
+                        "hint": "Redewendung",
+                        "exp": "öga"
+                  },
+                  {
+                        "sv": "öppna sitt hjärta",
+                        "de": "sein Herz ausschütten",
+                        "hint": "Bildsprache",
+                        "exp": "hjärta"
+                  },
+                  {
+                        "sv": "bryta hjärnan",
+                        "de": "sich den Kopf zerbrechen",
+                        "hint": "Denken",
+                        "exp": "grubbla"
+                  },
+                  {
+                        "sv": "generös",
+                        "de": "großzügig",
+                        "hint": "Redewendung",
+                        "exp": "generös"
+                  },
+                  {
+                        "sv": "missa / förbise",
+                        "de": "entgehen / übersehen",
+                        "hint": "Wahrnehmung",
+                        "exp": "missa"
+                  },
+                  {
+                        "sv": "tjuvlyssna",
+                        "de": "zufällig mithören",
+                        "hint": "Hören",
+                        "exp": "lyssna"
+                  },
+                  {
+                        "sv": "förvirrad",
+                        "de": "verwirrt sein",
+                        "hint": "Gedanken",
+                        "exp": "förvirrad"
+                  },
+                  {
+                        "sv": "trivas",
+                        "de": "sich wohlfühlen",
+                        "hint": "Gefühl",
+                        "exp": "trivas"
+                  },
+                  {
+                        "sv": "ta orden ur munnen",
+                        "de": "das Wort aus dem Mund nehmen",
+                        "hint": "Gespräch",
+                        "exp": "ord"
+                  },
+                  {
+                        "sv": "högfärdig",
+                        "de": "hochnäsig sein",
+                        "hint": "Haltung",
+                        "exp": "arrogant"
+                  }
+            ]
+      },
+      {
+            "id": 50,
+            "level": "B2",
+            "title": "Abschlusstest: Stil & Satzbau",
+            "items": [
+                  {
+                        "sv": "Ju förr vi börjar, desto bättre",
+                        "de": "Je früher wir anfangen, desto besser",
+                        "hint": "Korrelativ",
+                        "exp": "förr"
+                  },
+                  {
+                        "sv": "Han ska redan ha kommit fram",
+                        "de": "Er soll schon angekommen sein",
+                        "hint": "Bericht",
+                        "exp": "ankommen"
+                  },
+                  {
+                        "sv": "Vi tar upp ämnet senare",
+                        "de": "Wir greifen das Thema später auf",
+                        "hint": "Gehoben",
+                        "exp": "ämne"
+                  },
+                  {
+                        "sv": "Hjärtliga gratulationer!",
+                        "de": "Herzlichen Glückwunsch",
+                        "hint": "Abschluss",
+                        "exp": "gratulation"
+                  },
+                  {
+                        "sv": "tveksam / ifrågasatt",
+                        "de": "fraglich / betreffend",
+                        "hint": "Stil",
+                        "exp": "tveksam"
+                  },
+                  {
+                        "sv": "väcka uppmärksamhet",
+                        "de": "Aufmerksamkeit erregen",
+                        "hint": "Fokus",
+                        "exp": "uppmärksamhet"
+                  },
+                  {
+                        "sv": "bidra",
+                        "de": "einen Beitrag leisten",
+                        "hint": "Mitwirkung",
+                        "exp": "bidrag"
+                  },
+                  {
+                        "sv": "prioritera",
+                        "de": "Priorität einräumen",
+                        "hint": "Planung",
+                        "exp": "prioritet"
+                  },
+                  {
+                        "sv": "ta hänsyn till",
+                        "de": "berücksichtigen",
+                        "hint": "Abwägung",
+                        "exp": "hänsyn"
+                  },
+                  {
+                        "sv": "slutligen",
+                        "de": "letztendlich",
+                        "hint": "Fazit",
+                        "exp": "slut"
+                  }
+            ]
+      }
+];
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items);
+    const DE_POOL = Array.from(new Set(ALL_ITEMS.map(x => x.de)));
+    const SV_POOL = Array.from(new Set(ALL_ITEMS.map(x => x.sv)));
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [], activeSpeakTrigger = null;
+    function refreshVoices() { if (ttsSupported) availableVoices = window.speechSynthesis.getVoices() || []; }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) { const el = document.getElementById("ttsStatus"); if (el) el.textContent = msg || ""; }
+    function clearSpeakingButtons() { document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking")); activeSpeakTrigger = null; }
+    function stopSpeaking() { if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} } clearSpeakingButtons(); setTtsStatus(""); }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus(lang.startsWith("sv") ? "Lese Schwedisch vor..." : "Lese Deutsch vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang; utter.rate = lang.startsWith("sv") ? 0.94 : 1.0;
+      const voice = pickVoice(lang); if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
+      return copy;
+    }
+    function getLessonTargetCount(lesson) { return lesson.id === 4 ? lesson.items.length : Math.min(LESSON_SIZE, lesson.items.length); }
+    function buildLessonSession(lesson) {
+      const limit = getLessonTargetCount(lesson);
+      return shuffleArray(lesson.items).slice(0, limit).map(item => {
+        const svToDe = Math.random() < 0.5;
+        const prompt = svToDe ? `Was bedeutet '${item.sv}'?` : `Wie heißt '${item.de}' auf Schwedisch?`;
+        const directionLabel = svToDe ? "SV → DE" : "DE → SV";
+        const correctAnswer = svToDe ? item.de : item.sv;
+        const optLang = svToDe ? "DE" : "SV";
+        const pool = svToDe ? DE_POOL : SV_POOL;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { sv: item.sv, de: item.de, q: prompt, directionLabel, hint: item.hint, exp: item.exp, optLang, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+    const STORAGE_KEY = "schwedisch_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) {
+      const expected = getLessonTargetCount(lesson);
+      if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== expected) state.sessionQuestions = buildLessonSession(lesson);
+    }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.level === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons(), current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid"); grid.innerHTML = "";
+      const filtered = getFilteredLessons(), currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id], denom = getLessonTargetCount(lesson);
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.level}</span><span>${isCompleted ? `✓ ${best ?? ""}/${denom}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, level) { el.className = `level-badge lvl-${level}`; el.textContent = level; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex]; ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView"), summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentLevelBadge"), lesson.level);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none"; summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryLevelBadge"), lesson.level);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        const ratio = state.currentSessionScore / totalQ;
+        document.getElementById("summaryMessage").textContent = ratio === 1 ? `Perfekt! Alle ${totalQ} Fragen richtig.` : (ratio < 0.5 ? "Tipp: Wiederhole die Lektion für eine neue Zufallsrunde." : "Gut gemacht!");
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block"; summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.level} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => { const isSv = qObj.directionLabel === "SV → DE"; speakSingleText(isSv ? qObj.sv : qObj.de, isSv ? "sv-SE" : "de-DE", speakQBtn); };
+      const optionsList = document.getElementById("optionsList"); optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div"); row.className = "option-row";
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button"); speakOptBtn.type = "button"; speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, qObj.optLang === "SV" ? "sv-SE" : "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return; state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex], isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox"), feedbackTitle = document.getElementById("feedbackTitle");
+      const feedbackExplain = document.getElementById("feedbackExplain"), speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      feedbackBox.classList.add("show");
+      if (isCorrect) { state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1; feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)"; }
+      else { state.streak = 0; feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`; }
+      feedbackExplain.textContent = `${qObj.sv} = ${qObj.de} · ${qObj.exp}`;
+      speakFeedbackBtn.onclick = () => speakSingleText(qObj.sv, "sv-SE", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking(); const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking(); if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false;
+      state.currentSessionScore = 0; state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#levelFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking(); document.querySelectorAll("#levelFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.level; ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Fortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#levelFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.level === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()]; if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+</body>
+</html>

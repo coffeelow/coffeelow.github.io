@@ -1,0 +1,3827 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vietnamesisch Lernen — 50 Multiple-Choice-Lektionen</title>
+  <style>
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #273549; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #da251d; --accent-hover: #b91c1c;
+      --success: #22c55e; --error: #f43f5e; --warning: #fcd116;
+      --border: #334155; --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(135deg, #0b1120 0%, #7f1d1d 55%, #0f172a 100%);
+      color: var(--text); min-height: 100vh; line-height: 1.5;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 24px 18px 56px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+      background: rgba(30, 41, 59, 0.9); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px;
+      margin-bottom: 20px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .flag-badge {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: #da251d;
+      border: 1px solid rgba(255, 255, 255, 0.25); display: grid; place-items: center;
+      font-size: 18px; font-weight: 800; color: #fcd116;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65); box-shadow: 0 4px 14px rgba(218, 37, 29, 0.4);
+    }
+    .brand h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .stats-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .stat-pill {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 8px 14px; font-size: 0.85rem; display: flex; align-items: center; gap: 6px;
+    }
+    .stat-pill strong { color: #fff; }
+    .progress-wrap {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 20px; margin-bottom: 22px;
+    }
+    .progress-header { display: flex; justify-content: space-between; font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .progress-track { width: 100%; height: 10px; background: #0f172a; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #da251d, #fcd116, #da251d); transition: width 0.35s ease; }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; transition: all 0.18s ease; font-weight: 600; }
+    .btn-filter { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-filter:hover, .btn-filter.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); padding: 8px 14px; font-size: 0.85rem; }
+    .btn-secondary:hover { background: #334155; }
+    .btn-speak {
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 7px 13px; font-size: 0.84rem; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-speak:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+    .btn-speak.speaking { background: #0284c7; color: #fff; border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25); }
+    .lesson-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px;
+      margin-bottom: 24px; max-height: 250px; overflow-y: auto; padding: 12px;
+      background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .lesson-chip {
+      text-align: left; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .lesson-chip:hover { border-color: #64748b; transform: translateY(-1px); }
+    .lesson-chip.current { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+    .lesson-chip.completed { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.12); }
+    .chip-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--muted); }
+    .chip-title { font-size: 0.86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quiz-card {
+      background: rgba(30, 41, 59, 0.94); border: 1px solid var(--border); border-radius: 18px;
+      padding: 28px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    }
+    .lesson-meta {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .level-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .lvl-A1 { background: rgba(34, 197, 94, 0.18); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .lvl-A2 { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .lvl-B1 { background: rgba(250, 204, 21, 0.18); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.4); }
+    .lvl-B2 { background: rgba(244, 63, 94, 0.18); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+    .question-counter { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+    .question-box { margin-bottom: 22px; }
+    .question-top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .question-prompt-label { font-size: 0.85rem; color: #fde047; font-weight: 600; }
+    .question-text { font-size: 1.35rem; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .question-hint { font-size: 0.9rem; color: var(--muted); }
+    .tts-status { font-size: 0.8rem; color: var(--muted); margin-top: 6px; min-height: 1.1em; }
+    .options-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .option-row { display: flex; align-items: stretch; gap: 8px; }
+    .option-btn {
+      flex: 1; background: var(--surface-2); border: 2px solid var(--border); color: var(--text);
+      padding: 15px 16px; border-radius: 12px; text-align: left; font-size: 1rem; display: flex; align-items: center; gap: 12px;
+    }
+    .option-btn:hover:not(:disabled) { border-color: #fcd116; background: #334155; }
+    .option-key {
+      width: 28px; height: 28px; border-radius: 8px; background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 0.82rem; font-weight: 700; flex-shrink: 0;
+    }
+    .option-btn.correct { background: rgba(34, 197, 94, 0.2); border-color: var(--success); color: #dcfce7; }
+    .option-btn.wrong { background: rgba(244, 63, 94, 0.2); border-color: var(--error); color: #ffe4e6; }
+    .option-speak-btn {
+      background: var(--surface-2); border: 2px solid var(--border); color: #7dd3fc;
+      width: 48px; border-radius: 12px; display: grid; place-items: center; font-size: 1rem; flex-shrink: 0;
+    }
+    .option-speak-btn:hover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); color: #fff; }
+    .option-speak-btn.speaking { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .feedback-box { display: none; padding: 16px 18px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); }
+    .feedback-box.show { display: block; }
+    .feedback-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .feedback-title { font-weight: 700; font-size: 1rem; }
+    .feedback-title.ok { color: #4ade80; }
+    .feedback-title.err { color: #fb7185; }
+    .feedback-explain { color: #cbd5e1; font-size: 0.93rem; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn-primary { background: var(--accent); color: #fff; padding: 11px 22px; font-size: 0.95rem; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .summary-box { display: none; text-align: center; padding: 24px 12px; }
+    .summary-box.show { display: block; }
+    .summary-score { font-size: 2.4rem; font-weight: 800; color: #4ade80; margin: 10px 0; }
+    @media (max-width: 640px) { .quiz-card { padding: 20px; } .question-text { font-size: 1.15rem; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="flag-badge">★</div>
+        <div>
+          <h1>Vietnamesisch Lernen mit Multiple Choice</h1>
+          <p>50 Lektionen (A1–B2) · je 10 Vokabeln (Lektion 4: 20 Zahlen) · zufällig VI↔DE</p>
+        </div>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-pill">Lektionen: <strong id="completedCount">0</strong> / 50</div>
+        <div class="stat-pill">Gesamtpunkte: <strong id="totalScore">0</strong></div>
+        <div class="stat-pill">Serie: <strong id="streakCount">0</strong></div>
+      </div>
+    </header>
+    <div class="progress-wrap">
+      <div class="progress-header"><span>Kursfortschritt</span><span id="progressPercent">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    <div class="controls-row">
+      <div class="filter-group" id="levelFilters">
+        <button class="btn-filter active" data-level="ALL">Alle (1–50)</button>
+        <button class="btn-filter" data-level="A1">A1 (1–15)</button>
+        <button class="btn-filter" data-level="A2">A2 (16–28)</button>
+        <button class="btn-filter" data-level="B1">B1 (29–40)</button>
+        <button class="btn-filter" data-level="B2">B2 (41–50)</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <button class="btn-secondary" id="stopSpeakBtn">⏹ Stopp</button>
+        <button class="btn-secondary" id="resetProgressBtn">Fortschritt zurücksetzen</button>
+      </div>
+    </div>
+    <div class="lesson-grid" id="lessonGrid"></div>
+    <main class="quiz-card">
+      <div class="lesson-meta">
+        <div>
+          <span class="level-badge lvl-A1" id="currentLevelBadge">A1</span>
+          <strong id="currentLessonTitle" style="margin-left: 10px; font-size: 1.05rem;">Lektion 1</strong>
+        </div>
+        <div class="question-counter" id="questionCounter">Frage 1 von 10</div>
+      </div>
+      <div id="quizActiveView">
+        <div class="question-box">
+          <div class="question-top-bar">
+            <div class="question-prompt-label" id="questionTypeLabel">Übersetzung &amp; Wortschatz</div>
+            <button type="button" class="btn-speak" id="speakQuestionBtn">🔊 Vorlesen</button>
+          </div>
+          <div class="question-text" id="questionText">Wird geladen...</div>
+          <div class="question-hint" id="questionHint"></div>
+          <div class="tts-status" id="ttsStatus"></div>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+        <div class="feedback-box" id="feedbackBox">
+          <div class="feedback-header">
+            <div class="feedback-title" id="feedbackTitle"></div>
+            <button type="button" class="btn-speak" id="speakFeedbackBtn">🔊 Lösung vorlesen</button>
+          </div>
+          <div class="feedback-explain" id="feedbackExplain"></div>
+        </div>
+        <div class="card-actions">
+          <button class="btn-secondary" id="prevLessonBtn">← Vorherige Lektion</button>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn-primary" id="nextQuestionBtn" disabled>Nächste Frage →</button>
+          </div>
+        </div>
+      </div>
+      <div class="summary-box" id="summaryView">
+        <span class="level-badge lvl-A1" id="summaryLevelBadge">A1</span>
+        <h2 style="margin-top: 12px;" id="summaryTitle">Lektion abgeschlossen!</h2>
+        <div class="summary-score" id="summaryScore">0 / 10</div>
+        <p style="color: var(--muted); margin-bottom: 22px;" id="summaryMessage">Gut gemacht!</p>
+        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;">
+          <button class="btn-secondary" id="repeatLessonBtn">Lektion wiederholen</button>
+          <button class="btn-primary" id="nextLessonBtn">Nächste Lektion →</button>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    const LESSON_SIZE = 10;
+    const LESSONS = [
+      {
+            "id": 1,
+            "level": "A1",
+            "title": "Begrüßung & Verabschiedung",
+            "items": [
+                  {
+                        "vi": "Xin chào!",
+                        "de": "Hallo",
+                        "hint": "Alltag",
+                        "exp": "Standardbegrüßung."
+                  },
+                  {
+                        "vi": "Chào buổi sáng",
+                        "de": "Guten Morgen",
+                        "hint": "Vormittag",
+                        "exp": "buổi sáng = Morgen."
+                  },
+                  {
+                        "vi": "Chào buổi chiều",
+                        "de": "Guten Tag / Nachmittag",
+                        "hint": "Nachmittag",
+                        "exp": "buổi chiều = Nachmittag."
+                  },
+                  {
+                        "vi": "Chào buổi tối",
+                        "de": "Guten Abend / Gute Nacht",
+                        "hint": "Abend/Nacht",
+                        "exp": "buổi tối = Abend."
+                  },
+                  {
+                        "vi": "Tạm biệt!",
+                        "de": "Auf Wiedersehen",
+                        "hint": "Abschied",
+                        "exp": "Tạm biệt = Tschüss."
+                  },
+                  {
+                        "vi": "Hẹn gặp lại!",
+                        "de": "Bis später / Bis bald",
+                        "hint": "Locker",
+                        "exp": "Hẹn gặp lại = bis dann."
+                  },
+                  {
+                        "vi": "Hẹn sớm gặp lại!",
+                        "de": "Bis bald",
+                        "hint": "Abschied",
+                        "exp": "sớm = bald."
+                  },
+                  {
+                        "vi": "Hẹn gặp ngày mai!",
+                        "de": "Bis morgen",
+                        "hint": "Zeit",
+                        "exp": "ngày mai = morgen."
+                  },
+                  {
+                        "vi": "Gặp nhau sau nhé!",
+                        "de": "Wir sehen uns",
+                        "hint": "Umgangssprache",
+                        "exp": "nhé = locker."
+                  },
+                  {
+                        "vi": "Chúc đi đường bình an!",
+                        "de": "Gute Reise",
+                        "hint": "Reise",
+                        "exp": "bình an = sicher."
+                  }
+            ]
+      },
+      {
+            "id": 2,
+            "level": "A1",
+            "title": "Vorstellen & Höflichkeit",
+            "items": [
+                  {
+                        "vi": "Tôi tên là Minh",
+                        "de": "Ich heiße Minh",
+                        "hint": "Name",
+                        "exp": "tên là = heißen."
+                  },
+                  {
+                        "vi": "Bạn tên là gì?",
+                        "de": "Wie heißt du?",
+                        "hint": "Informell",
+                        "exp": "gì = was."
+                  },
+                  {
+                        "vi": "Rất vui được gặp bạn",
+                        "de": "Freut mich",
+                        "hint": "Kennenlernen",
+                        "exp": "Rất vui = sehr erfreut."
+                  },
+                  {
+                        "vi": "Làm ơn",
+                        "de": "Bitte",
+                        "hint": "Höflichkeit",
+                        "exp": "Làm ơn = bitte."
+                  },
+                  {
+                        "vi": "Cảm ơn",
+                        "de": "Danke",
+                        "hint": "Dank",
+                        "exp": "Cảm ơn = danke."
+                  },
+                  {
+                        "vi": "Không có gì",
+                        "de": "Bitte sehr / Gern geschehen",
+                        "hint": "Antwort",
+                        "exp": "Antwort auf cảm ơn."
+                  },
+                  {
+                        "vi": "Xin lỗi",
+                        "de": "Entschuldigung",
+                        "hint": "Höflich",
+                        "exp": "Entschuldigung / Nachfrage."
+                  },
+                  {
+                        "vi": "Tôi rất tiếc",
+                        "de": "Es tut mir leid",
+                        "hint": "Bedauern",
+                        "exp": "tiếc = bedauern."
+                  },
+                  {
+                        "vi": "Tôi là người Đức",
+                        "de": "Ich bin Deutscher / Deutsche",
+                        "hint": "Herkunft",
+                        "exp": "người Đức = Deutscher."
+                  },
+                  {
+                        "vi": "Bạn đến từ đâu?",
+                        "de": "Woher kommst du?",
+                        "hint": "Herkunft",
+                        "exp": "từ đâu = woher."
+                  }
+            ]
+      },
+      {
+            "id": 3,
+            "level": "A1",
+            "title": "Alphabet & Töne",
+            "items": [
+                  {
+                        "vi": "Dấu sắc (´)",
+                        "de": "steigender Ton (wie Frage)",
+                        "hint": "Ton 1",
+                        "exp": "Klingt nach oben."
+                  },
+                  {
+                        "vi": "Dấu huyền (`)",
+                        "de": "fallender Ton",
+                        "hint": "Ton 2",
+                        "exp": "Klingt nach unten."
+                  },
+                  {
+                        "vi": "Dấu hỏi (?)",
+                        "de": "fallend-steigender Ton",
+                        "hint": "Ton 3",
+                        "exp": "Dip/Fragekurve."
+                  },
+                  {
+                        "vi": "Dấu ngã (~)",
+                        "de": "gebrochener Ton (Nord)",
+                        "hint": "Ton 4",
+                        "exp": "Mit Kehlkopfverschluss."
+                  },
+                  {
+                        "vi": "Dấu nặng (.)",
+                        "de": "tiefer kurzer Ton",
+                        "hint": "Ton 5",
+                        "exp": "Kurz und abgesetzt."
+                  },
+                  {
+                        "vi": "Đ / đ",
+                        "de": "d (wie dt. d)",
+                        "hint": "Konsonant",
+                        "exp": "Normales d."
+                  },
+                  {
+                        "vi": "D / d",
+                        "de": "j/z (Nord: s, Süd: j)",
+                        "hint": "Konsonant",
+                        "exp": "Regional unterschiedlich."
+                  },
+                  {
+                        "vi": "Ph / ph",
+                        "de": "f (wie dt. f)",
+                        "hint": "Digraph",
+                        "exp": "Entspricht f."
+                  },
+                  {
+                        "vi": "Kh / kh",
+                        "de": "rachenhaftes ch",
+                        "hint": "Digraph",
+                        "exp": "Wie ch in Buch."
+                  },
+                  {
+                        "vi": "Ng / ngh",
+                        "de": "ng (wie singen)",
+                        "hint": "Digraph",
+                        "exp": "ngh steht vor e, i, ê."
+                  }
+            ]
+      },
+      {
+            "id": 4,
+            "level": "A1",
+            "title": "Zahlen 1 bis 20",
+            "items": [
+                  {
+                        "vi": "một",
+                        "de": "eins",
+                        "hint": "1",
+                        "exp": "1"
+                  },
+                  {
+                        "vi": "hai",
+                        "de": "zwei",
+                        "hint": "2",
+                        "exp": "2"
+                  },
+                  {
+                        "vi": "ba",
+                        "de": "drei",
+                        "hint": "3",
+                        "exp": "3"
+                  },
+                  {
+                        "vi": "bốn",
+                        "de": "vier",
+                        "hint": "4",
+                        "exp": "4"
+                  },
+                  {
+                        "vi": "năm",
+                        "de": "fünf",
+                        "hint": "5",
+                        "exp": "5"
+                  },
+                  {
+                        "vi": "sáu",
+                        "de": "sechs",
+                        "hint": "6",
+                        "exp": "6"
+                  },
+                  {
+                        "vi": "bảy",
+                        "de": "sieben",
+                        "hint": "7",
+                        "exp": "7"
+                  },
+                  {
+                        "vi": "tám",
+                        "de": "acht",
+                        "hint": "8",
+                        "exp": "8"
+                  },
+                  {
+                        "vi": "chín",
+                        "de": "neun",
+                        "hint": "9",
+                        "exp": "9"
+                  },
+                  {
+                        "vi": "mười",
+                        "de": "zehn",
+                        "hint": "10",
+                        "exp": "10"
+                  },
+                  {
+                        "vi": "mười một",
+                        "de": "elf",
+                        "hint": "11",
+                        "exp": "11"
+                  },
+                  {
+                        "vi": "mười hai",
+                        "de": "zwölf",
+                        "hint": "12",
+                        "exp": "12"
+                  },
+                  {
+                        "vi": "mười ba",
+                        "de": "dreizehn",
+                        "hint": "13",
+                        "exp": "13"
+                  },
+                  {
+                        "vi": "mười bốn",
+                        "de": "vierzehn",
+                        "hint": "14",
+                        "exp": "14"
+                  },
+                  {
+                        "vi": "mười lăm",
+                        "de": "fünfzehn",
+                        "hint": "15",
+                        "exp": "15"
+                  },
+                  {
+                        "vi": "mười sáu",
+                        "de": "sechzehn",
+                        "hint": "16",
+                        "exp": "16"
+                  },
+                  {
+                        "vi": "mười bảy",
+                        "de": "siebzehn",
+                        "hint": "17",
+                        "exp": "17"
+                  },
+                  {
+                        "vi": "mười tám",
+                        "de": "achtzehn",
+                        "hint": "18",
+                        "exp": "18"
+                  },
+                  {
+                        "vi": "mười chín",
+                        "de": "neunzehn",
+                        "hint": "19",
+                        "exp": "19"
+                  },
+                  {
+                        "vi": "hai mươi",
+                        "de": "zwanzig",
+                        "hint": "20",
+                        "exp": "20"
+                  }
+            ]
+      },
+      {
+            "id": 5,
+            "level": "A1",
+            "title": "Farben",
+            "items": [
+                  {
+                        "vi": "đỏ",
+                        "de": "rot",
+                        "hint": "Farbe",
+                        "exp": "rot"
+                  },
+                  {
+                        "vi": "trắng",
+                        "de": "weiß",
+                        "hint": "Farbe",
+                        "exp": "weiß"
+                  },
+                  {
+                        "vi": "xanh dương",
+                        "de": "blau",
+                        "hint": "Farbe",
+                        "exp": "blau"
+                  },
+                  {
+                        "vi": "xanh lá cây",
+                        "de": "grün",
+                        "hint": "Farbe",
+                        "exp": "grün"
+                  },
+                  {
+                        "vi": "vàng",
+                        "de": "gelb",
+                        "hint": "Farbe",
+                        "exp": "gelb"
+                  },
+                  {
+                        "vi": "đen",
+                        "de": "schwarz",
+                        "hint": "Farbe",
+                        "exp": "schwarz"
+                  },
+                  {
+                        "vi": "tím",
+                        "de": "lila / violett",
+                        "hint": "Farbe",
+                        "exp": "violett"
+                  },
+                  {
+                        "vi": "xám",
+                        "de": "grau",
+                        "hint": "Farbe",
+                        "exp": "grau"
+                  },
+                  {
+                        "vi": "cam",
+                        "de": "orange",
+                        "hint": "Farbe",
+                        "exp": "orange"
+                  },
+                  {
+                        "vi": "hồng",
+                        "de": "rosa",
+                        "hint": "Farbe",
+                        "exp": "rosa"
+                  }
+            ]
+      },
+      {
+            "id": 6,
+            "level": "A1",
+            "title": "Ja, Nein & Grundfragen",
+            "items": [
+                  {
+                        "vi": "Vâng / Có",
+                        "de": "Ja",
+                        "hint": "Zustimmung",
+                        "exp": "ja"
+                  },
+                  {
+                        "vi": "Không",
+                        "de": "Nein",
+                        "hint": "Ablehnung",
+                        "exp": "nein"
+                  },
+                  {
+                        "vi": "Cái gì?",
+                        "de": "Was?",
+                        "hint": "Frage",
+                        "exp": "was"
+                  },
+                  {
+                        "vi": "Ở đâu?",
+                        "de": "Wo?",
+                        "hint": "Frage",
+                        "exp": "wo"
+                  },
+                  {
+                        "vi": "Tôi không hiểu",
+                        "de": "Ich verstehe nicht",
+                        "hint": "Verständnis",
+                        "exp": "không hiểu"
+                  },
+                  {
+                        "vi": "Ai?",
+                        "de": "Wer?",
+                        "hint": "Frage",
+                        "exp": "wer"
+                  },
+                  {
+                        "vi": "Khi nào?",
+                        "de": "Wann?",
+                        "hint": "Frage",
+                        "exp": "wann"
+                  },
+                  {
+                        "vi": "Tại sao?",
+                        "de": "Warum?",
+                        "hint": "Frage",
+                        "exp": "warum"
+                  },
+                  {
+                        "vi": "Như thế nào?",
+                        "de": "Wie?",
+                        "hint": "Frage",
+                        "exp": "wie"
+                  },
+                  {
+                        "vi": "Có lẽ",
+                        "de": "Vielleicht",
+                        "hint": "Unsicherheit",
+                        "exp": "vielleicht"
+                  }
+            ]
+      },
+      {
+            "id": 7,
+            "level": "A1",
+            "title": "Anrede & 'là / ở'",
+            "items": [
+                  {
+                        "vi": "quyển sách",
+                        "de": "das Buch",
+                        "hint": "Zählwort",
+                        "exp": "quyển für Bücher"
+                  },
+                  {
+                        "vi": "ngôi nhà",
+                        "de": "das Haus",
+                        "hint": "Zählwort",
+                        "exp": "ngôi für Häuser"
+                  },
+                  {
+                        "vi": "một ly cà phê",
+                        "de": "ein Kaffee",
+                        "hint": "Getränk",
+                        "exp": "ly = Glas/Tasse"
+                  },
+                  {
+                        "vi": "cái bàn",
+                        "de": "ein Tisch",
+                        "hint": "Möbel",
+                        "exp": "cái = Ding"
+                  },
+                  {
+                        "vi": "Chúng tôi là người Đức",
+                        "de": "Wir sind Deutsche",
+                        "hint": "là",
+                        "exp": "wir sind"
+                  },
+                  {
+                        "vi": "Bạn mệt rồi",
+                        "de": "Du bist müde",
+                        "hint": "Zustand",
+                        "exp": "mệt = müde"
+                  },
+                  {
+                        "vi": "Tôi ở nhà",
+                        "de": "Ich bin zu Hause",
+                        "hint": "ở",
+                        "exp": "Ort"
+                  },
+                  {
+                        "vi": "Không đúng",
+                        "de": "Das ist nicht wahr",
+                        "hint": "Verneinung",
+                        "exp": "nicht richtig"
+                  },
+                  {
+                        "vi": "Muộn rồi",
+                        "de": "Es ist spät",
+                        "hint": "Zeit",
+                        "exp": "spät"
+                  },
+                  {
+                        "vi": "Nó ở đâu?",
+                        "de": "Wo ist es?",
+                        "hint": "ở",
+                        "exp": "wo ist"
+                  }
+            ]
+      },
+      {
+            "id": 8,
+            "level": "A1",
+            "title": "Familie & Verwandte",
+            "items": [
+                  {
+                        "vi": "mẹ",
+                        "de": "Mutter",
+                        "hint": "Familie",
+                        "exp": "Mutter"
+                  },
+                  {
+                        "vi": "cha / bố",
+                        "de": "Vater",
+                        "hint": "Familie",
+                        "exp": "Vater"
+                  },
+                  {
+                        "vi": "anh trai",
+                        "de": "Bruder (älter)",
+                        "hint": "Familie",
+                        "exp": "älterer Bruder"
+                  },
+                  {
+                        "vi": "chị gái",
+                        "de": "Schwester (älter)",
+                        "hint": "Familie",
+                        "exp": "ältere Schwester"
+                  },
+                  {
+                        "vi": "em bé",
+                        "de": "Kind",
+                        "hint": "Familie",
+                        "exp": "Kind"
+                  },
+                  {
+                        "vi": "gia đình",
+                        "de": "Familie",
+                        "hint": "Familie",
+                        "exp": "Familie"
+                  },
+                  {
+                        "vi": "ông nội",
+                        "de": "Großvater (väterlich)",
+                        "hint": "Familie",
+                        "exp": "Opa"
+                  },
+                  {
+                        "vi": "bà nội",
+                        "de": "Großmutter (väterlich)",
+                        "hint": "Familie",
+                        "exp": "Oma"
+                  },
+                  {
+                        "vi": "chồng",
+                        "de": "Ehemann",
+                        "hint": "Familie",
+                        "exp": "Ehemann"
+                  },
+                  {
+                        "vi": "vợ",
+                        "de": "Ehefrau",
+                        "hint": "Familie",
+                        "exp": "Ehefrau"
+                  }
+            ]
+      },
+      {
+            "id": 9,
+            "level": "A1",
+            "title": "Wochentage & Tageszeiten",
+            "items": [
+                  {
+                        "vi": "thứ hai",
+                        "de": "Montag",
+                        "hint": "Tag",
+                        "exp": "Mo"
+                  },
+                  {
+                        "vi": "thứ ba",
+                        "de": "Dienstag",
+                        "hint": "Tag",
+                        "exp": "Di"
+                  },
+                  {
+                        "vi": "thứ tư",
+                        "de": "Mittwoch",
+                        "hint": "Tag",
+                        "exp": "Mi"
+                  },
+                  {
+                        "vi": "thứ năm",
+                        "de": "Donnerstag",
+                        "hint": "Tag",
+                        "exp": "Do"
+                  },
+                  {
+                        "vi": "thứ sáu",
+                        "de": "Freitag",
+                        "hint": "Tag",
+                        "exp": "Fr"
+                  },
+                  {
+                        "vi": "thứ bảy",
+                        "de": "Samstag",
+                        "hint": "Tag",
+                        "exp": "Sa"
+                  },
+                  {
+                        "vi": "chủ nhật",
+                        "de": "Sonntag",
+                        "hint": "Tag",
+                        "exp": "So"
+                  },
+                  {
+                        "vi": "hôm nay",
+                        "de": "heute",
+                        "hint": "Zeit",
+                        "exp": "heute"
+                  },
+                  {
+                        "vi": "hôm qua",
+                        "de": "gestern",
+                        "hint": "Zeit",
+                        "exp": "gestern"
+                  },
+                  {
+                        "vi": "buổi tối",
+                        "de": "Abend / Nacht",
+                        "hint": "Zeit",
+                        "exp": "Abend"
+                  }
+            ]
+      },
+      {
+            "id": 10,
+            "level": "A1",
+            "title": "Essen & Trinken im Alltag",
+            "items": [
+                  {
+                        "vi": "nước",
+                        "de": "Wasser",
+                        "hint": "Getränk",
+                        "exp": "Wasser"
+                  },
+                  {
+                        "vi": "Chúc ngon miệng!",
+                        "de": "Guten Appetit",
+                        "hint": "Tisch",
+                        "exp": "Appetit"
+                  },
+                  {
+                        "vi": "bánh mì",
+                        "de": "Brot",
+                        "hint": "Essen",
+                        "exp": "Brot"
+                  },
+                  {
+                        "vi": "trà",
+                        "de": "Tee",
+                        "hint": "Getränk",
+                        "exp": "Tee"
+                  },
+                  {
+                        "vi": "cà phê",
+                        "de": "Kaffee",
+                        "hint": "Getränk",
+                        "exp": "Kaffee"
+                  },
+                  {
+                        "vi": "sữa",
+                        "de": "Milch",
+                        "hint": "Getränk",
+                        "exp": "Milch"
+                  },
+                  {
+                        "vi": "phô mai",
+                        "de": "Käse",
+                        "hint": "Essen",
+                        "exp": "Käse"
+                  },
+                  {
+                        "vi": "trứng",
+                        "de": "Ei",
+                        "hint": "Essen",
+                        "exp": "Ei"
+                  },
+                  {
+                        "vi": "canh / súp",
+                        "de": "Suppe",
+                        "hint": "Essen",
+                        "exp": "Suppe"
+                  },
+                  {
+                        "vi": "thịt",
+                        "de": "Fleisch",
+                        "hint": "Essen",
+                        "exp": "Fleisch"
+                  }
+            ]
+      },
+      {
+            "id": 11,
+            "level": "A1",
+            "title": "Im Café & Restaurant",
+            "items": [
+                  {
+                        "vi": "Cho tôi một nước",
+                        "de": "Ein Wasser, bitte",
+                        "hint": "Bestellung",
+                        "exp": "Wasser"
+                  },
+                  {
+                        "vi": "Tính tiền, làm ơn",
+                        "de": "Die Rechnung, bitte",
+                        "hint": "Zahlung",
+                        "exp": "Rechnung"
+                  },
+                  {
+                        "vi": "Ngon lắm",
+                        "de": "Das ist sehr lecker",
+                        "hint": "Geschmack",
+                        "exp": "lecker"
+                  },
+                  {
+                        "vi": "thực đơn",
+                        "de": "Speisekarte",
+                        "hint": "Menü",
+                        "exp": "Karte"
+                  },
+                  {
+                        "vi": "bàn",
+                        "de": "Tisch",
+                        "hint": "Möbel",
+                        "exp": "Tisch"
+                  },
+                  {
+                        "vi": "ghế",
+                        "de": "Stuhl",
+                        "hint": "Möbel",
+                        "exp": "Stuhl"
+                  },
+                  {
+                        "vi": "nĩa / dĩa",
+                        "de": "Gabel",
+                        "hint": "Besteck",
+                        "exp": "Gabel"
+                  },
+                  {
+                        "vi": "dao",
+                        "de": "Messer",
+                        "hint": "Besteck",
+                        "exp": "Messer"
+                  },
+                  {
+                        "vi": "thìa / muỗng",
+                        "de": "Löffel",
+                        "hint": "Besteck",
+                        "exp": "Löffel"
+                  },
+                  {
+                        "vi": "tiền boa",
+                        "de": "Trinkgeld",
+                        "hint": "Zahlung",
+                        "exp": "Trinkgeld"
+                  }
+            ]
+      },
+      {
+            "id": 12,
+            "level": "A1",
+            "title": "Orte in der Stadt & Wegbeschreibung",
+            "items": [
+                  {
+                        "vi": "rẽ trái",
+                        "de": "biegen Sie links ab",
+                        "hint": "Richtung",
+                        "exp": "links"
+                  },
+                  {
+                        "vi": "rẽ phải",
+                        "de": "biegen Sie rechts ab",
+                        "hint": "Richtung",
+                        "exp": "rechts"
+                  },
+                  {
+                        "vi": "đi thẳng",
+                        "de": "geradeaus",
+                        "hint": "Richtung",
+                        "exp": "geradeaus"
+                  },
+                  {
+                        "vi": "bệnh viện",
+                        "de": "Krankenhaus",
+                        "hint": "Ort",
+                        "exp": "Klinik"
+                  },
+                  {
+                        "vi": "gần",
+                        "de": "nah",
+                        "hint": "Distanz",
+                        "exp": "nah"
+                  },
+                  {
+                        "vi": "xa",
+                        "de": "weit",
+                        "hint": "Distanz",
+                        "exp": "weit"
+                  },
+                  {
+                        "vi": "đường / phố",
+                        "de": "Straße",
+                        "hint": "Stadt",
+                        "exp": "Straße"
+                  },
+                  {
+                        "vi": "quảng trường",
+                        "de": "Platz",
+                        "hint": "Stadt",
+                        "exp": "Platz"
+                  },
+                  {
+                        "vi": "cây cầu",
+                        "de": "Brücke",
+                        "hint": "Stadt",
+                        "exp": "Brücke"
+                  },
+                  {
+                        "vi": "lối ra",
+                        "de": "Ausgang",
+                        "hint": "Orientierung",
+                        "exp": "Ausgang"
+                  }
+            ]
+      },
+      {
+            "id": 13,
+            "level": "A1",
+            "title": "Einkaufen & Preise",
+            "items": [
+                  {
+                        "vi": "Giá bao nhiêu?",
+                        "de": "Wie viel kostet das?",
+                        "hint": "Preis",
+                        "exp": "Preisfrage"
+                  },
+                  {
+                        "vi": "quá đắt",
+                        "de": "zu teuer",
+                        "hint": "Preis",
+                        "exp": "teuer"
+                  },
+                  {
+                        "vi": "rẻ",
+                        "de": "günstig / billig",
+                        "hint": "Preis",
+                        "exp": "günstig"
+                  },
+                  {
+                        "vi": "giảm giá",
+                        "de": "Rabatt",
+                        "hint": "Angebot",
+                        "exp": "Rabatt"
+                  },
+                  {
+                        "vi": "Tôi trả thẻ được không?",
+                        "de": "Kann ich mit Karte zahlen?",
+                        "hint": "Kasse",
+                        "exp": "Karte"
+                  },
+                  {
+                        "vi": "tiền mặt",
+                        "de": "in bar",
+                        "hint": "Zahlung",
+                        "exp": "bar"
+                  },
+                  {
+                        "vi": "quầy thu ngân",
+                        "de": "Kasse",
+                        "hint": "Geschäft",
+                        "exp": "Kasse"
+                  },
+                  {
+                        "vi": "túi mua sắm",
+                        "de": "Einkaufstüte",
+                        "hint": "Transport",
+                        "exp": "Tüte"
+                  },
+                  {
+                        "vi": "kích cỡ",
+                        "de": "Größe",
+                        "hint": "Kleidung",
+                        "exp": "Größe"
+                  },
+                  {
+                        "vi": "hóa đơn",
+                        "de": "Kassenbon",
+                        "hint": "Beleg",
+                        "exp": "Bon"
+                  }
+            ]
+      },
+      {
+            "id": 14,
+            "level": "A1",
+            "title": "Grundverben im Alltag",
+            "items": [
+                  {
+                        "vi": "Tôi đến ngay",
+                        "de": "Ich komme sofort",
+                        "hint": "đến",
+                        "exp": "komme"
+                  },
+                  {
+                        "vi": "Tôi không đi",
+                        "de": "Ich gehe nicht",
+                        "hint": "đi",
+                        "exp": "gehe"
+                  },
+                  {
+                        "vi": "Tôi đọc sách",
+                        "de": "Ich lese ein Buch",
+                        "hint": "đọc",
+                        "exp": "lese"
+                  },
+                  {
+                        "vi": "Bạn làm gì?",
+                        "de": "Was machst du?",
+                        "hint": "làm",
+                        "exp": "machst"
+                  },
+                  {
+                        "vi": "Tôi viết thư",
+                        "de": "Ich schreibe eine E-Mail",
+                        "hint": "viết",
+                        "exp": "schreibe"
+                  },
+                  {
+                        "vi": "Tôi uống nước",
+                        "de": "Ich trinke Wasser",
+                        "hint": "uống",
+                        "exp": "trinke"
+                  },
+                  {
+                        "vi": "Tôi ăn bánh mì",
+                        "de": "Ich esse Brot",
+                        "hint": "ăn",
+                        "exp": "esse"
+                  },
+                  {
+                        "vi": "Tôi đợi tàu",
+                        "de": "Ich warte auf den Zug",
+                        "hint": "đợi",
+                        "exp": "warte"
+                  },
+                  {
+                        "vi": "Tôi hiểu rõ",
+                        "de": "Ich verstehe gut",
+                        "hint": "hiểu",
+                        "exp": "verstehe"
+                  },
+                  {
+                        "vi": "Tôi biết câu trả lời",
+                        "de": "Ich kenne die Antwort",
+                        "hint": "biết",
+                        "exp": "weiß"
+                  }
+            ]
+      },
+      {
+            "id": 15,
+            "level": "A1",
+            "title": "Orte & 'có'",
+            "items": [
+                  {
+                        "vi": "Tôi ở nhà",
+                        "de": "Ich bin zu Hause",
+                        "hint": "Ort",
+                        "exp": "zu Hause"
+                  },
+                  {
+                        "vi": "Trên bàn có sách",
+                        "de": "Auf dem Tisch liegt ein Buch",
+                        "hint": "có",
+                        "exp": "es gibt"
+                  },
+                  {
+                        "vi": "Không sao",
+                        "de": "Kein Problem",
+                        "hint": "Wendung",
+                        "exp": "kein Problem"
+                  },
+                  {
+                        "vi": "ở trường",
+                        "de": "in der Schule",
+                        "hint": "Ort",
+                        "exp": "Schule"
+                  },
+                  {
+                        "vi": "trong phòng",
+                        "de": "im Zimmer",
+                        "hint": "Ort",
+                        "exp": "Zimmer"
+                  },
+                  {
+                        "vi": "ở thành phố",
+                        "de": "in der Stadt",
+                        "hint": "Ort",
+                        "exp": "Stadt"
+                  },
+                  {
+                        "vi": "ở chỗ làm",
+                        "de": "bei der Arbeit",
+                        "hint": "Ort",
+                        "exp": "Arbeit"
+                  },
+                  {
+                        "vi": "ở đây",
+                        "de": "hier",
+                        "hint": "Ort",
+                        "exp": "hier"
+                  },
+                  {
+                        "vi": "ở kia",
+                        "de": "dort",
+                        "hint": "Ort",
+                        "exp": "dort"
+                  },
+                  {
+                        "vi": "Tôi không có thời gian",
+                        "de": "Ich habe keine Zeit",
+                        "hint": "có",
+                        "exp": "keine Zeit"
+                  }
+            ]
+      },
+      {
+            "id": 16,
+            "level": "A2",
+            "title": "Uhrzeit & Tagesablauf",
+            "items": [
+                  {
+                        "vi": "Mấy giờ rồi?",
+                        "de": "Wie spät ist es?",
+                        "hint": "Zeit",
+                        "exp": "Uhrzeit"
+                  },
+                  {
+                        "vi": "Ba giờ",
+                        "de": "Es ist 3 Uhr",
+                        "hint": "Zeit",
+                        "exp": "3 Uhr"
+                  },
+                  {
+                        "vi": "dậy sớm",
+                        "de": "früh aufwachen",
+                        "hint": "Routine",
+                        "exp": "aufwachen"
+                  },
+                  {
+                        "vi": "rưỡi",
+                        "de": "und halb (:30)",
+                        "hint": "Zeit",
+                        "exp": "halb"
+                  },
+                  {
+                        "vi": "mười lăm phút",
+                        "de": "Viertel nach (:15)",
+                        "hint": "Zeit",
+                        "exp": "Viertel"
+                  },
+                  {
+                        "vi": "sớm",
+                        "de": "früh",
+                        "hint": "Zeit",
+                        "exp": "früh"
+                  },
+                  {
+                        "vi": "muộn",
+                        "de": "spät",
+                        "hint": "Zeit",
+                        "exp": "spät"
+                  },
+                  {
+                        "vi": "buổi trưa",
+                        "de": "Mittag",
+                        "hint": "Zeit",
+                        "exp": "Mittag"
+                  },
+                  {
+                        "vi": "ngủ",
+                        "de": "schlafen",
+                        "hint": "Nacht",
+                        "exp": "schlafen"
+                  },
+                  {
+                        "vi": "Mấy giờ?",
+                        "de": "Um wie viel Uhr?",
+                        "hint": "Zeit",
+                        "exp": "Wann"
+                  }
+            ]
+      },
+      {
+            "id": 17,
+            "level": "A2",
+            "title": "Vergangenheit (đã)",
+            "items": [
+                  {
+                        "vi": "Hôm qua tôi đi xem phim",
+                        "de": "Gestern bin ich ins Kino gegangen",
+                        "hint": "đã",
+                        "exp": "ging"
+                  },
+                  {
+                        "vi": "Anh ấy ngủ ngon",
+                        "de": "Er hat gut geschlafen",
+                        "hint": "ngủ",
+                        "exp": "schlief"
+                  },
+                  {
+                        "vi": "Bạn đã thấy gì?",
+                        "de": "Was hast du gesehen?",
+                        "hint": "thấy",
+                        "exp": "sahst"
+                  },
+                  {
+                        "vi": "Cô ấy không đến",
+                        "de": "Sie ist nicht gekommen",
+                        "hint": "đến",
+                        "exp": "kam"
+                  },
+                  {
+                        "vi": "Tôi đã làm bài tập",
+                        "de": "Ich habe die Hausaufgaben gemacht",
+                        "hint": "làm",
+                        "exp": "machte"
+                  },
+                  {
+                        "vi": "Anh ấy nói thật",
+                        "de": "Er hat die Wahrheit gesagt",
+                        "hint": "nói",
+                        "exp": "sagte"
+                  },
+                  {
+                        "vi": "Tôi đã hiểu",
+                        "de": "Ich habe verstanden",
+                        "hint": "hiểu",
+                        "exp": "verstand"
+                  },
+                  {
+                        "vi": "Chúng tôi đã tới",
+                        "de": "Wir sind angekommen",
+                        "hint": "tới",
+                        "exp": "kamen"
+                  },
+                  {
+                        "vi": "Tôi đã quên",
+                        "de": "Ich habe vergessen",
+                        "hint": "quên",
+                        "exp": "vergaß"
+                  },
+                  {
+                        "vi": "Đã bắt đầu",
+                        "de": "Es hat begonnen",
+                        "hint": "bắt đầu",
+                        "exp": "begann"
+                  }
+            ]
+      },
+      {
+            "id": 18,
+            "level": "A2",
+            "title": "Wetter & Jahreszeiten",
+            "items": [
+                  {
+                        "vi": "Hôm nay rất nóng",
+                        "de": "Heute ist es sehr heiß",
+                        "hint": "Wetter",
+                        "exp": "heiß"
+                  },
+                  {
+                        "vi": "Trời mưa",
+                        "de": "Es regnet",
+                        "hint": "Wetter",
+                        "exp": "Regen"
+                  },
+                  {
+                        "vi": "mùa đông",
+                        "de": "Winter",
+                        "hint": "Saison",
+                        "exp": "Winter"
+                  },
+                  {
+                        "vi": "lạnh",
+                        "de": "kalt",
+                        "hint": "Wetter",
+                        "exp": "kalt"
+                  },
+                  {
+                        "vi": "mùa hè",
+                        "de": "Sommer",
+                        "hint": "Saison",
+                        "exp": "Sommer"
+                  },
+                  {
+                        "vi": "mùa xuân",
+                        "de": "Frühling",
+                        "hint": "Saison",
+                        "exp": "Frühling"
+                  },
+                  {
+                        "vi": "mùa thu",
+                        "de": "Herbst",
+                        "hint": "Saison",
+                        "exp": "Herbst"
+                  },
+                  {
+                        "vi": "Có tuyết",
+                        "de": "Es schneit",
+                        "hint": "Wetter",
+                        "exp": "Schnee"
+                  },
+                  {
+                        "vi": "gió",
+                        "de": "Wind",
+                        "hint": "Wetter",
+                        "exp": "Wind"
+                  },
+                  {
+                        "vi": "nắng",
+                        "de": "sonnig",
+                        "hint": "Wetter",
+                        "exp": "Sonne"
+                  }
+            ]
+      },
+      {
+            "id": 19,
+            "level": "A2",
+            "title": "Verkehrsmittel & Reisen",
+            "items": [
+                  {
+                        "vi": "trạm xe buýt",
+                        "de": "Bushaltestelle",
+                        "hint": "ÖPNV",
+                        "exp": "Bus"
+                  },
+                  {
+                        "vi": "máy bay",
+                        "de": "Flugzeug",
+                        "hint": "Reise",
+                        "exp": "Flug"
+                  },
+                  {
+                        "vi": "Chúc thượng lộ bình an",
+                        "de": "Gute Reise",
+                        "hint": "Reise",
+                        "exp": "Reise"
+                  },
+                  {
+                        "vi": "mua vé",
+                        "de": "ein Ticket kaufen",
+                        "hint": "Ticket",
+                        "exp": "Ticket"
+                  },
+                  {
+                        "vi": "tàu hỏa",
+                        "de": "Zug",
+                        "hint": "Schiene",
+                        "exp": "Zug"
+                  },
+                  {
+                        "vi": "tàu thủy",
+                        "de": "Schiff",
+                        "hint": "Wasser",
+                        "exp": "Schiff"
+                  },
+                  {
+                        "vi": "xe đạp",
+                        "de": "Fahrrad",
+                        "hint": "Rad",
+                        "exp": "Fahrrad"
+                  },
+                  {
+                        "vi": "sân bay",
+                        "de": "Flughafen",
+                        "hint": "Flug",
+                        "exp": "Flughafen"
+                  },
+                  {
+                        "vi": "xuống xe",
+                        "de": "aussteigen",
+                        "hint": "Fahrt",
+                        "exp": "raus"
+                  },
+                  {
+                        "vi": "lên xe",
+                        "de": "einsteigen",
+                        "hint": "Fahrt",
+                        "exp": "rein"
+                  }
+            ]
+      },
+      {
+            "id": 20,
+            "level": "A2",
+            "title": "Objekte & Pronomen",
+            "items": [
+                  {
+                        "vi": "Tôi uống nóng",
+                        "de": "Ich trinke es warm",
+                        "hint": "Objekt",
+                        "exp": "warm"
+                  },
+                  {
+                        "vi": "Mở cửa đi",
+                        "de": "Öffne die Tür",
+                        "hint": "Imperativ",
+                        "exp": "Tür"
+                  },
+                  {
+                        "vi": "Tôi đọc ngay",
+                        "de": "Ich lese es sofort",
+                        "hint": "Objekt",
+                        "exp": "sofort"
+                  },
+                  {
+                        "vi": "Tôi mua hôm nay",
+                        "de": "Ich kaufe sie heute",
+                        "hint": "Objekt",
+                        "exp": "heute"
+                  },
+                  {
+                        "vi": "Tôi quen họ",
+                        "de": "Ich kenne sie",
+                        "hint": "Objekt",
+                        "exp": "kennen"
+                  },
+                  {
+                        "vi": "Anh yêu em",
+                        "de": "Ich liebe dich",
+                        "hint": "Liebe",
+                        "exp": "dich"
+                  },
+                  {
+                        "vi": "Gọi cho tôi nhé",
+                        "de": "Ruf mich an",
+                        "hint": "Anruf",
+                        "exp": "mich"
+                  },
+                  {
+                        "vi": "Tôi hiểu câu hỏi",
+                        "de": "Ich habe die Frage verstanden",
+                        "hint": "Objekt",
+                        "exp": "Frage"
+                  },
+                  {
+                        "vi": "Tôi không biết",
+                        "de": "Ich weiß es nicht",
+                        "hint": "Verneinung",
+                        "exp": "es"
+                  },
+                  {
+                        "vi": "Họ thấy chúng ta",
+                        "de": "Sie sehen uns",
+                        "hint": "Objekt",
+                        "exp": "uns"
+                  }
+            ]
+      },
+      {
+            "id": 21,
+            "level": "A2",
+            "title": "Richtung & Dativ-Sinn",
+            "items": [
+                  {
+                        "vi": "Đi làm",
+                        "de": "Zur Arbeit gehen",
+                        "hint": "Ziel",
+                        "exp": "Arbeit"
+                  },
+                  {
+                        "vi": "Đi Hà Nội",
+                        "de": "nach Hanoi",
+                        "hint": "Ziel",
+                        "exp": "Hanoi"
+                  },
+                  {
+                        "vi": "Bạn giúp tôi được không?",
+                        "de": "Kannst du mir helfen?",
+                        "hint": "Hilfe",
+                        "exp": "mir"
+                  },
+                  {
+                        "vi": "Tôi mua quà cho bạn",
+                        "de": "Ich habe dir ein Geschenk gekauft",
+                        "hint": "Geschenk",
+                        "exp": "dir"
+                  },
+                  {
+                        "vi": "về nhà",
+                        "de": "nach Hause",
+                        "hint": "Ziel",
+                        "exp": "nach Hause"
+                  },
+                  {
+                        "vi": "đến trường",
+                        "de": "zur Schule",
+                        "hint": "Ziel",
+                        "exp": "Schule"
+                  },
+                  {
+                        "vi": "Tôi gọi cho anh ấy",
+                        "de": "Ich rufe ihn an",
+                        "hint": "Anruf",
+                        "exp": "ihm"
+                  },
+                  {
+                        "vi": "Họ nói với chúng tôi",
+                        "de": "Sie sagen uns",
+                        "hint": "Rede",
+                        "exp": "uns"
+                  },
+                  {
+                        "vi": "Tôi viết cho các bạn",
+                        "de": "Ich schreibe euch",
+                        "hint": "Brief",
+                        "exp": "euch"
+                  },
+                  {
+                        "vi": "nhìn / xem",
+                        "de": "schauen",
+                        "hint": "Verb",
+                        "exp": "sehen"
+                  }
+            ]
+      },
+      {
+            "id": 22,
+            "level": "A2",
+            "title": "Herkunft & 'từ'",
+            "items": [
+                  {
+                        "vi": "Tôi đến từ Đức",
+                        "de": "Ich komme aus Deutschland",
+                        "hint": "từ",
+                        "exp": "Deutschland"
+                  },
+                  {
+                        "vi": "từ trường",
+                        "de": "aus der Schule",
+                        "hint": "từ",
+                        "exp": "Schule"
+                  },
+                  {
+                        "vi": "Bạn từ đâu tới?",
+                        "de": "Woher kommst du?",
+                        "hint": "Herkunft",
+                        "exp": "woher"
+                  },
+                  {
+                        "vi": "Tôi sợ nước",
+                        "de": "Ich habe Angst vor Wasser",
+                        "hint": "Angst",
+                        "exp": "Wasser"
+                  },
+                  {
+                        "vi": "từ nhà",
+                        "de": "von zu Hause",
+                        "hint": "Ort",
+                        "exp": "Haus"
+                  },
+                  {
+                        "vi": "từ anh ấy",
+                        "de": "von ihm",
+                        "hint": "Person",
+                        "exp": "ihm"
+                  },
+                  {
+                        "vi": "với tôi",
+                        "de": "mit mir",
+                        "hint": "Begleitung",
+                        "exp": "mir"
+                  },
+                  {
+                        "vi": "với bạn",
+                        "de": "mit dir",
+                        "hint": "Begleitung",
+                        "exp": "dir"
+                  },
+                  {
+                        "vi": "trước đây",
+                        "de": "vorher",
+                        "hint": "Zeit",
+                        "exp": "früher"
+                  },
+                  {
+                        "vi": "Tôi thích",
+                        "de": "Es gefällt mir",
+                        "hint": "thích",
+                        "exp": "gefällt"
+                  }
+            ]
+      },
+      {
+            "id": 23,
+            "level": "A2",
+            "title": "Possessivangaben",
+            "items": [
+                  {
+                        "vi": "sách của tôi",
+                        "de": "mein Buch",
+                        "hint": "Besitz",
+                        "exp": "mein"
+                  },
+                  {
+                        "vi": "tên của bạn",
+                        "de": "dein Name",
+                        "hint": "Besitz",
+                        "exp": "dein"
+                  },
+                  {
+                        "vi": "xe của anh ấy",
+                        "de": "sein Auto",
+                        "hint": "Besitz",
+                        "exp": "sein"
+                  },
+                  {
+                        "vi": "nhà của chúng tôi",
+                        "de": "unser Haus",
+                        "hint": "Besitz",
+                        "exp": "unser"
+                  },
+                  {
+                        "vi": "phòng của các bạn",
+                        "de": "euer Zimmer",
+                        "hint": "Besitz",
+                        "exp": "euer"
+                  },
+                  {
+                        "vi": "nhà của họ",
+                        "de": "ihr Haus",
+                        "hint": "Besitz",
+                        "exp": "ihr"
+                  },
+                  {
+                        "vi": "mẹ của tôi",
+                        "de": "meine Mutter",
+                        "hint": "Familie",
+                        "exp": "Mutter"
+                  },
+                  {
+                        "vi": "cha của bạn",
+                        "de": "dein Vater",
+                        "hint": "Familie",
+                        "exp": "Vater"
+                  },
+                  {
+                        "vi": "bạn của tôi",
+                        "de": "mein Freund",
+                        "hint": "Freund",
+                        "exp": "Freund"
+                  },
+                  {
+                        "vi": "đất nước chúng ta",
+                        "de": "unser Land",
+                        "hint": "Land",
+                        "exp": "Land"
+                  }
+            ]
+      },
+      {
+            "id": 24,
+            "level": "A2",
+            "title": "Gesundheit & beim Arzt",
+            "items": [
+                  {
+                        "vi": "Chúc mau khỏi!",
+                        "de": "Gute Besserung",
+                        "hint": "Genesung",
+                        "exp": "Besserung"
+                  },
+                  {
+                        "vi": "Tôi bị đau đầu",
+                        "de": "Ich habe Kopfschmerzen",
+                        "hint": "Symptom",
+                        "exp": "Kopf"
+                  },
+                  {
+                        "vi": "hiệu thuốc",
+                        "de": "Apotheke",
+                        "hint": "Medizin",
+                        "exp": "Apotheke"
+                  },
+                  {
+                        "vi": "thuốc",
+                        "de": "Medikament",
+                        "hint": "Medizin",
+                        "exp": "Arznei"
+                  },
+                  {
+                        "vi": "bác sĩ",
+                        "de": "Arzt",
+                        "hint": "Praxis",
+                        "exp": "Arzt"
+                  },
+                  {
+                        "vi": "bị ốm",
+                        "de": "krank",
+                        "hint": "Zustand",
+                        "exp": "krank"
+                  },
+                  {
+                        "vi": "sốt",
+                        "de": "Fieber",
+                        "hint": "Symptom",
+                        "exp": "Fieber"
+                  },
+                  {
+                        "vi": "lịch hẹn",
+                        "de": "Termin",
+                        "hint": "Praxis",
+                        "exp": "Termin"
+                  },
+                  {
+                        "vi": "răng",
+                        "de": "Zahn",
+                        "hint": "Körper",
+                        "exp": "Zahn"
+                  },
+                  {
+                        "vi": "sức khỏe",
+                        "de": "Gesundheit",
+                        "hint": "Wohl",
+                        "exp": "Gesundheit"
+                  }
+            ]
+      },
+      {
+            "id": 25,
+            "level": "A2",
+            "title": "Hobbys & Freizeit",
+            "items": [
+                  {
+                        "vi": "nghe nhạc",
+                        "de": "Musik hören",
+                        "hint": "Freizeit",
+                        "exp": "Musik"
+                  },
+                  {
+                        "vi": "đi dạo",
+                        "de": "spazieren gehen",
+                        "hint": "Freizeit",
+                        "exp": "Spaziergang"
+                  },
+                  {
+                        "vi": "tập thể thao",
+                        "de": "Sport treiben",
+                        "hint": "Sport",
+                        "exp": "Sport"
+                  },
+                  {
+                        "vi": "chụp ảnh",
+                        "de": "fotografieren",
+                        "hint": "Foto",
+                        "exp": "Fotos"
+                  },
+                  {
+                        "vi": "bơi",
+                        "de": "schwimmen",
+                        "hint": "Wasser",
+                        "exp": "schwimmen"
+                  },
+                  {
+                        "vi": "chạy bộ",
+                        "de": "laufen",
+                        "hint": "Sport",
+                        "exp": "rennen"
+                  },
+                  {
+                        "vi": "nấu ăn",
+                        "de": "kochen",
+                        "hint": "Küche",
+                        "exp": "kochen"
+                  },
+                  {
+                        "vi": "xem phim",
+                        "de": "einen Film schauen",
+                        "hint": "Kino",
+                        "exp": "Film"
+                  },
+                  {
+                        "vi": "chơi",
+                        "de": "spielen",
+                        "hint": "Spiel",
+                        "exp": "spielen"
+                  },
+                  {
+                        "vi": "kỳ nghỉ",
+                        "de": "Urlaub",
+                        "hint": "Erholung",
+                        "exp": "Urlaub"
+                  }
+            ]
+      },
+      {
+            "id": 26,
+            "level": "A2",
+            "title": "Zukunft (sẽ)",
+            "items": [
+                  {
+                        "vi": "Ngày mai tôi sẽ đến",
+                        "de": "Morgen werde ich kommen",
+                        "hint": "sẽ",
+                        "exp": "kommen"
+                  },
+                  {
+                        "vi": "Ngày mai anh ấy sẽ gọi",
+                        "de": "Er wird morgen anrufen",
+                        "hint": "sẽ",
+                        "exp": "anrufen"
+                  },
+                  {
+                        "vi": "Khi nào các bạn khởi hành?",
+                        "de": "Wann werdet ihr abfahren?",
+                        "hint": "sẽ",
+                        "exp": "abfahren"
+                  },
+                  {
+                        "vi": "Tôi sẽ không làm",
+                        "de": "Ich werde es nicht tun",
+                        "hint": "sẽ",
+                        "exp": "tun"
+                  },
+                  {
+                        "vi": "Chúng ta sẽ thấy",
+                        "de": "Wir werden sehen",
+                        "hint": "sẽ",
+                        "exp": "sehen"
+                  },
+                  {
+                        "vi": "Tôi sẽ ở nhà",
+                        "de": "Ich werde zu Hause bleiben",
+                        "hint": "sẽ",
+                        "exp": "bleiben"
+                  },
+                  {
+                        "vi": "Sắp bắt đầu",
+                        "de": "Es wird bald beginnen",
+                        "hint": "sẽ",
+                        "exp": "beginnen"
+                  },
+                  {
+                        "vi": "Tôi sẽ đọc",
+                        "de": "Ich werde lesen",
+                        "hint": "sẽ",
+                        "exp": "lesen"
+                  },
+                  {
+                        "vi": "Tôi sẽ không quên",
+                        "de": "Ich werde nicht vergessen",
+                        "hint": "sẽ",
+                        "exp": "vergessen"
+                  },
+                  {
+                        "vi": "tuần tới",
+                        "de": "nächste Woche",
+                        "hint": "Zeit",
+                        "exp": "Woche"
+                  }
+            ]
+      },
+      {
+            "id": 27,
+            "level": "A2",
+            "title": "Wünsche & 'muốn'",
+            "items": [
+                  {
+                        "vi": "Tôi muốn học tiếng Việt",
+                        "de": "Ich möchte Vietnamesisch lernen",
+                        "hint": "Wunsch",
+                        "exp": "lernen"
+                  },
+                  {
+                        "vi": "Tôi muốn ăn gì đó",
+                        "de": "Ich möchte etwas essen",
+                        "hint": "Hunger",
+                        "exp": "essen"
+                  },
+                  {
+                        "vi": "Tôi muốn nghỉ ngơi",
+                        "de": "Ich möchte mich ausruhen",
+                        "hint": "Pause",
+                        "exp": "ruhen"
+                  },
+                  {
+                        "vi": "Tôi không muốn",
+                        "de": "Ich will nicht",
+                        "hint": "muốn",
+                        "exp": "nicht wollen"
+                  },
+                  {
+                        "vi": "Cho tôi một cà phê",
+                        "de": "Ich hätte gern einen Kaffee",
+                        "hint": "Café",
+                        "exp": "Kaffee"
+                  },
+                  {
+                        "vi": "Tôi muốn ngủ",
+                        "de": "Ich möchte schlafen",
+                        "hint": "Müde",
+                        "exp": "schlafen"
+                  },
+                  {
+                        "vi": "Bạn muốn đi chơi không?",
+                        "de": "Möchtest du ausgehen?",
+                        "hint": "Frage",
+                        "exp": "ausgehen"
+                  },
+                  {
+                        "vi": "Chúng tôi muốn giúp",
+                        "de": "Wir möchten helfen",
+                        "hint": "muốn",
+                        "exp": "helfen"
+                  },
+                  {
+                        "vi": "Tôi muốn hiểu",
+                        "de": "Ich möchte verstehen",
+                        "hint": "Lernen",
+                        "exp": "verstehen"
+                  },
+                  {
+                        "vi": "Tôi muốn đi du lịch",
+                        "de": "Ich möchte verreisen",
+                        "hint": "Reise",
+                        "exp": "reisen"
+                  }
+            ]
+      },
+      {
+            "id": 28,
+            "level": "A2",
+            "title": "Vergleiche & Adjektive",
+            "items": [
+                  {
+                        "vi": "lớn hơn",
+                        "de": "größer",
+                        "hint": "Komparativ",
+                        "exp": "größer"
+                  },
+                  {
+                        "vi": "tốt nhất",
+                        "de": "der beste",
+                        "hint": "Superlativ",
+                        "exp": "beste"
+                  },
+                  {
+                        "vi": "mới",
+                        "de": "neu",
+                        "hint": "Adjektiv",
+                        "exp": "neu"
+                  },
+                  {
+                        "vi": "cũ",
+                        "de": "alt",
+                        "hint": "Adjektiv",
+                        "exp": "alt"
+                  },
+                  {
+                        "vi": "dễ",
+                        "de": "einfach",
+                        "hint": "Adjektiv",
+                        "exp": "einfach"
+                  },
+                  {
+                        "vi": "khó",
+                        "de": "schwierig",
+                        "hint": "Adjektiv",
+                        "exp": "schwer"
+                  },
+                  {
+                        "vi": "đẹp",
+                        "de": "schön",
+                        "hint": "Adjektiv",
+                        "exp": "schön"
+                  },
+                  {
+                        "vi": "nhanh",
+                        "de": "schnell",
+                        "hint": "Adjektiv",
+                        "exp": "schnell"
+                  },
+                  {
+                        "vi": "chậm",
+                        "de": "langsam",
+                        "hint": "Adjektiv",
+                        "exp": "langsam"
+                  },
+                  {
+                        "vi": "giống nhau",
+                        "de": "gleich",
+                        "hint": "Adjektiv",
+                        "exp": "gleich"
+                  }
+            ]
+      },
+      {
+            "id": 29,
+            "level": "B1",
+            "title": "Vergangenheit & Gewohnheit",
+            "items": [
+                  {
+                        "vi": "Hồi nhỏ tôi luôn chơi",
+                        "de": "Als Kind spielte ich immer",
+                        "hint": "Gewohnheit",
+                        "exp": "spielte"
+                  },
+                  {
+                        "vi": "Sáng nào tôi cũng uống cà phê",
+                        "de": "Jeden Morgen trank ich Kaffee",
+                        "hint": "Routine",
+                        "exp": "trank"
+                  },
+                  {
+                        "vi": "Trời lạnh",
+                        "de": "Es war kalt",
+                        "hint": "Wetter",
+                        "exp": "kalt"
+                  },
+                  {
+                        "vi": "Tôi không biết",
+                        "de": "Ich wusste nicht",
+                        "hint": "Wissen",
+                        "exp": "wusste"
+                  },
+                  {
+                        "vi": "Tôi đi bộ",
+                        "de": "Ich ging zu Fuß",
+                        "hint": "Fortbewegung",
+                        "exp": "ging"
+                  },
+                  {
+                        "vi": "Anh ấy muốn đi",
+                        "de": "Er wollte abreisen",
+                        "hint": "Wunsch",
+                        "exp": "wollte"
+                  },
+                  {
+                        "vi": "Anh ấy làm việc nhiều",
+                        "de": "Er arbeitete viel",
+                        "hint": "Arbeit",
+                        "exp": "arbeitete"
+                  },
+                  {
+                        "vi": "Muộn rồi",
+                        "de": "Es war spät",
+                        "hint": "Zeit",
+                        "exp": "spät"
+                  },
+                  {
+                        "vi": "Tôi không hiểu",
+                        "de": "Ich verstand nicht",
+                        "hint": "Verstehen",
+                        "exp": "verstand"
+                  },
+                  {
+                        "vi": "Có rất nhiều người",
+                        "de": "Es gab viele Leute",
+                        "hint": "Menge",
+                        "exp": "Leute"
+                  }
+            ]
+      },
+      {
+            "id": 30,
+            "level": "B1",
+            "title": "Kontrast & Erzählung",
+            "items": [
+                  {
+                        "vi": "Đang ngủ thì điện thoại reo",
+                        "de": "Während ich schlief, klingelte es",
+                        "hint": "Kontrast",
+                        "exp": "Telefon"
+                  },
+                  {
+                        "vi": "Thật bất ngờ!",
+                        "de": "Was für eine Überraschung!",
+                        "hint": "Ausruf",
+                        "exp": "Überraschung"
+                  },
+                  {
+                        "vi": "Tôi đã đọc cuốn sách đó",
+                        "de": "Ich habe dieses Buch gelesen",
+                        "hint": "Vergangenheit",
+                        "exp": "Buch"
+                  },
+                  {
+                        "vi": "Tôi đã quên chìa khóa",
+                        "de": "Ich hatte die Schlüssel vergessen",
+                        "hint": "Vorzeitigkeit",
+                        "exp": "Schlüssel"
+                  },
+                  {
+                        "vi": "Ngày xửa ngày xưa",
+                        "de": "Es war einmal",
+                        "hint": "Märchen",
+                        "exp": "einmal"
+                  },
+                  {
+                        "vi": "Không có ai cả",
+                        "de": "Niemand war da",
+                        "hint": "Zustand",
+                        "exp": "niemand"
+                  },
+                  {
+                        "vi": "Không ai đến",
+                        "de": "Niemand ist gekommen",
+                        "hint": "Ereignis",
+                        "exp": "niemand"
+                  },
+                  {
+                        "vi": "Tôi nghe thấy tiếng động",
+                        "de": "Ich habe ein Geräusch gehört",
+                        "hint": "Wahrnehmung",
+                        "exp": "Geräusch"
+                  },
+                  {
+                        "vi": "Anh ấy đúng",
+                        "de": "Er hatte recht",
+                        "hint": "Wahrheit",
+                        "exp": "recht"
+                  },
+                  {
+                        "vi": "Anh ấy ngủ thiếp đi",
+                        "de": "Er ist eingeschlafen",
+                        "hint": "Vorgang",
+                        "exp": "schlafen"
+                  }
+            ]
+      },
+      {
+            "id": 31,
+            "level": "B1",
+            "title": "Müssen & Notwendigkeit",
+            "items": [
+                  {
+                        "vi": "Tôi phải dậy sớm",
+                        "de": "Ich muss früh aufstehen",
+                        "hint": "phải",
+                        "exp": "aufstehen"
+                  },
+                  {
+                        "vi": "Bạn không được uống",
+                        "de": "Du darfst nicht trinken",
+                        "hint": "Verbot",
+                        "exp": "trinken"
+                  },
+                  {
+                        "vi": "Chúng tôi phải làm việc",
+                        "de": "Wir müssen arbeiten",
+                        "hint": "phải",
+                        "exp": "arbeiten"
+                  },
+                  {
+                        "vi": "Họ phải đợi",
+                        "de": "Sie müssen warten",
+                        "hint": "phải",
+                        "exp": "warten"
+                  },
+                  {
+                        "vi": "Phải đi thôi",
+                        "de": "Man muss losfahren",
+                        "hint": "Unpersönlich",
+                        "exp": "losfahren"
+                  },
+                  {
+                        "vi": "Cần thiết",
+                        "de": "Es ist notwendig",
+                        "hint": "Formell",
+                        "exp": "nötig"
+                  },
+                  {
+                        "vi": "Bạn phải nghỉ ngơi",
+                        "de": "Du musst dich ausruhen",
+                        "hint": "phải",
+                        "exp": "ausruhen"
+                  },
+                  {
+                        "vi": "Chúng ta không được quên",
+                        "de": "Wir dürfen nicht vergessen",
+                        "hint": "Verneinung",
+                        "exp": "vergessen"
+                  },
+                  {
+                        "vi": "Anh ấy phải nói thật",
+                        "de": "Er muss die Wahrheit sagen",
+                        "hint": "phải",
+                        "exp": "Wahrheit"
+                  },
+                  {
+                        "vi": "Nhanh lên",
+                        "de": "sich beeilen",
+                        "hint": "Zeit",
+                        "exp": "eilen"
+                  }
+            ]
+      },
+      {
+            "id": 32,
+            "level": "B1",
+            "title": "Können & Dürfen",
+            "items": [
+                  {
+                        "vi": "Tôi nói được tiếng Việt",
+                        "de": "Ich kann Vietnamesisch sprechen",
+                        "hint": "được",
+                        "exp": "sprechen"
+                  },
+                  {
+                        "vi": "Tôi đỗ xe ở đây được không?",
+                        "de": "Darf ich hier parken?",
+                        "hint": "Erlaubnis",
+                        "exp": "parken"
+                  },
+                  {
+                        "vi": "Tôi không đến được",
+                        "de": "Ich kann nicht kommen",
+                        "hint": "Unmöglich",
+                        "exp": "kommen"
+                  },
+                  {
+                        "vi": "Có thể",
+                        "de": "Es kann sein",
+                        "hint": "Wahrscheinlichkeit",
+                        "exp": "möglich"
+                  },
+                  {
+                        "vi": "Tôi xoay xở hiểu được",
+                        "de": "Ich schaffe es zu verstehen",
+                        "hint": "Fähigkeit",
+                        "exp": "schaffen"
+                  },
+                  {
+                        "vi": "Tôi chịu hết nổi",
+                        "de": "Ich halte das nicht aus",
+                        "hint": "Umgang",
+                        "exp": "nicht mehr"
+                  },
+                  {
+                        "vi": "Các bạn thấy được",
+                        "de": "Ihr könnt sehen",
+                        "hint": "Können",
+                        "exp": "sehen"
+                  },
+                  {
+                        "vi": "Tôi không ngủ được",
+                        "de": "Ich kann nicht einschlafen",
+                        "hint": "Verneinung",
+                        "exp": "schlafen"
+                  },
+                  {
+                        "vi": "Khả thi",
+                        "de": "Es ist möglich",
+                        "hint": "Redewendung",
+                        "exp": "möglich"
+                  },
+                  {
+                        "vi": "Không thể nào",
+                        "de": "Es ist unmöglich",
+                        "hint": "Ausruf",
+                        "exp": "unmöglich"
+                  }
+            ]
+      },
+      {
+            "id": 33,
+            "level": "B1",
+            "title": "Relativsätze",
+            "items": [
+                  {
+                        "vi": "cuốn sách tôi đang đọc",
+                        "de": "das Buch, das ich lese",
+                        "hint": "Relativ",
+                        "exp": "Buch"
+                  },
+                  {
+                        "vi": "thành phố nơi tôi sống",
+                        "de": "die Stadt, in der ich lebe",
+                        "hint": "Ort",
+                        "exp": "Stadt"
+                  },
+                  {
+                        "vi": "người tôi đang nói tới",
+                        "de": "die Person, über die ich spreche",
+                        "hint": "Person",
+                        "exp": "Person"
+                  },
+                  {
+                        "vi": "cậu bé đã đến",
+                        "de": "der Junge, der ankam",
+                        "hint": "Subjekt",
+                        "exp": "Junge"
+                  },
+                  {
+                        "vi": "ngày mà...",
+                        "de": "der Tag, an dem...",
+                        "hint": "Zeit",
+                        "exp": "Tag"
+                  },
+                  {
+                        "vi": "điều tôi nói",
+                        "de": "das, was ich sage",
+                        "hint": "Objekt",
+                        "exp": "was"
+                  },
+                  {
+                        "vi": "bất cứ điều gì bạn muốn",
+                        "de": "was auch immer du willst",
+                        "hint": "Verallgemeinernd",
+                        "exp": "willst"
+                  },
+                  {
+                        "vi": "những người bạn tôi đi cùng",
+                        "de": "die Freunde, mit denen ich ausgehe",
+                        "hint": "Begleitung",
+                        "exp": "Freunde"
+                  },
+                  {
+                        "vi": "lý do tại sao...",
+                        "de": "der Grund, weshalb...",
+                        "hint": "Grund",
+                        "exp": "Grund"
+                  },
+                  {
+                        "vi": "người có tên là...",
+                        "de": "dessen Name",
+                        "hint": "Besitz",
+                        "exp": "Name"
+                  }
+            ]
+      },
+      {
+            "id": 34,
+            "level": "B1",
+            "title": "Pronomen & Satzbau",
+            "items": [
+                  {
+                        "vi": "Bạn nói cho tôi biết à?",
+                        "de": "Sagst du es mir?",
+                        "hint": "Frage",
+                        "exp": "mir"
+                  },
+                  {
+                        "vi": "Tôi giải thích cho bạn",
+                        "de": "Ich erkläre es dir",
+                        "hint": "Erklärung",
+                        "exp": "dir"
+                  },
+                  {
+                        "vi": "Tôi gửi cho anh ấy",
+                        "de": "Ich schicke es ihm",
+                        "hint": "Versand",
+                        "exp": "schicke"
+                  },
+                  {
+                        "vi": "Tôi muốn hai cái",
+                        "de": "Ich möchte zwei davon",
+                        "hint": "Menge",
+                        "exp": "zwei"
+                  },
+                  {
+                        "vi": "Tôi không biết gì về việc đó",
+                        "de": "Ich weiß nichts davon",
+                        "hint": "Verneinung",
+                        "exp": "nichts"
+                  },
+                  {
+                        "vi": "Có nhiều lắm",
+                        "de": "Es gibt viele davon",
+                        "hint": "Menge",
+                        "exp": "viele"
+                  },
+                  {
+                        "vi": "Đưa cho tôi",
+                        "de": "Gib es mir",
+                        "hint": "Imperativ",
+                        "exp": "gib"
+                  },
+                  {
+                        "vi": "Tôi đưa cho cô ấy",
+                        "de": "Ich gebe es ihr",
+                        "hint": "Übergabe",
+                        "exp": "gebe"
+                  },
+                  {
+                        "vi": "Tôi đi đây",
+                        "de": "Ich gehe weg",
+                        "hint": "Abschied",
+                        "exp": "gehe"
+                  },
+                  {
+                        "vi": "Tôi sao cũng được",
+                        "de": "Das ist mir egal",
+                        "hint": "Redewendung",
+                        "exp": "egal"
+                  }
+            ]
+      },
+      {
+            "id": 35,
+            "level": "B1",
+            "title": "Bedingungssätze (nếu)",
+            "items": [
+                  {
+                        "vi": "Nếu có thời gian, ta nói chuyện",
+                        "de": "Wenn du Zeit hast, reden wir",
+                        "hint": "Realis",
+                        "exp": "Zeit"
+                  },
+                  {
+                        "vi": "Nếu mưa, ta ở lại",
+                        "de": "Wenn es regnet, bleiben wir",
+                        "hint": "Gegenwart",
+                        "exp": "Regen"
+                  },
+                  {
+                        "vi": "Nếu tôi có thể, tôi đã đến",
+                        "de": "Wenn ich könnte, würde ich kommen",
+                        "hint": "Irrealis",
+                        "exp": "könnte"
+                  },
+                  {
+                        "vi": "Giá mà!",
+                        "de": "Wenn doch nur!",
+                        "hint": "Wunsch",
+                        "exp": "hoffentlich"
+                  },
+                  {
+                        "vi": "Nếu đến, báo tôi nhé",
+                        "de": "Wenn du kommst, gib Bescheid",
+                        "hint": "Imperativ",
+                        "exp": "Bescheid"
+                  },
+                  {
+                        "vi": "nếu không thì",
+                        "de": "sonst",
+                        "hint": "Alternative",
+                        "exp": "sonst"
+                  },
+                  {
+                        "vi": "với điều kiện là",
+                        "de": "unter der Bedingung, dass",
+                        "hint": "Konjunktion",
+                        "exp": "Bedingung"
+                  },
+                  {
+                        "vi": "đúng không?",
+                        "de": "oder? / stimmt's?",
+                        "hint": "Rückfrage",
+                        "exp": "stimmt"
+                  },
+                  {
+                        "vi": "dù sao đi nữa",
+                        "de": "jedenfalls",
+                        "hint": "Wendung",
+                        "exp": "jedenfalls"
+                  },
+                  {
+                        "vi": "trong trường hợp mưa",
+                        "de": "im Regenfall",
+                        "hint": "Ausdruck",
+                        "exp": "Regen"
+                  }
+            ]
+      },
+      {
+            "id": 36,
+            "level": "B1",
+            "title": "Berufe & Arbeitswelt",
+            "items": [
+                  {
+                        "vi": "giáo viên",
+                        "de": "Lehrer/in",
+                        "hint": "Beruf",
+                        "exp": "Lehrer"
+                  },
+                  {
+                        "vi": "cuộc họp",
+                        "de": "Besprechung",
+                        "hint": "Büro",
+                        "exp": "Meeting"
+                  },
+                  {
+                        "vi": "ứng tuyển",
+                        "de": "sich bewerben",
+                        "hint": "Karriere",
+                        "exp": "Bewerbung"
+                  },
+                  {
+                        "vi": "giờ làm việc",
+                        "de": "Arbeitszeiten",
+                        "hint": "Zeit",
+                        "exp": "Arbeitszeit"
+                  },
+                  {
+                        "vi": "lương",
+                        "de": "Gehalt",
+                        "hint": "Lohn",
+                        "exp": "Gehalt"
+                  },
+                  {
+                        "vi": "kỹ sư",
+                        "de": "Ingenieur/in",
+                        "hint": "Beruf",
+                        "exp": "Ingenieur"
+                  },
+                  {
+                        "vi": "đồng nghiệp",
+                        "de": "Kollege/in",
+                        "hint": "Team",
+                        "exp": "Kollege"
+                  },
+                  {
+                        "vi": "nghỉ phép",
+                        "de": "Urlaub / Genehmigung",
+                        "hint": "Freistellung",
+                        "exp": "Urlaub"
+                  },
+                  {
+                        "vi": "dự án",
+                        "de": "Projekt",
+                        "hint": "Arbeit",
+                        "exp": "Projekt"
+                  },
+                  {
+                        "vi": "nghỉ việc",
+                        "de": "kündigen",
+                        "hint": "Job",
+                        "exp": "Kündigung"
+                  }
+            ]
+      },
+      {
+            "id": 37,
+            "level": "B1",
+            "title": "Gefühle & Stimmungen",
+            "items": [
+                  {
+                        "vi": "vui / hạnh phúc",
+                        "de": "glücklich",
+                        "hint": "Emotion",
+                        "exp": "glücklich"
+                  },
+                  {
+                        "vi": "Tôi đang hào hứng",
+                        "de": "Ich bin aufgeregt",
+                        "hint": "Emotion",
+                        "exp": "aufgeregt"
+                  },
+                  {
+                        "vi": "chán",
+                        "de": "sich langweilen",
+                        "hint": "Stimmung",
+                        "exp": "langweilig"
+                  },
+                  {
+                        "vi": "ngạc nhiên",
+                        "de": "überrascht",
+                        "hint": "Reaktion",
+                        "exp": "überrascht"
+                  },
+                  {
+                        "vi": "buồn",
+                        "de": "traurig",
+                        "hint": "Emotion",
+                        "exp": "traurig"
+                  },
+                  {
+                        "vi": "tức giận",
+                        "de": "wütend",
+                        "hint": "Ärger",
+                        "exp": "wütend"
+                  },
+                  {
+                        "vi": "sợ hãi",
+                        "de": "Angst haben",
+                        "hint": "Furcht",
+                        "exp": "Angst"
+                  },
+                  {
+                        "vi": "hy vọng",
+                        "de": "hoffen",
+                        "hint": "Zuversicht",
+                        "exp": "hoffen"
+                  },
+                  {
+                        "vi": "tự hào",
+                        "de": "stolz",
+                        "hint": "Anerkennung",
+                        "exp": "stolz"
+                  },
+                  {
+                        "vi": "nhớ",
+                        "de": "vermissen",
+                        "hint": "Sehnsucht",
+                        "exp": "vermissen"
+                  }
+            ]
+      },
+      {
+            "id": 38,
+            "level": "B1",
+            "title": "Verlaufsform (đang)",
+            "items": [
+                  {
+                        "vi": "đang làm gì đó",
+                        "de": "gerade etwas tun",
+                        "hint": "Verlauf",
+                        "exp": "Verlauf"
+                  },
+                  {
+                        "vi": "đang đi",
+                        "de": "gehend",
+                        "hint": "Bewegung",
+                        "exp": "gehend"
+                  },
+                  {
+                        "vi": "đang nói",
+                        "de": "sprechend",
+                        "hint": "Sprache",
+                        "exp": "sprechend"
+                  },
+                  {
+                        "vi": "đang thức dậy",
+                        "de": "aufwachend",
+                        "hint": "Routine",
+                        "exp": "aufwachend"
+                  },
+                  {
+                        "vi": "đang làm việc",
+                        "de": "arbeitend",
+                        "hint": "Arbeit",
+                        "exp": "arbeitend"
+                  },
+                  {
+                        "vi": "đang viết",
+                        "de": "schreibend",
+                        "hint": "Text",
+                        "exp": "schreibend"
+                  },
+                  {
+                        "vi": "tuần trước",
+                        "de": "letzte Woche",
+                        "hint": "Zeit",
+                        "exp": "Woche"
+                  },
+                  {
+                        "vi": "biết rõ",
+                        "de": "wissend",
+                        "hint": "Wissen",
+                        "exp": "wissend"
+                  },
+                  {
+                        "vi": "đang quay về",
+                        "de": "zurückkehrend",
+                        "hint": "Rückkehr",
+                        "exp": "zurück"
+                  },
+                  {
+                        "vi": "đang đợi",
+                        "de": "wartend",
+                        "hint": "Warten",
+                        "exp": "wartend"
+                  }
+            ]
+      },
+      {
+            "id": 39,
+            "level": "B1",
+            "title": "Konnektoren",
+            "items": [
+                  {
+                        "vi": "vì",
+                        "de": "weil",
+                        "hint": "Grund",
+                        "exp": "weil"
+                  },
+                  {
+                        "vi": "vì vậy",
+                        "de": "deshalb",
+                        "hint": "Folge",
+                        "exp": "deshalb"
+                  },
+                  {
+                        "vi": "nhưng",
+                        "de": "aber",
+                        "hint": "Gegensatz",
+                        "exp": "aber"
+                  },
+                  {
+                        "vi": "mặc dù",
+                        "de": "trotz",
+                        "hint": "Konzessiv",
+                        "exp": "trotz"
+                  },
+                  {
+                        "vi": "tuy nhiên",
+                        "de": "jedoch",
+                        "hint": "Gegensatz",
+                        "exp": "jedoch"
+                  },
+                  {
+                        "vi": "ngược lại",
+                        "de": "im Gegenteil",
+                        "hint": "Korrektur",
+                        "exp": "Gegenteil"
+                  },
+                  {
+                        "vi": "ngoài ra",
+                        "de": "außerdem",
+                        "hint": "Plus",
+                        "exp": "außerdem"
+                  },
+                  {
+                        "vi": "trong khi",
+                        "de": "während",
+                        "hint": "Zeit",
+                        "exp": "während"
+                  },
+                  {
+                        "vi": "cả ... lẫn ...",
+                        "de": "sowohl ... als auch",
+                        "hint": "Paar",
+                        "exp": "sowohl"
+                  },
+                  {
+                        "vi": "hoặc",
+                        "de": "oder",
+                        "hint": "Alternative",
+                        "exp": "oder"
+                  }
+            ]
+      },
+      {
+            "id": 40,
+            "level": "B1",
+            "title": "Kultur & Alltagsausdrücke",
+            "items": [
+                  {
+                        "vi": "Làm tốt lắm!",
+                        "de": "Gute Arbeit",
+                        "hint": "Lob",
+                        "exp": "Arbeit"
+                  },
+                  {
+                        "vi": "Chúc mừng!",
+                        "de": "Gratulation!",
+                        "hint": "Lob",
+                        "exp": "Glückwunsch"
+                  },
+                  {
+                        "vi": "Chúc may mắn!",
+                        "de": "Viel Glück!",
+                        "hint": "Wunsch",
+                        "exp": "Glück"
+                  },
+                  {
+                        "vi": "May mắn thay",
+                        "de": "Zum Glück",
+                        "hint": "Erleichterung",
+                        "exp": "Glück"
+                  },
+                  {
+                        "vi": "Chúc mọi điều tốt đẹp!",
+                        "de": "Alles Gute!",
+                        "hint": "Anlass",
+                        "exp": "Glück"
+                  },
+                  {
+                        "vi": "Cạn ly!",
+                        "de": "Prost!",
+                        "hint": "Anstoßen",
+                        "exp": "Prost"
+                  },
+                  {
+                        "vi": "Xin lỗi nhé",
+                        "de": "Entschuldige",
+                        "hint": "Kurz",
+                        "exp": "Entschuldigung"
+                  },
+                  {
+                        "vi": "Ổn / OK",
+                        "de": "OK",
+                        "hint": "Zustimmung",
+                        "exp": "OK"
+                  },
+                  {
+                        "vi": "Tất nhiên",
+                        "de": "Natürlich",
+                        "hint": "Zusage",
+                        "exp": "klar"
+                  },
+                  {
+                        "vi": "Đi nào!",
+                        "de": "Komm schon!",
+                        "hint": "Interjektion",
+                        "exp": "los"
+                  }
+            ]
+      },
+      {
+            "id": 41,
+            "level": "B2",
+            "title": "Modalität & Nebensätze",
+            "items": [
+                  {
+                        "vi": "Tôi nghĩ là đúng",
+                        "de": "Ich glaube, dass es wahr ist",
+                        "hint": "Meinung",
+                        "exp": "wahr"
+                  },
+                  {
+                        "vi": "Tôi hy vọng anh ấy đến",
+                        "de": "Ich hoffe, dass er kommt",
+                        "hint": "Hoffnung",
+                        "exp": "Hoffnung"
+                  },
+                  {
+                        "vi": "Quan trọng là bạn học",
+                        "de": "Es ist wichtig, dass du lernst",
+                        "hint": "Wertung",
+                        "exp": "lernen"
+                  },
+                  {
+                        "vi": "Tôi nghi ngờ họ đúng",
+                        "de": "Ich bezweifle, dass sie recht haben",
+                        "hint": "Zweifel",
+                        "exp": "Zweifel"
+                  },
+                  {
+                        "vi": "Dù muộn",
+                        "de": "Obwohl es spät ist",
+                        "hint": "Konzessiv",
+                        "exp": "obwohl"
+                  },
+                  {
+                        "vi": "Trước khi anh ấy tới",
+                        "de": "Bevor er ankommt",
+                        "hint": "Zeit",
+                        "exp": "bevor"
+                  },
+                  {
+                        "vi": "Trừ khi trời mưa",
+                        "de": "Es sei denn, es regnet",
+                        "hint": "Ausnahme",
+                        "exp": "Ausnahme"
+                  },
+                  {
+                        "vi": "Tôi tin chúng ta sẵn sàng",
+                        "de": "Ich glaube, dass wir bereit sind",
+                        "hint": "Sicherheit",
+                        "exp": "bereit"
+                  },
+                  {
+                        "vi": "Tôi không nghĩ anh ấy biết",
+                        "de": "Ich glaube nicht, dass er es weiß",
+                        "hint": "Zweifel",
+                        "exp": "weiß"
+                  },
+                  {
+                        "vi": "Chúc bạn may mắn",
+                        "de": "Viel Glück dabei",
+                        "hint": "Wunsch",
+                        "exp": "Glück"
+                  }
+            ]
+      },
+      {
+            "id": 42,
+            "level": "B2",
+            "title": "Passiv (bị / được)",
+            "items": [
+                  {
+                        "vi": "Bức thư được viết hôm qua",
+                        "de": "Dieser Brief wurde gestern geschrieben",
+                        "hint": "được",
+                        "exp": "Brief"
+                  },
+                  {
+                        "vi": "được đọc",
+                        "de": "gelesen werden",
+                        "hint": "Passiv",
+                        "exp": "lesen"
+                  },
+                  {
+                        "vi": "Ở đây nói tiếng Việt",
+                        "de": "Hier wird Vietnamesisch gesprochen",
+                        "hint": "Unpersönlich",
+                        "exp": "Vietnamesisch"
+                  },
+                  {
+                        "vi": "Cây cầu đang được xây",
+                        "de": "Die Brücke wird gebaut",
+                        "hint": "Passiv",
+                        "exp": "Brücke"
+                  },
+                  {
+                        "vi": "Cần giải quyết vấn đề",
+                        "de": "Das Problem muss gelöst werden",
+                        "hint": "Pflicht",
+                        "exp": "Problem"
+                  },
+                  {
+                        "vi": "Cửa đã đóng",
+                        "de": "Die Tür ist geschlossen",
+                        "hint": "Zustand",
+                        "exp": "Tür"
+                  },
+                  {
+                        "vi": "Ai cũng biết",
+                        "de": "Es ist allen bekannt",
+                        "hint": "Passiv",
+                        "exp": "bekannt"
+                  },
+                  {
+                        "vi": "dường như",
+                        "de": "scheinen",
+                        "hint": "Verb",
+                        "exp": "scheinen"
+                  },
+                  {
+                        "vi": "được bầu",
+                        "de": "gewählt werden",
+                        "hint": "Passiv",
+                        "exp": "gewählt"
+                  },
+                  {
+                        "vi": "bị hủy",
+                        "de": "wurde abgesagt",
+                        "hint": "bị",
+                        "exp": "abgesagt"
+                  }
+            ]
+      },
+      {
+            "id": 43,
+            "level": "B2",
+            "title": "Kausativ & Veranlassung",
+            "items": [
+                  {
+                        "vi": "nhờ làm",
+                        "de": "machen lassen",
+                        "hint": "Kausativ",
+                        "exp": "machen"
+                  },
+                  {
+                        "vi": "đem xe đi sửa",
+                        "de": "ließ das Auto reparieren",
+                        "hint": "Kausativ",
+                        "exp": "Auto"
+                  },
+                  {
+                        "vi": "cho gọi tới",
+                        "de": "kommen lassen",
+                        "hint": "Kausativ",
+                        "exp": "kommen"
+                  },
+                  {
+                        "vi": "nấu chín kỹ",
+                        "de": "gar kochen lassen",
+                        "hint": "Kausativ",
+                        "exp": "kochen"
+                  },
+                  {
+                        "vi": "chỉ cho thấy",
+                        "de": "zeigen",
+                        "hint": "Verb",
+                        "exp": "zeigen"
+                  },
+                  {
+                        "vi": "làm rõ",
+                        "de": "deutlich machen",
+                        "hint": "Kausativ",
+                        "exp": "erklären"
+                  },
+                  {
+                        "vi": "mời ngồi",
+                        "de": "hinsetzen lassen",
+                        "hint": "Kausativ",
+                        "exp": "setzen"
+                  },
+                  {
+                        "vi": "bỏ qua",
+                        "de": "sein lassen",
+                        "hint": "Verzicht",
+                        "exp": "lassen"
+                  },
+                  {
+                        "vi": "thông báo",
+                        "de": "Bescheid geben",
+                        "hint": "Info",
+                        "exp": "melden"
+                  },
+                  {
+                        "vi": "đi cắt tóc",
+                        "de": "Haare schneiden lassen",
+                        "hint": "Friseur",
+                        "exp": "Haare"
+                  }
+            ]
+      },
+      {
+            "id": 44,
+            "level": "B2",
+            "title": "Reflexiv & Reziprok",
+            "items": [
+                  {
+                        "vi": "mặc quần áo",
+                        "de": "sich anziehen",
+                        "hint": "Reflexiv",
+                        "exp": "anziehen"
+                  },
+                  {
+                        "vi": "gặp nhau",
+                        "de": "einander sehen",
+                        "hint": "Reziprok",
+                        "exp": "sehen"
+                  },
+                  {
+                        "vi": "thỏa thuận",
+                        "de": "sich einigen",
+                        "hint": "Reziprok",
+                        "exp": "einigen"
+                  },
+                  {
+                        "vi": "rửa mặt / tắm",
+                        "de": "sich waschen",
+                        "hint": "Reflexiv",
+                        "exp": "waschen"
+                  },
+                  {
+                        "vi": "cởi đồ",
+                        "de": "sich ausziehen",
+                        "hint": "Reflexiv",
+                        "exp": "ausziehen"
+                  },
+                  {
+                        "vi": "hẹn gặp",
+                        "de": "sich treffen",
+                        "hint": "Reziprok",
+                        "exp": "treffen"
+                  },
+                  {
+                        "vi": "thảo luận",
+                        "de": "diskutieren",
+                        "hint": "Verb",
+                        "exp": "Debatte"
+                  },
+                  {
+                        "vi": "làm quen",
+                        "de": "einander kennenlernen",
+                        "hint": "Reziprok",
+                        "exp": "kennen"
+                  },
+                  {
+                        "vi": "chuẩn bị",
+                        "de": "sich vorbereiten",
+                        "hint": "Reflexiv",
+                        "exp": "vorbereiten"
+                  },
+                  {
+                        "vi": "ôm nhau",
+                        "de": "sich umarmen",
+                        "hint": "Reziprok",
+                        "exp": "umarmen"
+                  }
+            ]
+      },
+      {
+            "id": 45,
+            "level": "B2",
+            "title": "Nominalisierung & Infinitiv",
+            "items": [
+                  {
+                        "vi": "Dậy sớm rất khó",
+                        "de": "Früh aufzustehen ist schwer",
+                        "hint": "Infinitiv",
+                        "exp": "früh"
+                  },
+                  {
+                        "vi": "việc đọc của tôi",
+                        "de": "mein Lesen",
+                        "hint": "Substantiv",
+                        "exp": "Lesen"
+                  },
+                  {
+                        "vi": "Sự đến của bạn làm ta vui",
+                        "de": "Deine Ankunft hat uns gefreut",
+                        "hint": "Ankunft",
+                        "exp": "Ankunft"
+                  },
+                  {
+                        "vi": "Cấm hút thuốc",
+                        "de": "Rauchen ist verboten",
+                        "hint": "Verbot",
+                        "exp": "Rauchen"
+                  },
+                  {
+                        "vi": "không đi",
+                        "de": "nicht zu gehen",
+                        "hint": "Verneinung",
+                        "exp": "gehen"
+                  },
+                  {
+                        "vi": "lối ra",
+                        "de": "Ausgang",
+                        "hint": "Substantiv",
+                        "exp": "Ausgang"
+                  },
+                  {
+                        "vi": "lối vào",
+                        "de": "Eingang",
+                        "hint": "Substantiv",
+                        "exp": "Eingang"
+                  },
+                  {
+                        "vi": "ánh nhìn",
+                        "de": "Blick",
+                        "hint": "Substantiv",
+                        "exp": "Blick"
+                  },
+                  {
+                        "vi": "sự thấu hiểu",
+                        "de": "Verständnis",
+                        "hint": "Substantiv",
+                        "exp": "Verständnis"
+                  },
+                  {
+                        "vi": "việc ra quyết định",
+                        "de": "Entscheidungsfindung",
+                        "hint": "Gehoben",
+                        "exp": "Entscheidung"
+                  }
+            ]
+      },
+      {
+            "id": 46,
+            "level": "B2",
+            "title": "Partizipien & Temporalsätze",
+            "items": [
+                  {
+                        "vi": "Bước vào mỉm cười",
+                        "de": "Er/Sie trat lächelnd ein",
+                        "hint": "Art",
+                        "exp": "lächelnd"
+                  },
+                  {
+                        "vi": "Ngay khi tới, báo nhé",
+                        "de": "Sobald du ankommst, gib Bescheid",
+                        "hint": "Temporal",
+                        "exp": "sobald"
+                  },
+                  {
+                        "vi": "không hỏi",
+                        "de": "ohne zu fragen",
+                        "hint": "Modal",
+                        "exp": "ohne"
+                  },
+                  {
+                        "vi": "Càng tập càng giỏi",
+                        "de": "Je mehr du trainierst, desto besser",
+                        "hint": "Korrelativ",
+                        "exp": "je-desto"
+                  },
+                  {
+                        "vi": "chạy",
+                        "de": "rennend",
+                        "hint": "Bewegung",
+                        "exp": "rennen"
+                  },
+                  {
+                        "vi": "trước khi ngủ",
+                        "de": "bevor man schläft",
+                        "hint": "Zeit",
+                        "exp": "schlafen"
+                  },
+                  {
+                        "vi": "trong chuyến đi",
+                        "de": "während der Reise",
+                        "hint": "Zeit",
+                        "exp": "Reise"
+                  },
+                  {
+                        "vi": "khi nhìn thấy",
+                        "de": "als er/sie ihn sah",
+                        "hint": "Wahrnehmung",
+                        "exp": "sehen"
+                  },
+                  {
+                        "vi": "suy ngẫm",
+                        "de": "nachdenkend",
+                        "hint": "Denken",
+                        "exp": "denken"
+                  },
+                  {
+                        "vi": "không chờ đợi",
+                        "de": "ohne zu warten",
+                        "hint": "Modal",
+                        "exp": "sofort"
+                  }
+            ]
+      },
+      {
+            "id": 47,
+            "level": "B2",
+            "title": "Nachrichten, Medien & Gesellschaft",
+            "items": [
+                  {
+                        "vi": "tin tức",
+                        "de": "Nachrichten",
+                        "hint": "Medien",
+                        "exp": "News"
+                  },
+                  {
+                        "vi": "môi trường",
+                        "de": "Umwelt",
+                        "hint": "Gesellschaft",
+                        "exp": "Umwelt"
+                  },
+                  {
+                        "vi": "nghiên cứu",
+                        "de": "Forschung",
+                        "hint": "Wissenschaft",
+                        "exp": "Studie"
+                  },
+                  {
+                        "vi": "dư luận",
+                        "de": "öffentliche Meinung",
+                        "hint": "Öffentlichkeit",
+                        "exp": "Meinung"
+                  },
+                  {
+                        "vi": "bài báo",
+                        "de": "Artikel",
+                        "hint": "Presse",
+                        "exp": "Artikel"
+                  },
+                  {
+                        "vi": "nguồn tin",
+                        "de": "Quelle",
+                        "hint": "Journalismus",
+                        "exp": "Quelle"
+                  },
+                  {
+                        "vi": "kiểm duyệt",
+                        "de": "Zensur",
+                        "hint": "Medien",
+                        "exp": "Zensur"
+                  },
+                  {
+                        "vi": "tính bền vững",
+                        "de": "Nachhaltigkeit",
+                        "hint": "Ökologie",
+                        "exp": "Nachhaltig"
+                  },
+                  {
+                        "vi": "xã hội",
+                        "de": "Gesellschaft",
+                        "hint": "Soziologie",
+                        "exp": "Gesellschaft"
+                  },
+                  {
+                        "vi": "chương trình phát sóng",
+                        "de": "Sendung",
+                        "hint": "Rundfunk",
+                        "exp": "Sendung"
+                  }
+            ]
+      },
+      {
+            "id": 48,
+            "level": "B2",
+            "title": "Argumentieren & Diskutieren",
+            "items": [
+                  {
+                        "vi": "Tôi hoàn toàn đồng ý",
+                        "de": "Da bin ich ganz deiner Meinung",
+                        "hint": "Zustimmung",
+                        "exp": "Zustimmung"
+                  },
+                  {
+                        "vi": "Mặt khác",
+                        "de": "Andererseits",
+                        "hint": "Abwägen",
+                        "exp": "andererseits"
+                  },
+                  {
+                        "vi": "Tôi nghĩ khác",
+                        "de": "Ich bin anderer Meinung",
+                        "hint": "Widerspruch",
+                        "exp": "anders"
+                  },
+                  {
+                        "vi": "kết luận",
+                        "de": "zusammenfassend",
+                        "hint": "Fazit",
+                        "exp": "Fazit"
+                  },
+                  {
+                        "vi": "khẳng định",
+                        "de": "behaupten",
+                        "hint": "These",
+                        "exp": "behaupten"
+                  },
+                  {
+                        "vi": "chứng minh",
+                        "de": "beweisen",
+                        "hint": "Argument",
+                        "exp": "beweisen"
+                  },
+                  {
+                        "vi": "ví dụ",
+                        "de": "zum Beispiel",
+                        "hint": "Beleg",
+                        "exp": "Beispiel"
+                  },
+                  {
+                        "vi": "tóm lại",
+                        "de": "kurz gesagt",
+                        "hint": "Kürze",
+                        "exp": "kurz"
+                  },
+                  {
+                        "vi": "phản đối",
+                        "de": "einwenden",
+                        "hint": "Einwand",
+                        "exp": "Einwand"
+                  },
+                  {
+                        "vi": "nhấn mạnh",
+                        "de": "betonen",
+                        "hint": "Fokus",
+                        "exp": "betonen"
+                  }
+            ]
+      },
+      {
+            "id": 49,
+            "level": "B2",
+            "title": "Redewendungen & Bildsprache",
+            "items": [
+                  {
+                        "vi": "để mắt tới",
+                        "de": "ein Auge haben auf",
+                        "hint": "Redewendung",
+                        "exp": "beobachten"
+                  },
+                  {
+                        "vi": "mở lòng",
+                        "de": "sein Herz ausschütten",
+                        "hint": "Bildsprache",
+                        "exp": "anvertrauen"
+                  },
+                  {
+                        "vi": "vắt óc suy nghĩ",
+                        "de": "sich den Kopf zerbrechen",
+                        "hint": "Denken",
+                        "exp": "grübeln"
+                  },
+                  {
+                        "vi": "hào phóng",
+                        "de": "großzügig",
+                        "hint": "Redewendung",
+                        "exp": "großzügig"
+                  },
+                  {
+                        "vi": "bỏ lỡ",
+                        "de": "entgehen / übersehen",
+                        "hint": "Wahrnehmung",
+                        "exp": "übersehen"
+                  },
+                  {
+                        "vi": "nghe lén",
+                        "de": "zufällig mithören",
+                        "hint": "Hören",
+                        "exp": "mithören"
+                  },
+                  {
+                        "vi": "bối rối",
+                        "de": "verwirrt sein",
+                        "hint": "Gedanken",
+                        "exp": "verwirrt"
+                  },
+                  {
+                        "vi": "thoải mái",
+                        "de": "sich wohlfühlen",
+                        "hint": "Gefühl",
+                        "exp": "wohlfühlen"
+                  },
+                  {
+                        "vi": "cướp lời",
+                        "de": "das Wort aus dem Mund nehmen",
+                        "hint": "Gespräch",
+                        "exp": "Wort"
+                  },
+                  {
+                        "vi": "kiêu ngạo",
+                        "de": "hochnäsig sein",
+                        "hint": "Haltung",
+                        "exp": "arrogant"
+                  }
+            ]
+      },
+      {
+            "id": 50,
+            "level": "B2",
+            "title": "Abschlusstest: Stil & Satzbau",
+            "items": [
+                  {
+                        "vi": "Càng sớm càng tốt",
+                        "de": "Je früher wir anfangen, desto besser",
+                        "hint": "Korrelativ",
+                        "exp": "früher"
+                  },
+                  {
+                        "vi": "Nghe nói đã tới",
+                        "de": "Er soll schon angekommen sein",
+                        "hint": "Bericht",
+                        "exp": "angekommen"
+                  },
+                  {
+                        "vi": "Ta sẽ bàn chủ đề này sau",
+                        "de": "Wir greifen das Thema später auf",
+                        "hint": "Gehoben",
+                        "exp": "Thema"
+                  },
+                  {
+                        "vi": "Xin chúc mừng!",
+                        "de": "Herzlichen Glückwunsch",
+                        "hint": "Abschluss",
+                        "exp": "Gratulation"
+                  },
+                  {
+                        "vi": "đáng ngờ",
+                        "de": "fraglich / betreffend",
+                        "hint": "Stil",
+                        "exp": "fraglich"
+                  },
+                  {
+                        "vi": "thu hút sự chú ý",
+                        "de": "Aufmerksamkeit erregen",
+                        "hint": "Fokus",
+                        "exp": "Aufmerksamkeit"
+                  },
+                  {
+                        "vi": "đóng góp",
+                        "de": "einen Beitrag leisten",
+                        "hint": "Mitwirkung",
+                        "exp": "Beitrag"
+                  },
+                  {
+                        "vi": "ưu tiên",
+                        "de": "Priorität einräumen",
+                        "hint": "Planung",
+                        "exp": "Priorität"
+                  },
+                  {
+                        "vi": "cân nhắc",
+                        "de": "berücksichtigen",
+                        "hint": "Abwägung",
+                        "exp": "berücksichtigen"
+                  },
+                  {
+                        "vi": "cuối cùng",
+                        "de": "letztendlich",
+                        "hint": "Fazit",
+                        "exp": "Ende"
+                  }
+            ]
+      }
+];
+    const ALL_ITEMS = LESSONS.flatMap(l => l.items);
+    const DE_POOL = Array.from(new Set(ALL_ITEMS.map(x => x.de)));
+    const VI_POOL = Array.from(new Set(ALL_ITEMS.map(x => x.vi)));
+
+    const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+    let availableVoices = [], activeSpeakTrigger = null;
+    function refreshVoices() { if (ttsSupported) availableVoices = window.speechSynthesis.getVoices() || []; }
+    function pickVoice(langPrefix) {
+      if (!availableVoices.length) refreshVoices();
+      const lower = langPrefix.toLowerCase();
+      return availableVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(lower)) || null;
+    }
+    function setTtsStatus(msg) { const el = document.getElementById("ttsStatus"); if (el) el.textContent = msg || ""; }
+    function clearSpeakingButtons() { document.querySelectorAll(".speaking").forEach(el => el.classList.remove("speaking")); activeSpeakTrigger = null; }
+    function stopSpeaking() { if (ttsSupported) { try { window.speechSynthesis.cancel(); } catch (e) {} } clearSpeakingButtons(); setTtsStatus(""); }
+    function speakSingleText(text, lang = "de-DE", triggerEl = null) {
+      if (!ttsSupported || !text || !text.trim()) return;
+      if (activeSpeakTrigger && activeSpeakTrigger === triggerEl) { stopSpeaking(); return; }
+      stopSpeaking();
+      activeSpeakTrigger = triggerEl;
+      if (triggerEl) triggerEl.classList.add("speaking");
+      setTtsStatus(lang.startsWith("vi") ? "Lese Vietnamesisch vor..." : "Lese Deutsch vor...");
+      const utter = new SpeechSynthesisUtterance(text.trim());
+      utter.lang = lang; utter.rate = lang.startsWith("vi") ? 0.92 : 1.0;
+      const voice = pickVoice(lang); if (voice) utter.voice = voice;
+      utter.onend = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      utter.onerror = () => { clearSpeakingButtons(); setTtsStatus(""); };
+      try { window.speechSynthesis.speak(utter); } catch (e) { clearSpeakingButtons(); }
+    }
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [copy[i], copy[j]] = [copy[j], copy[i]]; }
+      return copy;
+    }
+    function getLessonTargetCount(lesson) { return lesson.id === 4 ? lesson.items.length : Math.min(LESSON_SIZE, lesson.items.length); }
+    function buildLessonSession(lesson) {
+      const limit = getLessonTargetCount(lesson);
+      return shuffleArray(lesson.items).slice(0, limit).map(item => {
+        const viToDe = Math.random() < 0.5;
+        const prompt = viToDe ? `Was bedeutet '${item.vi}'?` : `Wie heißt '${item.de}' auf Vietnamesisch?`;
+        const directionLabel = viToDe ? "VI → DE" : "DE → VI";
+        const correctAnswer = viToDe ? item.de : item.vi;
+        const optLang = viToDe ? "DE" : "VI";
+        const pool = viToDe ? DE_POOL : VI_POOL;
+        const distractors = shuffleArray(pool.filter(v => v !== correctAnswer)).slice(0, 3);
+        const opts = shuffleArray([correctAnswer, ...distractors]);
+        return { vi: item.vi, de: item.de, q: prompt, directionLabel, hint: item.hint, exp: item.exp, optLang, opts, ans: opts.indexOf(correctAnswer) };
+      });
+    }
+    const STORAGE_KEY = "vietnamesisch_50_lektionen_v1";
+    let state = {
+      currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL",
+      completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0,
+      answeredCurrent: false, currentSessionScore: 0, sessionQuestions: []
+    };
+    function loadState() { try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) state = { ...state, ...JSON.parse(raw) }; } catch (e) {} }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function ensureSession(lesson) {
+      const expected = getLessonTargetCount(lesson);
+      if (!Array.isArray(state.sessionQuestions) || state.sessionQuestions.length !== expected) state.sessionQuestions = buildLessonSession(lesson);
+    }
+    function getFilteredLessons() { return state.selectedFilter === "ALL" ? LESSONS : LESSONS.filter(l => l.level === state.selectedFilter); }
+    function ensureCurrentLessonInFilter() {
+      const filtered = getFilteredLessons(), current = LESSONS[state.currentLessonIndex];
+      if (!filtered.some(l => l.id === current.id) && filtered.length > 0) goToLesson(LESSONS.findIndex(l => l.id === filtered[0].id));
+    }
+    function updateHeaderAndProgress() {
+      const compCount = state.completedLessons.length;
+      document.getElementById("completedCount").textContent = compCount;
+      document.getElementById("totalScore").textContent = state.totalScore;
+      document.getElementById("streakCount").textContent = state.streak;
+      const pct = Math.round((compCount / LESSONS.length) * 100);
+      document.getElementById("progressPercent").textContent = `${pct}%`;
+      document.getElementById("progressFill").style.width = `${pct}%`;
+    }
+    function renderLessonGrid() {
+      const grid = document.getElementById("lessonGrid"); grid.innerHTML = "";
+      const filtered = getFilteredLessons(), currentLesson = LESSONS[state.currentLessonIndex];
+      filtered.forEach(lesson => {
+        const globalIndex = LESSONS.findIndex(l => l.id === lesson.id);
+        const isCurrent = currentLesson && currentLesson.id === lesson.id;
+        const isCompleted = state.completedLessons.includes(lesson.id);
+        const best = state.lessonBestScores[lesson.id], denom = getLessonTargetCount(lesson);
+        const btn = document.createElement("button");
+        btn.className = `lesson-chip ${isCurrent ? "current" : ""} ${isCompleted ? "completed" : ""}`;
+        btn.innerHTML = `<div class="chip-top"><span>Lektion ${lesson.id} · ${lesson.level}</span><span>${isCompleted ? `✓ ${best ?? ""}/${denom}` : ""}</span></div><div class="chip-title">${lesson.title}</div>`;
+        btn.addEventListener("click", () => goToLesson(globalIndex));
+        grid.appendChild(btn);
+      });
+    }
+    function setBadgeClass(el, level) { el.className = `level-badge lvl-${level}`; el.textContent = level; }
+    function renderQuizView() {
+      const lesson = LESSONS[state.currentLessonIndex]; ensureSession(lesson);
+      const totalQ = state.sessionQuestions.length;
+      const quizActiveView = document.getElementById("quizActiveView"), summaryView = document.getElementById("summaryView");
+      setBadgeClass(document.getElementById("currentLevelBadge"), lesson.level);
+      document.getElementById("currentLessonTitle").textContent = `Lektion ${lesson.id}: ${lesson.title}`;
+      if (state.currentQuestionIndex >= totalQ) {
+        quizActiveView.style.display = "none"; summaryView.classList.add("show");
+        document.getElementById("questionCounter").textContent = "Abgeschlossen";
+        setBadgeClass(document.getElementById("summaryLevelBadge"), lesson.level);
+        document.getElementById("summaryTitle").textContent = `Lektion ${lesson.id} abgeschlossen!`;
+        document.getElementById("summaryScore").textContent = `${state.currentSessionScore} / ${totalQ}`;
+        const ratio = state.currentSessionScore / totalQ;
+        document.getElementById("summaryMessage").textContent = ratio === 1 ? `Perfekt! Alle ${totalQ} Fragen richtig.` : (ratio < 0.5 ? "Tipp: Wiederhole die Lektion für eine neue Zufallsrunde." : "Gut gemacht!");
+        document.getElementById("nextLessonBtn").style.display = state.currentLessonIndex >= LESSONS.length - 1 ? "none" : "inline-block";
+        return;
+      }
+      quizActiveView.style.display = "block"; summaryView.classList.remove("show");
+      const qObj = state.sessionQuestions[state.currentQuestionIndex];
+      document.getElementById("questionCounter").textContent = `Frage ${state.currentQuestionIndex + 1} von ${totalQ}`;
+      document.getElementById("questionTypeLabel").textContent = `${lesson.level} · ${qObj.directionLabel}`;
+      document.getElementById("questionText").textContent = qObj.q;
+      document.getElementById("questionHint").textContent = qObj.hint ? `Hinweis: ${qObj.hint}` : "";
+      const speakQBtn = document.getElementById("speakQuestionBtn");
+      speakQBtn.onclick = () => { const isVi = qObj.directionLabel === "VI → DE"; speakSingleText(isVi ? qObj.vi : qObj.de, isVi ? "vi-VN" : "de-DE", speakQBtn); };
+      const optionsList = document.getElementById("optionsList"); optionsList.innerHTML = "";
+      const keys = ["A", "B", "C", "D"];
+      qObj.opts.forEach((optText, idx) => {
+        const row = document.createElement("div"); row.className = "option-row";
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "option-btn";
+        btn.innerHTML = `<span class="option-key">${keys[idx]}</span><span>${optText}</span>`;
+        btn.addEventListener("click", () => handleAnswer(idx));
+        const speakOptBtn = document.createElement("button"); speakOptBtn.type = "button"; speakOptBtn.className = "option-speak-btn";
+        speakOptBtn.textContent = "🔊";
+        speakOptBtn.addEventListener("click", e => { e.stopPropagation(); speakSingleText(optText, qObj.optLang === "VI" ? "vi-VN" : "de-DE", speakOptBtn); });
+        row.appendChild(btn); row.appendChild(speakOptBtn); optionsList.appendChild(row);
+      });
+      document.getElementById("feedbackBox").classList.remove("show");
+      document.getElementById("nextQuestionBtn").disabled = true;
+      document.getElementById("nextQuestionBtn").textContent = state.currentQuestionIndex === totalQ - 1 ? "Auswertung anzeigen →" : "Nächste Frage →";
+      document.getElementById("prevLessonBtn").disabled = state.currentLessonIndex === 0;
+    }
+    function handleAnswer(chosenIdx) {
+      if (state.answeredCurrent) return; state.answeredCurrent = true;
+      const qObj = state.sessionQuestions[state.currentQuestionIndex], isCorrect = chosenIdx === qObj.ans;
+      document.querySelectorAll("#optionsList .option-btn").forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === qObj.ans) btn.classList.add("correct");
+        else if (idx === chosenIdx && !isCorrect) btn.classList.add("wrong");
+      });
+      const feedbackBox = document.getElementById("feedbackBox"), feedbackTitle = document.getElementById("feedbackTitle");
+      const feedbackExplain = document.getElementById("feedbackExplain"), speakFeedbackBtn = document.getElementById("speakFeedbackBtn");
+      feedbackBox.classList.add("show");
+      if (isCorrect) { state.currentSessionScore += 1; state.totalScore += 10; state.streak += 1; feedbackTitle.className = "feedback-title ok"; feedbackTitle.textContent = "Richtig! (+10 Punkte)"; }
+      else { state.streak = 0; feedbackTitle.className = "feedback-title err"; feedbackTitle.textContent = `Nicht ganz — richtig ist: ${qObj.opts[qObj.ans]}`; }
+      feedbackExplain.textContent = `${qObj.vi} = ${qObj.de} · ${qObj.exp}`;
+      speakFeedbackBtn.onclick = () => speakSingleText(qObj.vi, "vi-VN", speakFeedbackBtn);
+      document.getElementById("nextQuestionBtn").disabled = false;
+      updateHeaderAndProgress(); saveState();
+    }
+    function advanceQuestion() {
+      stopSpeaking(); const lesson = LESSONS[state.currentLessonIndex];
+      state.currentQuestionIndex += 1; state.answeredCurrent = false;
+      if (state.currentQuestionIndex >= state.sessionQuestions.length) {
+        if (!state.completedLessons.includes(lesson.id)) state.completedLessons.push(lesson.id);
+        const prevBest = state.lessonBestScores[lesson.id] || 0;
+        if (state.currentSessionScore > prevBest) state.lessonBestScores[lesson.id] = state.currentSessionScore;
+      }
+      saveState(); renderAll();
+    }
+    function goToLesson(newIndex) {
+      stopSpeaking(); if (newIndex < 0 || newIndex >= LESSONS.length) return;
+      state.currentLessonIndex = newIndex; state.currentQuestionIndex = 0; state.answeredCurrent = false;
+      state.currentSessionScore = 0; state.sessionQuestions = buildLessonSession(LESSONS[newIndex]);
+      saveState(); renderAll();
+    }
+    function setupEvents() {
+      if (ttsSupported && typeof window.speechSynthesis.addEventListener === "function") window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+      document.querySelectorAll("#levelFilters .btn-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          stopSpeaking(); document.querySelectorAll("#levelFilters .btn-filter").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active"); state.selectedFilter = btn.dataset.level; ensureCurrentLessonInFilter(); saveState(); renderAll();
+        });
+      });
+      document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
+      document.getElementById("nextQuestionBtn").addEventListener("click", advanceQuestion);
+      document.getElementById("prevLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex - 1));
+      document.getElementById("nextLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex + 1));
+      document.getElementById("repeatLessonBtn").addEventListener("click", () => goToLesson(state.currentLessonIndex));
+      document.getElementById("resetProgressBtn").addEventListener("click", () => {
+        if (confirm("Fortschritt wirklich zurücksetzen?")) {
+          stopSpeaking(); localStorage.removeItem(STORAGE_KEY);
+          state = { currentLessonIndex: 0, currentQuestionIndex: 0, selectedFilter: "ALL", completedLessons: [], lessonBestScores: {}, totalScore: 0, streak: 0, answeredCurrent: false, currentSessionScore: 0, sessionQuestions: buildLessonSession(LESSONS[0]) };
+          document.querySelectorAll("#levelFilters .btn-filter").forEach(b => b.classList.toggle("active", b.dataset.level === "ALL"));
+          renderAll();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (document.getElementById("quizActiveView").style.display !== "none" && !state.answeredCurrent) {
+          const map = { a: 0, b: 1, c: 2, d: 3, "1": 0, "2": 1, "3": 2, "4": 3 };
+          const idx = map[e.key.toLowerCase()]; if (idx !== undefined) handleAnswer(idx);
+        }
+        if (e.key === "Enter" && !document.getElementById("nextQuestionBtn").disabled) advanceQuestion();
+        else if (e.key.toLowerCase() === "s" && document.getElementById("quizActiveView").style.display !== "none") document.getElementById("speakQuestionBtn").click();
+      });
+    }
+    function renderAll() { updateHeaderAndProgress(); renderLessonGrid(); renderQuizView(); }
+    refreshVoices(); loadState(); ensureSession(LESSONS[state.currentLessonIndex] || LESSONS[0]); setupEvents(); renderAll();
+  </script>
+</body>
+</html>
