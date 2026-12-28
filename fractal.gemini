@@ -22,8 +22,8 @@ schön bunt, generiere 10 funktionen, wähle die bunteste funktion, wenig konver
 
 animation : {
     - parameter morphing nach empfehlung
-    - farb morphing nach empfehlung
-    - nach 10 minuten : neue formel
+    - flüssiges farb morphing nach empfehlung :: nach 10 minuten neue farben
+    - nach 10 minuten : neue formel, neue parameter, neue farben
 }
 
 
