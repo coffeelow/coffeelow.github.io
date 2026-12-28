@@ -1,0 +1,31 @@
+generiere eine music.html
+
+3 instrumente : normalize(zufällige linear kombination a * sin(wt) + b * rechteck + c * sägezahn)
+    maximal 880Hz
+    
+einezufällige dur tonleiter
+
+melodieführung : 220Hz + 2 Okatven :
+    innerhalb der tonleiter :
+        zufällig entweder oder :
+            - ein ton hoch white noise, if ton > tonleiter, then zufallseton, p=100%
+            - ein ton runter white noise, if ton < tonleiter, then zufallston, p=100%
+            - pause white noise , p = 33%
+            - zufalston white noise, p= 100%
+            - wiederholung white noise, p = 5%
+
+tonlänge : zufällig pink noise € [0.2 .. 1] sekunden
+    töne dürfen/müssen sich überlappen
+
+
+alle 2 minuten ein neuer song mit neuen instrumenten und neuer tonleiter
+
+
+{
+ich brauche eine empfehlung für die wahrscheinlichkeiten und für pink/white noise
+nicht monoton
+kein song wie der andere
+ich brauche eine empfehlung für die gewichtungen der linearkombination für die instrumente
+}
+
+
