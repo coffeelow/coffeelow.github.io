@@ -1,0 +1,29 @@
+gemini
+generiere eine fraktal.html
+
+|zn+1 = f(0,zn)| < 10
+
+f(i,z) = (->1) * z^(->m) + (->0)
+
+(->x) : grenzwert ist x
+
+->1 := f(i+1,z) / (f(i+1,z) + konstanter parameter)
+->0 := 1 / (f(i+1,z) + konstanter parameter)
+->n := (n * f(i+1,z)) / (f(i+1,z) + konstanter parameter)
+
+funktionsbaum : {
+    - nach empfehlung : mindestens tiefe 1 ?
+    - nach empfehlung : == z für wahrscheinlichkeit 0.5 ?
+    - nach empfehlung : höchstens tiefe 3 ?
+}
+
+verwende webgl
+schön bunt, generiere 10 funktionen, wähle die bunteste funktion, wenig konvergente pixel
+
+animation : {
+    - parameter morphing nach empfehlung
+    - farb morphing nach empfehlung
+    - nach 10 minuten : neue formel
+}
+
+
