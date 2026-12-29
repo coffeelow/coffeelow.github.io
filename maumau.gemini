@@ -1,0 +1,28 @@
+hallo gemini
+
+generiere eine maumau.html
+
+pokerkarten
+karten ohne funktion
+single player
+spielbeginn : mischen, spieler hat 16 karten auf der hand, 4 stapel : je 1 pokerkarte vom stapel
+
+spieler hat 4 stapel zur verfügung um eine karte nach maumau regeln auf einem stapel abzulegen, dann wird der stapel gesperrt
+dann hat der spieler noch 3 stapel zur verfügung um eine karte nach maumau regeln abzulegen
+dann hat der spieler noch 2 stapel zur verfügung um eine karte nach maumau regeln abzulegen
+dann hat der spieler noch 1 stapel zur verfügung um eine karte nach maumau regeln abzulegen
+dann hat der spieler wieder 4 stapel zur verfügung um eine karte nach maumau regeln abzulegen
+
+bis der spieler keine karten mehr hat oder keine karte mehr ablegen kann, dann ist das spiel vorbei
+der spieler hat gewonnen wenn er keine karten mehr auf der hand hat
+wenn das spiel vorbei ist und der spieler noch karten auf der hand hat, dann hat der spieler verloren
+
+die spielkarten werden immer auf die untere hälfte der stapel karte gelegt, die stapel wachsen nach unten
+
+auf dem desktop sollen die 16 handkarten in einer reihe dargestellt werden
+auf dem mobile sollen die 16 handkarten in zwei reihen dargestellt werden
+
+die 4 stapel sollen in eine reihe horizontal auf dem handy (900px) passen
+
+
+
