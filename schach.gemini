@@ -1,0 +1,29 @@
+hallo gemini
+
+generiere eine schach.html
+ohne js kommentare
+
+
+die brettwertung :
+    priorität 1 : material
+    priorität 2 : summe BILLIG verteidigte felder 
+    priorität 3 : summe BILLIG angegriffene felder
+
+BILLG angegriffen : bauer greift dame an usw
+BILLIG verteidigt : bauer deckt Dame usw
+BILLIG : vorteilhaft für den momentanen spieler und hohe differenz der figurenwerte
+
+nur ein "vorschlagen" button für weiß und schwarz
+der computer soll die züge nicht ausführen, sondern nur vorschlagen
+der spieler spielt weiß und schwarz
+
+während der berechnung der vorschläge : ein progress bar
+
+rechentiefe 4 halbzüge voraus
+
+3 vorschläge :
+    1. bester Zug
+    2. zweit bester Zug
+    3. dritt bester Zug
+
+
