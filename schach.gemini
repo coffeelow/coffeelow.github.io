@@ -6,12 +6,14 @@ ohne js kommentare
 
 die brettwertung :
     priorität 1 : material
-    priorität 2 : summe BILLIG verteidigte felder 
-    priorität 3 : summe BILLIG angegriffene felder
+    priorität 2 : summe kosten verteidigte felder 
+    priorität 3 : summe kosten angegriffene felder
 
+kosten:
 BILLG angegriffen : bauer greift dame an usw
 BILLIG verteidigt : bauer deckt Dame usw
 BILLIG : vorteilhaft für den momentanen spieler und hohe differenz der figurenwerte
+
 
 nur ein "vorschlagen" button für weiß und schwarz
 der computer soll die züge nicht ausführen, sondern nur vorschlagen
