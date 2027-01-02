@@ -1,0 +1,26 @@
+hallo gemini
+
+generiere eine würfelabräumen.html
+
+pokerkarten
+single player
+
+der spieler bekommt 16 handkarten und 5 würfel werden gewürfelt
+
+dann muss der spieler n karten und m würfel abräumen, kartenpunkte summe = würfel augen
+
+könig = 4 punkte
+dame = 3 punkte
+bube = 2 punkte
+ass = wahlweise 11 oder 1 punkte
+
+wenn alle würfel abgeräumt sind, werden wieder 5 würfel gewürfelt
+
+das spiel ist zu ende wenn der spieler keine karte mehr auf der hand hat (gewonnen)
+oder wenn der spieler keine zugmöglichkeit mehr hat (verloren)
+
+auf dem desktop sollen die 16 handkarten in einer reihe dargestellt werden
+auf dem mobile sollen die 16 handkarten in zwei reihen dargestellt werden
+
+
+
